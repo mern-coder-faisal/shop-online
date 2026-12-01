@@ -2,9 +2,11 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ShoppingCart, Minus, Plus, X, ArrowRight } from 'lucide-react'
 import { imgUrl } from '../api'
 import { useStore } from '../context/StoreContext'
+import { useLang } from '../i18n'
 
 export default function Cart() {
   const { cart, updateQty, removeFromCart, cartTotal, cartKey } = useStore()
+  const { t } = useLang()
   const navigate = useNavigate()
 
   if (!cart.length)
@@ -13,10 +15,10 @@ export default function Cart() {
         <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
           <ShoppingCart className="h-10 w-10 text-primary/40" />
         </div>
-        <h1 className="text-2xl font-bold text-gray-800">আপনার কার্ট খালি</h1>
-        <p className="text-gray-500 mt-2">পছন্দের পণ্য কার্টে যোগ করুন</p>
+        <h1 className="text-2xl font-bold text-gray-800">{t('cartPage.emptyTitle')}</h1>
+        <p className="text-gray-500 mt-2">{t('cartPage.emptySub')}</p>
         <Link to="/products" className="inline-block mt-6 bg-primary text-white px-8 py-3 rounded-lg font-semibold hover:bg-primary-dark">
-          কেনাকাটা শুরু করুন
+          {t('cartPage.startShopping')}
         </Link>
       </div>
     )
@@ -26,7 +28,7 @@ export default function Cart() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-6 pb-24 lg:pb-6">
-      <h1 className="text-2xl font-extrabold text-gray-900 mb-6">Shopping Cart ({cart.length})</h1>
+      <h1 className="text-2xl font-extrabold text-gray-900 mb-6">{t('cartPage.title', { count: cart.length })}</h1>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-3">
           {cart.map((item) => {
@@ -41,7 +43,7 @@ export default function Cart() {
                     {item.name}
                   </Link>
                   <div className="text-sm text-gray-400 mt-0.5">{item.brand}</div>
-                  {item.variation && <div className="text-xs text-gray-500 mt-0.5">Variation: {item.variation}</div>}
+                  {item.variation && <div className="text-xs text-gray-500 mt-0.5">{t('cartPage.variation')} {item.variation}</div>}
                   <div className="flex items-center justify-between mt-3">
                     <div className="flex items-center border border-gray-300 rounded-lg">
                       <button onClick={() => updateQty(cartKey(item), item.qty - 1)} className="px-3 py-1 hover:bg-gray-100"><Minus className="h-3.5 w-3.5" /></button>
@@ -63,22 +65,22 @@ export default function Cart() {
         </div>
 
         <div className="bg-white rounded-lg border border-gray-100 p-5 h-fit">
-          <h2 className="font-bold text-gray-800 mb-4">Order Summary</h2>
+          <h2 className="font-bold text-gray-800 mb-4">{t('cartPage.orderSummary')}</h2>
           <div className="space-y-2 text-sm">
-            <div className="flex justify-between"><span>Subtotal</span><span>৳{cartTotal.toLocaleString()}</span></div>
-            <div className="flex justify-between"><span>Delivery Charge</span><span>{shipping === 0 ? <span className="text-gray-900 font-semibold">FREE</span> : 'ঢাকা ৳60 / বাইরে ৳100'}</span></div>
+            <div className="flex justify-between"><span>{t('cart.subtotal')}</span><span>৳{cartTotal.toLocaleString()}</span></div>
+            <div className="flex justify-between"><span>{t('cartPage.deliveryCharge')}</span><span>{shipping === 0 ? <span className="text-gray-900 font-semibold">{t('common.free')}</span> : t('cart.deliveryZones')}</span></div>
             <div className="flex justify-between font-bold text-base border-t border-gray-200 pt-2 mt-2">
-              <span>Total</span><span className="text-primary">৳{total.toLocaleString()}</span>
+              <span>{t('cart.total')}</span><span className="text-primary">৳{total.toLocaleString()}</span>
             </div>
           </div>
           <button
             onClick={() => navigate('/checkout')}
             className="w-full mt-5 bg-primary hover:bg-primary-dark text-white font-bold py-3 rounded-lg transition-colors"
           >
-            Proceed to Checkout <ArrowRight className="inline h-4 w-4 ml-1" />
+            {t('cart.proceed')} <ArrowRight className="inline h-4 w-4 ml-1" />
           </button>
           <Link to="/products" className="block text-center mt-3 text-sm text-primary hover:underline">
-            Continue Shopping
+            {t('cartPage.continueShopping')}
           </Link>
         </div>
       </div>

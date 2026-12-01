@@ -6,6 +6,7 @@ import { useStore } from '../context/StoreContext'
 import { ProductGrid } from '../components/ProductCard'
 import { CategoryIcon } from '../lib/categoryIcons'
 import { Ed, EdImg } from '../components/Editable'
+import { useLang } from '../i18n'
 
 function FadeIn({ children, className = '', delay = 0 }) {
   const ref = useRef(null)
@@ -88,7 +89,8 @@ function BannerSlider({ banners }) {
 }
 
 function Countdown() {
-  const [t, setT] = useState({ d: 2, h: 14, m: 32, s: 10 })
+  const { t } = useLang()
+  const [t2, setT] = useState({ d: 2, h: 14, m: 32, s: 10 })
   useEffect(() => {
     const tick = () => {
       setT((prev) => {
@@ -107,17 +109,19 @@ function Countdown() {
   const box = 'bg-white/10 backdrop-blur border border-white/20 rounded-xl px-3 py-2 text-center min-w-[52px]'
   const num = 'text-xl sm:text-2xl font-extrabold text-white tabular-nums'
   const lbl = 'text-[10px] uppercase tracking-wider text-gray-300'
+  const cd = t2
   return (
     <div className="flex gap-2 justify-center">
-      <div className={box}><div className={num}>{String(t.d).padStart(2, '0')}</div><div className={lbl}>Days</div></div>
-      <div className={box}><div className={num}>{String(t.h).padStart(2, '0')}</div><div className={lbl}>Hours</div></div>
-      <div className={box}><div className={num}>{String(t.m).padStart(2, '0')}</div><div className={lbl}>Mins</div></div>
-      <div className={box}><div className={num}>{String(t.s).padStart(2, '0')}</div><div className={lbl}>Secs</div></div>
+      <div className={box}><div className={num}>{String(cd.d).padStart(2, '0')}</div><div className={lbl}>{t('home.countdown.days')}</div></div>
+      <div className={box}><div className={num}>{String(cd.h).padStart(2, '0')}</div><div className={lbl}>{t('home.countdown.hours')}</div></div>
+      <div className={box}><div className={num}>{String(cd.m).padStart(2, '0')}</div><div className={lbl}>{t('home.countdown.mins')}</div></div>
+      <div className={box}><div className={num}>{String(cd.s).padStart(2, '0')}</div><div className={lbl}>{t('home.countdown.secs')}</div></div>
     </div>
   )
 }
 
 function FlashSale() {
+  const { t } = useLang()
   return (
     <section className="mt-10 rounded-3xl overflow-hidden shadow-xl">
       <div className="grid grid-cols-1 lg:grid-cols-3">
@@ -127,10 +131,10 @@ function FlashSale() {
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
           <div className="absolute bottom-0 left-0 p-6 text-white">
             <div className="flex items-center gap-1.5 text-xs font-bold text-white mb-1">
-              <Zap className="h-4 w-4" /> <Ed k="home.flash.badge1" className="text-white">DEAL OF THE DAY</Ed>
+              <Zap className="h-4 w-4" /> <Ed k="home.flash.badge1" className="text-white">{t('home.flash.badge1')}</Ed>
             </div>
-            <h3 className="text-2xl font-extrabold"><Ed k="home.flash.title1">Electronics Fest</Ed></h3>
-            <p className="text-sm text-gray-300 mt-1"><Ed k="home.flash.sub1">ল্যাপটপ, ফোন, গ্যাজেটে পর্যন্ত ৪০% ছাড়</Ed></p>
+            <h3 className="text-2xl font-extrabold"><Ed k="home.flash.title1">{t('home.flash.title1')}</Ed></h3>
+            <p className="text-sm text-gray-300 mt-1"><Ed k="home.flash.sub1">{t('home.flash.sub1')}</Ed></p>
           </div>
         </div>
 
@@ -139,13 +143,13 @@ function FlashSale() {
           <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-white/5 animate-pulse" />
           <div className="absolute -bottom-20 -left-10 w-56 h-56 rounded-full bg-white/5" />
           <div className="relative">
-            <div className="text-xs font-bold tracking-[0.2em] text-gray-400 mb-2"><Ed k="home.flash.countdown" className="text-gray-400">OFFER ENDS IN</Ed></div>
+            <div className="text-xs font-bold tracking-[0.2em] text-gray-400 mb-2"><Ed k="home.flash.countdown" className="text-gray-400">{t('home.flash.countdown')}</Ed></div>
             <Countdown />
             <Link
               to="/products?featured=true"
               className="mt-6 inline-flex items-center gap-2 bg-white text-gray-900 font-extrabold px-8 py-3.5 rounded-xl hover:bg-gray-200 transition-all hover:scale-105 shadow-lg"
             >
-              <Ed k="home.flash.shop" className="text-gray-900">Shop Now</Ed> <ArrowRight className="h-4 w-4" />
+              <Ed k="home.flash.shop" className="text-gray-900">{t('home.flash.shop')}</Ed> <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </div>
@@ -156,10 +160,10 @@ function FlashSale() {
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
           <div className="absolute bottom-0 left-0 p-6 text-white">
             <div className="flex items-center gap-1.5 text-xs font-bold text-white mb-1">
-              <BadgePercent className="h-4 w-4" /> <Ed k="home.flash.badge2" className="text-white">FASHION WEEK</Ed>
+              <BadgePercent className="h-4 w-4" /> <Ed k="home.flash.badge2" className="text-white">{t('home.flash.badge2')}</Ed>
             </div>
-            <h3 className="text-2xl font-extrabold"><Ed k="home.flash.title2">Style Fiesta</Ed></h3>
-            <p className="text-sm text-gray-300 mt-1"><Ed k="home.flash.sub2">পুরুষ ও নারীর ফ্যাশনে ৩০% পর্যন্ত ছাড়</Ed></p>
+            <h3 className="text-2xl font-extrabold"><Ed k="home.flash.title2">{t('home.flash.title2')}</Ed></h3>
+            <p className="text-sm text-gray-300 mt-1"><Ed k="home.flash.sub2">{t('home.flash.sub2')}</Ed></p>
           </div>
         </div>
       </div>
@@ -169,21 +173,22 @@ function FlashSale() {
 }
 
 function CtaSection() {
+  const { t } = useLang()
   return (
     <section className="mt-10 rounded-3xl bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 text-white p-8 sm:p-12 relative overflow-hidden">
       <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-white/5" />
       <div className="absolute -bottom-32 -left-16 w-80 h-80 rounded-full bg-white/5" />
       <div className="relative flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="text-center md:text-left">
-          <h2 className="text-2xl sm:text-3xl font-extrabold"><Ed k="home.cta.title">প্রথম অর্ডারে ১০% ছাড়!</Ed></h2>
-          <p className="text-gray-300 mt-2"><Ed k="home.cta.sub">রেজিস্টার করুন এবং কোড <span className="font-bold text-white bg-white/10 px-2 py-0.5 rounded">WELCOME10</span> ব্যবহার করুন</Ed></p>
+          <h2 className="text-2xl sm:text-3xl font-extrabold"><Ed k="home.cta.title">{t('home.cta.title2')}</Ed></h2>
+          <p className="text-gray-300 mt-2"><Ed k="home.cta.sub">{t('home.cta.sub2')} <span className="font-bold text-white bg-white/10 px-2 py-0.5 rounded">WELCOME10</span></Ed></p>
         </div>
         <div className="flex gap-3 shrink-0">
           <Link to="/register" className="bg-white text-gray-900 font-bold px-7 py-3.5 rounded-xl hover:bg-gray-200 transition-colors">
-            <Ed k="home.cta.signup">সাইন আপ করুন</Ed>
+            <Ed k="home.cta.signup">{t('home.cta.signup2')}</Ed>
           </Link>
           <Link to="/products" className="border border-white/30 hover:bg-white/10 font-bold px-7 py-3.5 rounded-xl transition-colors">
-            <Ed k="home.cta.shop">কেনাকাটা</Ed>
+            <Ed k="home.cta.shop">{t('home.cta.shop2')}</Ed>
           </Link>
         </div>
       </div>
@@ -191,7 +196,15 @@ function CtaSection() {
   )
 }
 
+const SECTION_TITLE_KEYS = {
+  'Best Sellers': 'home.bestSellers',
+  'Featured Products': 'home.featured',
+  'Deals & Discounts': 'home.dealsTitle',
+  'New Arrivals': 'home.newArrivals',
+}
+
 function Section({ title, link, dark, children }) {
+  const { t } = useLang()
   return (
     <section className={`mt-10 rounded-3xl border p-4 sm:p-6 ${dark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100 shadow-sm'}`}>
       <div className="flex items-center justify-between mb-5">
@@ -199,7 +212,7 @@ function Section({ title, link, dark, children }) {
           <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${dark ? 'bg-white/10 text-white' : 'bg-gray-900 text-white'}`}>
             <Sparkles className="h-4 w-4" />
           </span>
-          <Ed k={`home.title.${title}`}>{title}</Ed>
+          <Ed k={`home.title.${title}`}>{t(SECTION_TITLE_KEYS[title] || 'home.featured')}</Ed>
         </h2>
         {link && (
           <Link
@@ -210,7 +223,7 @@ function Section({ title, link, dark, children }) {
                 : 'border-gray-200 text-gray-500 hover:bg-gray-900 hover:text-white hover:border-gray-900'
             }`}
           >
-            View All <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            {t('home.viewAll')} <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
         )}
       </div>
@@ -221,6 +234,7 @@ function Section({ title, link, dark, children }) {
 
 export default function Home() {
   const { categories } = useStore()
+  const { t } = useLang()
   const [banners, setBanners] = useState([])
   const [featured, setFeatured] = useState([])
   const [isNew, setIsNew] = useState([])
@@ -250,16 +264,16 @@ export default function Home() {
       <FadeIn delay={60}>
         <div className="mt-5 rounded-2xl border border-gray-100 bg-white px-4 sm:px-6 py-4 grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-0 sm:divide-x sm:divide-gray-100">
           {[
-            { icon: Truck, text: 'Free Delivery', sub: 'on orders over ৳2000' },
-            { icon: ShieldCheck, text: '100% Genuine', sub: 'products guaranteed' },
-            { icon: RotateCcw, text: 'Easy Returns', sub: '7 day return policy' },
-            { icon: BadgePercent, text: 'Best Prices', sub: 'lowest price promise' },
-          ].map((t, i) => (
+            { icon: Truck, text: t('home.trust1t'), sub: t('home.trustSub1') },
+            { icon: ShieldCheck, text: t('home.trust2t'), sub: t('home.trustSub2') },
+            { icon: RotateCcw, text: t('home.trust3t'), sub: t('home.trustSub3') },
+            { icon: BadgePercent, text: t('home.trust4t'), sub: t('home.trustSub4') },
+          ].map((t2, i) => (
             <div key={i} className="flex items-center gap-3 justify-center sm:justify-start">
-              <t.icon className="h-6 w-6 text-gray-900 shrink-0" />
+              <t2.icon className="h-6 w-6 text-gray-900 shrink-0" />
               <div className="min-w-0">
-                <div className="text-sm font-bold text-gray-900"><Ed k={`home.trust.${i}.text`}>{t.text}</Ed></div>
-                <div className="text-[11px] text-gray-400 truncate"><Ed k={`home.trust.${i}.sub`}>{t.sub}</Ed></div>
+                <div className="text-sm font-bold text-gray-900"><Ed k={`home.trust.${i}.text`}>{t2.text}</Ed></div>
+                <div className="text-[11px] text-gray-400 truncate"><Ed k={`home.trust.${i}.sub`}>{t2.sub}</Ed></div>
               </div>
             </div>
           ))}
@@ -270,8 +284,8 @@ export default function Home() {
       <FadeIn delay={100}>
         <div className="mt-6 bg-white rounded-3xl border border-gray-100 p-4 sm:p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4 px-1">
-            <h3 className="font-extrabold text-gray-900 tracking-tight"><Ed k="home.shopByCategory">Shop by Category</Ed></h3>
-            <Link to="/products" className="text-xs font-bold text-gray-400 hover:text-gray-900 transition-colors">View All →</Link>
+            <h3 className="font-extrabold text-gray-900 tracking-tight"><Ed k="home.shopByCategory">{t('home.shopByCategory')}</Ed></h3>
+            <Link to="/products" className="text-xs font-bold text-gray-400 hover:text-gray-900 transition-colors">{t('home.viewAll')} →</Link>
           </div>
           <div className="flex gap-3 overflow-x-auto pb-1">
           {categories.map((c) => (
@@ -329,9 +343,9 @@ export default function Home() {
             <span className="w-9 h-9 rounded-xl bg-white/10 text-white flex items-center justify-center shrink-0">
               <Play className="h-4 w-4" fill="currentColor" />
             </span>
-            <Ed k="home.videos.title">Featured Videos</Ed>
+            <Ed k="home.videos.title">{t('home.videos')}</Ed>
           </h2>
-          <span className="text-sm text-gray-500 font-medium"><Ed k="home.videos.sub">আমাদের কালেকশন</Ed></span>
+          <span className="text-sm text-gray-500 font-medium"><Ed k="home.videos.sub">{t('home.ourCollection')}</Ed></span>
         </div>
         <div className="grid grid-cols-12 gap-3">
           {/* Row 1 — 3 videos */}
@@ -347,7 +361,7 @@ export default function Home() {
                   </span>
                 </div>
               </div>
-              <div className="absolute bottom-2.5 left-3 text-white text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity">Collection 0{i + 1}</div>
+              <div className="absolute bottom-2.5 left-3 text-white text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity">{t('home.collection')} 0{i + 1}</div>
             </div>
           ))}
           {/* Row 2 — 2 videos, bigger */}
@@ -363,7 +377,7 @@ export default function Home() {
                   </span>
                 </div>
               </div>
-              <div className="absolute bottom-2.5 left-3 text-white text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity">Feature 0{i + 4}</div>
+              <div className="absolute bottom-2.5 left-3 text-white text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity">{t('home.feature')} 0{i + 4}</div>
             </div>
           ))}
           {/* Row 3 — 4 videos, smaller */}
@@ -379,7 +393,7 @@ export default function Home() {
                   </span>
                 </div>
               </div>
-              <div className="absolute bottom-2 left-2.5 text-white text-[10px] font-bold opacity-0 group-hover:opacity-100 transition-opacity">New 0{i + 6}</div>
+              <div className="absolute bottom-2 left-2.5 text-white text-[10px] font-bold opacity-0 group-hover:opacity-100 transition-opacity">{t('home.newBadge')} 0{i + 6}</div>
             </div>
           ))}
         </div>
@@ -394,7 +408,7 @@ export default function Home() {
           <span className="w-9 h-9 rounded-xl bg-gray-900 text-white flex items-center justify-center shrink-0">
             <Quote className="h-4 w-4" />
           </span>
-          <Ed k="home.reviews.title">Customer Reviews</Ed>
+          <Ed k="home.reviews.title">{t('home.reviewsTitle')}</Ed>
         </h2>
         {/* Infinite auto-slide — cards of mixed sizes */}
         <div className="overflow-hidden">
@@ -438,7 +452,7 @@ export default function Home() {
       {/* Brand strip */}
       <FadeIn>
       <section className="mt-10 bg-white rounded-3xl border border-gray-100 shadow-sm px-4 py-8 sm:py-10">
-        <div className="text-center text-xs font-bold text-gray-400 uppercase tracking-[0.2em] mb-4"><Ed k="home.brands">Trusted Brands</Ed></div>
+        <div className="text-center text-xs font-bold text-gray-400 uppercase tracking-[0.2em] mb-4"><Ed k="home.brands">{t('home.brands')}</Ed></div>
         <div className="flex items-center justify-center gap-8 sm:gap-14 flex-wrap px-4">
           {['Apple', 'Samsung', 'Sony', 'HP', 'Xiaomi', 'Philips', 'RFL', 'Singer'].map((b) => (
             <span key={b} className="text-lg sm:text-xl font-extrabold text-gray-300 hover:text-gray-700 transition-colors cursor-default tracking-tight">{b}</span>
@@ -455,7 +469,7 @@ export default function Home() {
             <span className="w-9 h-9 rounded-xl bg-gray-900 text-white flex items-center justify-center shrink-0">
               <Camera className="h-4 w-4" />
             </span>
-            <Ed k="home.look.title">Shop the Look</Ed>
+            <Ed k="home.look.title">{t('home.shopTheLook')}</Ed>
           </h2>
           <span className="text-sm text-gray-400 font-medium"><Ed k="home.look.handle">@shopbd</Ed></span>
         </div>
@@ -505,18 +519,18 @@ export default function Home() {
         <div className="absolute -bottom-24 -right-16 w-72 h-72 rounded-full bg-white/5" />
         <div className="relative">
           <Newspaper className="h-10 w-10 mx-auto mb-3 text-gray-400" />
-          <h2 className="text-2xl sm:text-3xl font-extrabold"><Ed k="home.newsletter.title">Newsletter এ Subscribe করুন</Ed></h2>
-          <p className="text-gray-400 mt-2 text-sm"><Ed k="home.newsletter.sub">নতুন offer, discount আর latest product এর খবর সবার আগে পান</Ed></p>
+          <h2 className="text-2xl sm:text-3xl font-extrabold"><Ed k="home.newsletter.title">{t('home.newsletter')}</Ed></h2>
+          <p className="text-gray-400 mt-2 text-sm"><Ed k="home.newsletter.sub">{t('home.newsletterSub')}</Ed></p>
           <form
-            onSubmit={(e) => { e.preventDefault(); e.target.reset(); alert('Subscribed!') }}
+            onSubmit={(e) => { e.preventDefault(); e.target.reset(); alert(t('home.subscribed')) }}
             className="mt-6 flex max-w-md mx-auto gap-2"
           >
             <input
-              type="email" required placeholder="আপনার ইমেইল"
+              type="email" required placeholder={t('home.emailPlaceholder')}
               className="flex-1 px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-gray-500 outline-none focus:border-white/50 text-sm"
             />
             <button className="bg-white text-gray-900 font-bold px-5 py-3 rounded-xl hover:bg-gray-200 transition-colors flex items-center gap-1.5">
-              <Send className="h-4 w-4" /> Subscribe
+              <Send className="h-4 w-4" /> {t('home.subscribe')}
             </button>
           </form>
         </div>

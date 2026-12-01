@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import api, { imgUrl } from '../api'
+import { useLang } from '../i18n'
 
-const BASE = 'Search products...'
 const PHRASES = ['iPhone 15', 'Rice 5kg', "Men's Shirt", 'Sony Headphones', 'Laptop Bag', 'Smart Watch']
 
 export default function SearchBox() {
+  const { t } = useLang()
+  const BASE = t('search.placeholder')
   const [q, setQ] = useState('')
   const [ph, setPh] = useState('')
   const [results, setResults] = useState([])
@@ -100,16 +102,16 @@ export default function SearchBox() {
           className="flex-1 px-4 py-2.5 text-sm outline-none bg-transparent"
         />
         <button type="submit" className="bg-primary hover:bg-primary-dark text-white px-5 text-sm font-semibold flex items-center gap-1.5 transition-colors">
-          <Search className="h-4 w-4" /> Search
+          <Search className="h-4 w-4" /> {t('search.button')}
         </button>
       </div>
 
       {/* Autocomplete dropdown */}
       {open && (
         <div className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-50">
-          {loading && <div className="px-4 py-3 text-sm text-gray-400">Searching...</div>}
+          {loading && <div className="px-4 py-3 text-sm text-gray-400">{t('search.searching')}</div>}
           {!loading && results.length === 0 && (
-            <div className="px-4 py-3 text-sm text-gray-400">No products found for "{q}"</div>
+            <div className="px-4 py-3 text-sm text-gray-400">{t('search.noResults', { q })}</div>
           )}
           {!loading && results.map((p) => {
             const price = p.discountPrice || p.price
@@ -135,7 +137,7 @@ export default function SearchBox() {
               onClick={submit}
               className="w-full px-4 py-2.5 text-sm font-semibold text-primary bg-gray-100 hover:bg-gray-100 border-t border-gray-100 text-center"
             >
-              See all results for "{q}" →
+              {t('search.seeAll', { q })}
             </button>
           )}
         </div>

@@ -4,22 +4,18 @@ import { SlidersHorizontal, LayoutGrid, Rows3, Columns3, Columns4, X } from 'luc
 import api from '../api'
 import ProductCard from '../components/ProductCard'
 import { useStore } from '../context/StoreContext'
+import { useLang } from '../i18n'
 
-const SORTS = [
-  ['-createdAt', 'সর্বশেষ'],
-  ['-sold', 'বেস্ট সেলার'],
-  ['price_asc', 'দাম: কম → বেশি'],
-  ['price_desc', 'দাম: বেশি → কম'],
-  ['rating', 'রেটিং'],
-]
+const SORT_KEYS = ['products.sort.newest', 'products.sort.bestseller', 'products.sort.priceAsc', 'products.sort.priceDesc', 'products.sort.rating']
+const SORT_VALS = ['-createdAt', '-sold', 'price_asc', 'price_desc', 'rating']
 
-const VIEWS = [
-  ['grid3', Columns3, '৩ কলাম'],
-  ['grid4', Columns4, '৪ কলাম'],
-  ['list', Rows3, 'লিস্ট'],
-]
+const VIEW_KEYS = ['products.view.grid3', 'products.view.grid4', 'products.view.list']
+const VIEW_VALS = ['grid3', 'grid4', 'list']
 
 export default function Products() {
+  const { t } = useLang()
+  const SORTS = SORT_VALS.map((v, i) => [v, t(SORT_KEYS[i])])
+  const VIEWS = VIEW_VALS.map((v, i) => [v, [Columns3, Columns4, Rows3][i], t(VIEW_KEYS[i])])
   const [params, setParams] = useSearchParams()
   const { slug } = useParams()
   const { categories } = useStore()
@@ -60,18 +56,18 @@ export default function Products() {
   }
 
   const activeCategory = categories.find((c) => c.slug === category)
-  const heading = activeCategory?.name || (q ? `Search: "${q}"` : 'All Products')
+  const heading = activeCategory?.name || (q ? t('products.searchFor', { q }) : t('products.allProducts'))
 
   const sidebar = (
     <div className="space-y-5">
       <div>
-        <h3 className="font-bold text-gray-900 mb-2 text-sm uppercase tracking-wide">Category</h3>
+        <h3 className="font-bold text-gray-900 mb-2 text-sm uppercase tracking-wide">{t('products.category')}</h3>
         <div className="space-y-1">
           <button
             onClick={() => { updateParam('category', ''); setParams(new URLSearchParams()) }}
             className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${!category ? 'bg-gray-900 text-white font-semibold' : 'text-gray-600 hover:bg-gray-100'}`}
           >
-            All Products
+            {t('products.allProducts')}
           </button>
           {categories.map((c) => (
             <button
@@ -91,15 +87,15 @@ export default function Products() {
       </div>
 
       <div className="border-t border-gray-200 pt-4">
-        <h3 className="font-bold text-gray-900 mb-2 text-sm uppercase tracking-wide">Price (৳)</h3>
+        <h3 className="font-bold text-gray-900 mb-2 text-sm uppercase tracking-wide">{t('products.price')}</h3>
         <div className="grid grid-cols-2 gap-2">
-          <input placeholder="Min" value={min} onChange={(e) => updateParam('min', e.target.value)} className="border border-gray-300 rounded-md px-2 py-1.5 text-sm w-full" />
-          <input placeholder="Max" value={max} onChange={(e) => updateParam('max', e.target.value)} className="border border-gray-300 rounded-md px-2 py-1.5 text-sm w-full" />
+          <input placeholder={t('products.min')} value={min} onChange={(e) => updateParam('min', e.target.value)} className="border border-gray-300 rounded-md px-2 py-1.5 text-sm w-full" />
+          <input placeholder={t('products.max')} value={max} onChange={(e) => updateParam('max', e.target.value)} className="border border-gray-300 rounded-md px-2 py-1.5 text-sm w-full" />
         </div>
         <button
           onClick={() => { updateParam('min', ''); updateParam('max', '') }}
           className="mt-2 text-xs text-gray-500 hover:text-primary font-semibold"
-        >Clear price filter</button>
+        >{t('products.clearPrice')}</button>
       </div>
     </div>
   )
@@ -108,7 +104,7 @@ export default function Products() {
     <div className="max-w-7xl mx-auto px-4 py-6 pb-24 lg:pb-6">
       {/* Breadcrumb */}
       <div className="text-sm text-gray-500 mb-4">
-        <Link to="/" className="hover:text-primary">Home</Link> / <span className="text-gray-900">{heading}</span>
+        <Link to="/" className="hover:text-primary">{t('products.home')}</Link> / <span className="text-gray-900">{heading}</span>
       </div>
 
       {/* Mobile filter toggle + toolbar */}
@@ -118,7 +114,7 @@ export default function Products() {
           className="w-full flex items-center justify-center gap-2 bg-white border border-gray-200 rounded-xl py-3 font-semibold text-gray-800 shadow-sm"
         >
           <SlidersHorizontal className="h-4 w-4" />
-          {filtersOpen ? 'Hide Filters' : 'Filter'}
+          {filtersOpen ? t('products.hideFilters') : t('products.filter')}
         </button>
       </div>
 
@@ -127,7 +123,7 @@ export default function Products() {
         <aside className={`${filtersOpen ? 'block' : 'hidden'} lg:block w-full lg:w-56 shrink-0`}>
           <div className="bg-white border border-gray-200 rounded-xl p-4 sticky top-24 max-h-[70vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-3 lg:hidden">
-              <span className="font-bold text-sm">Filter</span>
+              <span className="font-bold text-sm">{t('products.filter')}</span>
               <button onClick={() => setFiltersOpen(false)}><X className="h-4 w-4" /></button>
             </div>
             {sidebar}
@@ -162,7 +158,7 @@ export default function Products() {
               {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-56 bg-gray-100 rounded-xl animate-pulse" />)}
             </div>
           ) : data.products.length === 0 ? (
-            <div className="text-center py-20 text-gray-400">কোনো পণ্য পাওয়া যায়নি</div>
+            <div className="text-center py-20 text-gray-400">{t('common.noProductsFound')}</div>
           ) : view === 'list' ? (
             <div className="space-y-3">
               {data.products.map((p) => <ProductCard key={p._id} product={p} view="list" />)}

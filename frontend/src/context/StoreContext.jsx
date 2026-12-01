@@ -1,10 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import api from '../api'
 import { trackEvent } from '../components/MetaPixel'
+import { useLang } from '../i18n'
 
 const StoreContext = createContext(null)
 
 export function StoreProvider({ children }) {
+  const { t } = useLang()
   const [user, setUser] = useState(null)
   const [cart, setCart] = useState(() => JSON.parse(localStorage.getItem('cart')) || [])
   const [wishlist, setWishlist] = useState(() => JSON.parse(localStorage.getItem('wishlist')) || [])
@@ -52,7 +54,7 @@ export function StoreProvider({ children }) {
       if (ex) return prev.map((i) => ((i._id + '|' + (i.variation || '')) === key ? { ...i, qty: i.qty + qty } : i))
       return [...prev, { ...product, qty, variation }]
     })
-    showToast(`${product.name} added to cart`)
+    showToast(t('toast.addedToCartNamed', { name: product.name }))
     if (openDrawer) setCartOpen(true)
     trackEvent('AddToCart', { content_name: product.name, value: product.discountPrice || product.price, currency: 'BDT' })
   }

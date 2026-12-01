@@ -8,6 +8,7 @@ import api from '../api'
 import { useStore } from '../context/StoreContext'
 import { ProductGrid } from '../components/ProductCard'
 import TrackOrder from './TrackOrder'
+import { useLang } from '../i18n'
 
 const statusStyle = {
   pending: 'bg-gray-100 text-gray-600',
@@ -19,6 +20,7 @@ const statusStyle = {
 }
 
 function OrderCard({ o }) {
+  const { t } = useLang()
   return (
     <div className="bg-white rounded-2xl border border-gray-100 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -41,7 +43,7 @@ function OrderCard({ o }) {
         ))}
       </div>
       <div className="mt-3 pt-3 border-t border-gray-100 flex justify-between text-sm">
-        <span className="text-gray-500">{o.items?.length || 0} items • {(o.paymentMethod || '').toUpperCase()}</span>
+        <span className="text-gray-500">{t('account.itemsCount', { count: o.items?.length || 0 })} • {(o.paymentMethod || '').toUpperCase()}</span>
         <span className="font-bold text-gray-900">৳{(o.total || 0).toLocaleString()}</span>
       </div>
     </div>
@@ -50,6 +52,7 @@ function OrderCard({ o }) {
 
 export default function Account() {
   const { user, logout, wishlist, showToast } = useStore()
+  const { t } = useLang()
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState('overview')
@@ -70,10 +73,10 @@ export default function Account() {
         <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-4">
           <ShoppingBag className="h-7 w-7 text-gray-400" />
         </div>
-        <h1 className="text-xl font-extrabold text-gray-900">Login to view your dashboard</h1>
-        <p className="text-sm text-gray-400 mt-1">আপনার অর্ডার, wishlist আর account settings দেখতে login করুন</p>
+        <h1 className="text-xl font-extrabold text-gray-900">{t('account.loginToView')}</h1>
+        <p className="text-sm text-gray-400 mt-1">{t('account.loginSub')}</p>
         <Link to="/login" className="inline-block mt-6 bg-gray-900 text-white font-bold px-8 py-3 rounded-xl hover:bg-black transition-colors">
-          Login / Register
+          {t('account.loginRegister')}
         </Link>
       </div>
     )
@@ -84,30 +87,30 @@ export default function Account() {
   const recent = orders.slice(0, 3)
 
   const stats = [
-    { icon: Package, label: 'Total Orders', value: orders.length, sub: `${activeOrders} active` },
-    { icon: Sparkles, label: 'Total Spent', value: `৳${totalSpent.toLocaleString()}`, sub: 'all time' },
-    { icon: Heart, label: 'Wishlist', value: wishlist.length, sub: 'saved items' },
+    { icon: Package, label: t('account.totalOrders'), value: orders.length, sub: `${activeOrders} ${t('account.active')}` },
+    { icon: Sparkles, label: t('account.totalSpent'), value: `৳${totalSpent.toLocaleString()}`, sub: t('account.allTime') },
+    { icon: Heart, label: t('nav.wishlist'), value: wishlist.length, sub: t('account.savedItems') },
   ]
 
   const menu = [
-    { id: 'overview', icon: LayoutDashboard, label: 'Overview' },
-    { id: 'orders', icon: ClipboardList, label: 'My Orders', badge: orders.length },
-    { id: 'wishlist', icon: Heart, label: 'Wishlist', badge: wishlist.length },
-    { id: 'track', icon: Search, label: 'Track Order' },
-    { id: 'security', icon: Lock, label: 'Security' },
+    { id: 'overview', icon: LayoutDashboard, label: t('account.overview') },
+    { id: 'orders', icon: ClipboardList, label: t('account.myOrders'), badge: orders.length },
+    { id: 'wishlist', icon: Heart, label: t('nav.wishlist'), badge: wishlist.length },
+    { id: 'track', icon: Search, label: t('account.trackOrder') },
+    { id: 'security', icon: Lock, label: t('account.security') },
   ]
 
   const savePassword = async (e) => {
     e.preventDefault()
-    if (pw.length < 6) return showToast('Password must be at least 6 characters')
-    if (pw !== pw2) return showToast('Passwords do not match')
+    if (pw.length < 6) return showToast(t('toast.passwordTooShort'))
+    if (pw !== pw2) return showToast(t('account.passwordMismatch'))
     setPwSaving(true)
     try {
       await api.put('/auth/password', { password: pw, currentPassword: curPw || undefined })
-      showToast('Password updated successfully!')
+      showToast(t('toast.passwordUpdated'))
       setPw(''); setPw2(''); setCurPw('')
     } catch (err) {
-      showToast(err.response?.data?.message || 'Failed to update password')
+      showToast(err.response?.data?.message || t('toast.failedPassword'))
     } finally {
       setPwSaving(false)
     }
@@ -124,8 +127,8 @@ export default function Account() {
             {user.name?.[0]?.toUpperCase() || 'U'}
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-bold tracking-[0.2em] uppercase text-gray-400 mb-1">My Account</div>
-            <h1 className="text-xl sm:text-2xl font-extrabold truncate">Hello, {user.name}</h1>
+            <div className="text-xs font-bold tracking-[0.2em] uppercase text-gray-400 mb-1">{t('account.myAccount')}</div>
+            <h1 className="text-xl sm:text-2xl font-extrabold truncate">{t('account.hello')} {user.name}</h1>
             <div className="text-sm text-gray-400 mt-1 flex items-center gap-1.5 truncate">
               <Mail className="h-3.5 w-3.5 shrink-0" /> {user.email}
             </div>
@@ -134,7 +137,7 @@ export default function Account() {
             onClick={() => { logout(); navigate('/') }}
             className="ml-auto shrink-0 flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white text-sm font-bold px-4 py-2.5 rounded-xl transition-colors"
           >
-            <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Logout</span>
+            <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">{t('nav.logout')}</span>
           </button>
         </div>
       </div>
@@ -183,17 +186,17 @@ export default function Account() {
               <div className="bg-white rounded-3xl border border-gray-100 p-5 sm:p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="font-extrabold text-gray-900 flex items-center gap-2">
-                    <Truck className="h-5 w-5" /> Recent Orders
+                    <Truck className="h-5 w-5" /> {t('account.recentOrders')}
                   </h2>
                   {orders.length > 0 && (
-                    <button onClick={() => setTab('orders')} className="text-xs font-bold text-gray-500 hover:text-gray-900">View all →</button>
+                    <button onClick={() => setTab('orders')} className="text-xs font-bold text-gray-500 hover:text-gray-900">{t('account.viewAll')} →</button>
                   )}
                 </div>
                 {loading ? (
                   <div className="space-y-3">{[1, 2].map((i) => <div key={i} className="h-20 bg-gray-50 rounded-xl animate-pulse" />)}</div>
                 ) : !recent.length ? (
                   <div className="text-center py-10 text-gray-400 text-sm">
-                    এখনো কোনো অর্ডার নেই — <Link to="/products" className="text-gray-900 font-bold underline">কেনাকাটা শুরু করুন</Link>
+                    {t('account.noOrdersYet')} — <Link to="/products" className="text-gray-900 font-bold underline">{t('account.startShopping')}</Link>
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -214,12 +217,12 @@ export default function Account() {
                             </span>
                           </div>
                           <div className="text-xs text-gray-400 mt-0.5">
-                            {o.items?.length || 0} items • {new Date(o.createdAt).toLocaleDateString('en-BD')}
+                            {t('account.itemsCount', { count: o.items?.length || 0 })} • {new Date(o.createdAt).toLocaleDateString('en-BD')}
                           </div>
                         </div>
                         <div className="text-right shrink-0">
                           <div className="font-extrabold text-sm text-gray-900">৳{(o.total || 0).toLocaleString()}</div>
-                          <button onClick={() => setTab('orders')} className="text-[11px] font-bold text-gray-400 hover:text-gray-900">Details →</button>
+                          <button onClick={() => setTab('orders')} className="text-[11px] font-bold text-gray-400 hover:text-gray-900">{t('account.details')}</button>
                         </div>
                       </div>
                     ))}
@@ -232,13 +235,13 @@ export default function Account() {
           {tab === 'orders' && (
             <div className="space-y-4">
               <h2 className="font-extrabold text-gray-900 text-lg flex items-center gap-2">
-                <ClipboardList className="h-5 w-5" /> My Orders
+                <ClipboardList className="h-5 w-5" /> {t('account.myOrders')}
               </h2>
               {loading ? (
                 <div className="space-y-3">{[1, 2].map((i) => <div key={i} className="h-32 bg-white rounded-2xl animate-pulse" />)}</div>
               ) : !orders.length ? (
                 <div className="bg-white rounded-2xl border border-gray-100 p-10 text-center text-gray-400">
-                  এখনো কোনো অর্ডার নেই
+                  {t('account.noOrdersYet')}
                 </div>
               ) : (
                 orders.map((o) => <OrderCard key={o._id} o={o} />)
@@ -249,13 +252,13 @@ export default function Account() {
           {tab === 'wishlist' && (
             <div>
               <h2 className="font-extrabold text-gray-900 text-lg flex items-center gap-2 mb-4">
-                <Heart className="h-5 w-5" /> Wishlist
+                <Heart className="h-5 w-5" /> {t('nav.wishlist')}
               </h2>
               {wishlist.length ? (
                 <ProductGrid products={wishlist} loading={false} />
               ) : (
                 <div className="bg-white rounded-2xl border border-gray-100 p-10 text-center text-gray-400">
-                  Wishlist খালি — পণ্যে ❤️ চাপুন
+                  {t('account.wishlistEmpty')}
                 </div>
               )}
             </div>
@@ -264,7 +267,7 @@ export default function Account() {
           {tab === 'track' && (
             <div>
               <h2 className="font-extrabold text-gray-900 text-lg flex items-center gap-2 mb-4">
-                <Search className="h-5 w-5" /> Track Order
+                <Search className="h-5 w-5" /> {t('account.trackOrder')}
               </h2>
               <TrackOrder />
             </div>
@@ -273,26 +276,26 @@ export default function Account() {
           {tab === 'security' && (
             <div className="bg-white rounded-3xl border border-gray-100 p-5 sm:p-8 max-w-md">
               <h2 className="font-extrabold text-gray-900 text-lg flex items-center gap-2 mb-1">
-                <Lock className="h-5 w-5" /> Set Your Password
+                <Lock className="h-5 w-5" /> {t('account.changePassword')}
               </h2>
               <p className="text-sm text-gray-400 mb-5">
-                Guest order e account auto-create hoyeche — ekhon nijer password set korun
+                {t('account.setPasswordSub')}
               </p>
               <form onSubmit={savePassword} className="space-y-4">
                 <div>
-                  <label className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1.5 block">Current Password <span className="normal-case font-medium text-gray-400">(optional)</span></label>
-                  <input type="password" value={curPw} onChange={(e) => setCurPw(e.target.value)} placeholder="আগের password" className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm outline-none focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10" />
+                  <label className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1.5 block">{t('account.currentPwOptional')}</label>
+                  <input type="password" value={curPw} onChange={(e) => setCurPw(e.target.value)} placeholder={t('account.oldPassword')} className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm outline-none focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10" />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1.5 block">New Password</label>
-                  <input type="password" required minLength={6} value={pw} onChange={(e) => setPw(e.target.value)} placeholder="কমপক্ষে ৬ অক্ষর" className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm outline-none focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10" />
+                  <label className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1.5 block">{t('account.newPassword')}</label>
+                  <input type="password" required minLength={6} value={pw} onChange={(e) => setPw(e.target.value)} placeholder={t('account.newPwPlaceholder')} className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm outline-none focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10" />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1.5 block">Confirm Password</label>
-                  <input type="password" required minLength={6} value={pw2} onChange={(e) => setPw2(e.target.value)} placeholder="আবার লিখুন" className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm outline-none focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10" />
+                  <label className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1.5 block">{t('account.confirmPassword')}</label>
+                  <input type="password" required minLength={6} value={pw2} onChange={(e) => setPw2(e.target.value)} placeholder={t('account.confirmAgain')} className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm outline-none focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10" />
                 </div>
                 <button disabled={pwSaving} className="w-full bg-gray-900 hover:bg-black disabled:bg-gray-400 text-white font-bold py-3 rounded-xl transition-colors">
-                  {pwSaving ? 'Saving...' : 'Save Password'}
+                  {pwSaving ? t('account.saving') : t('account.savePassword')}
                 </button>
               </form>
             </div>

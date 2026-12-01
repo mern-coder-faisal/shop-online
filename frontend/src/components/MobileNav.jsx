@@ -1,17 +1,19 @@
 import { Link, useLocation } from 'react-router-dom'
 import { Home, LayoutGrid, Search, ShoppingCart, User } from 'lucide-react'
 import { useStore } from '../context/StoreContext'
+import { useLang } from '../i18n'
 
 export default function MobileNav() {
   const { cartCount, setCartOpen } = useStore()
+  const { t } = useLang()
   const { pathname } = useLocation()
 
   const sideItems = [
-    { to: '/products', icon: LayoutGrid, label: 'Shop' },
-    { to: '/products', icon: Search, label: 'Search' },
+    { to: '/products', icon: LayoutGrid, label: t('mobileNav.shop') },
+    { to: '/products', icon: Search, label: t('mobileNav.search') },
     null, // center Home slot
-    { to: null, icon: ShoppingCart, label: 'Cart', onClick: () => setCartOpen(true), badge: cartCount },
-    { to: '/account', icon: User, label: 'Account' },
+    { to: null, icon: ShoppingCart, label: t('mobileNav.cart'), onClick: () => setCartOpen(true), badge: cartCount },
+    { to: '/account', icon: User, label: t('mobileNav.account') },
   ]
 
   const isActive = (to) => to && (to === '/' ? pathname === '/' : pathname.startsWith(to))
@@ -52,7 +54,7 @@ export default function MobileNav() {
             }`}
           >
             <Home className="h-6 w-6" />
-            <span className="text-[9px] font-bold">Home</span>
+            <span className="text-[9px] font-bold">{t('mobileNav.home')}</span>
           </Link>
         </div>
         {sideItems.slice(3).map(renderItem)}

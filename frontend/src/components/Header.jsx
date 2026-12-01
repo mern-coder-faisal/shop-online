@@ -8,9 +8,11 @@ import SearchBox from './SearchBox'
 import api, { imgUrl } from '../api'
 import { useStore } from '../context/StoreContext'
 import { CategoryIcon } from '../lib/categoryIcons'
+import { useLang } from '../i18n'
 
 export default function Header() {
   const { user, logout, cartCount, wishlist, categories, setCartOpen } = useStore()
+  const { t, lang, setLang } = useLang()
   const [openUser, setOpenUser] = useState(false)
   const [mobileNav, setMobileNav] = useState(false)
   const [megaCat, setMegaCat] = useState(null)
@@ -48,13 +50,25 @@ export default function Header() {
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5"><Phone className="h-3.5 w-3.5" /> 09678-000000</span>
             <span className="flex items-center gap-1.5"><Mail className="h-3.5 w-3.5" /> support@shopbd.com</span>
-            <span className="hidden md:flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" /> Sat-Thu 9AM - 9PM</span>
+            <span className="hidden md:flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" /> {t('top.hours')}</span>
           </div>
           <div className="flex items-center gap-4">
-            <Link to="/track-order" className="hover:text-white transition-colors">Track Order</Link>
+            <Link to="/track-order" className="hover:text-white transition-colors">{t('nav.trackOrder')}</Link>
+            {/* Language switcher */}
+            <div className="flex items-center rounded-md overflow-hidden border border-white/20 text-[10px] font-bold">
+              {['en', 'bn'].map((l) => (
+                <button
+                  key={l}
+                  onClick={() => setLang(l)}
+                  className={`px-2 py-0.5 transition-colors ${lang === l ? 'bg-white text-gray-900' : 'text-gray-300 hover:text-white'}`}
+                >
+                  {l === 'en' ? 'EN' : 'বাং'}
+                </button>
+              ))}
+            </div>
             {user?.role === 'admin' && (
               <Link to="/admin" className="hover:text-white text-gray-300 font-semibold flex items-center gap-1">
-                <LayoutDashboard className="h-3.5 w-3.5" /> Admin Panel
+                <LayoutDashboard className="h-3.5 w-3.5" /> {t('nav.adminPanel')}
               </Link>
             )}
           </div>
@@ -79,7 +93,7 @@ export default function Header() {
               </div>
               <div className="leading-tight">
                 <div className="text-base sm:text-xl font-extrabold text-gray-900 tracking-tight whitespace-nowrap">Shop<span className="text-primary">BD</span></div>
-                <div className="text-[10px] text-gray-400 -mt-0.5 hidden sm:block">Online Shopping</div>
+                <div className="text-[10px] text-gray-400 -mt-0.5 hidden sm:block">{t('nav.onlineShopping')}</div>
               </div>
             </Link>
 
@@ -124,7 +138,7 @@ export default function Header() {
                 >
                   <User className="h-5 w-5 sm:h-6 sm:w-6" />
                   <span className="hidden lg:inline max-w-[80px] truncate">
-                    {user ? user.name.split(' ')[0] : 'Account'}
+                    {user ? user.name.split(' ')[0] : t('nav.account')}
                   </span>
                   <ChevronDown className="h-3.5 w-3.5 hidden lg:block text-gray-400" />
                 </button>
@@ -138,17 +152,17 @@ export default function Header() {
                           </div>
                           <div className="text-xs text-gray-400 truncate mt-0.5">{user.email}</div>
                         </div>
-                        <Link to="/account" onClick={() => setOpenUser(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 hover:text-primary font-semibold"><UserCircle className="h-4 w-4" /> My Dashboard</Link>
-                        <Link to="/orders" onClick={() => setOpenUser(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 hover:text-primary"><ClipboardList className="h-4 w-4" /> My Orders</Link>
-                        <Link to="/wishlist" onClick={() => setOpenUser(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 hover:text-primary"><Heart className="h-4 w-4" /> Wishlist</Link>
+                        <Link to="/account" onClick={() => setOpenUser(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 hover:text-primary font-semibold"><UserCircle className="h-4 w-4" /> {t('nav.myDashboard')}</Link>
+                        <Link to="/orders" onClick={() => setOpenUser(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 hover:text-primary"><ClipboardList className="h-4 w-4" /> {t('nav.myOrders')}</Link>
+                        <Link to="/wishlist" onClick={() => setOpenUser(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 hover:text-primary"><Heart className="h-4 w-4" /> {t('nav.wishlist')}</Link>
                         <button onClick={() => { logout(); setOpenUser(false) }} className="flex items-center gap-2 w-full text-left px-4 py-2 hover:bg-gray-100 text-gray-700">
-                          <LogOut className="h-4 w-4" /> Logout
+                          <LogOut className="h-4 w-4" /> {t('nav.logout')}
                         </button>
                       </>
                     ) : (
                       <>
-                        <Link to="/login" onClick={() => setOpenUser(false)} className="block px-4 py-2 hover:bg-gray-100 font-medium text-primary">Login</Link>
-                        <Link to="/register" onClick={() => setOpenUser(false)} className="block px-4 py-2 hover:bg-gray-100">Register</Link>
+                        <Link to="/login" onClick={() => setOpenUser(false)} className="block px-4 py-2 hover:bg-gray-100 font-medium text-primary">{t('nav.login')}</Link>
+                        <Link to="/register" onClick={() => setOpenUser(false)} className="block px-4 py-2 hover:bg-gray-100">{t('nav.register')}</Link>
                       </>
                     )}
                   </div>
@@ -162,15 +176,15 @@ export default function Header() {
       {/* Mobile account row */}
       {user && (
         <div className="sm:hidden bg-white border-b border-gray-100 px-4 py-2 flex items-center justify-between text-sm">
-          <span className="text-gray-600 truncate">Hi, <b className="text-gray-900">{user.name.split(' ')[0]}</b></span>
-          <button onClick={logout} className="text-gray-700 text-xs font-semibold flex items-center gap-1"><LogOut className="h-3.5 w-3.5" /> Logout</button>
+          <span className="text-gray-600 truncate">{t('nav.hi')} <b className="text-gray-900">{user.name.split(' ')[0]}</b></span>
+          <button onClick={logout} className="text-gray-700 text-xs font-semibold flex items-center gap-1"><LogOut className="h-3.5 w-3.5" /> {t('nav.logout')}</button>
         </div>
       )}
       {!user && (
         <div className="sm:hidden bg-white border-b border-gray-100 px-4 py-2 flex gap-3 text-sm">
-          <Link to="/login" className="text-primary font-semibold">Login</Link>
-          <Link to="/register" className="text-gray-600">Register</Link>
-          <Link to="/orders" className="text-gray-600 ml-auto">Orders</Link>
+          <Link to="/login" className="text-primary font-semibold">{t('nav.login')}</Link>
+          <Link to="/register" className="text-gray-600">{t('nav.register')}</Link>
+          <Link to="/orders" className="text-gray-600 ml-auto">{t('nav.orders')}</Link>
         </div>
       )}
 
@@ -183,7 +197,7 @@ export default function Header() {
               onClick={() => setCatsOpen(!catsOpen)}
               className="flex items-center gap-2 px-5 py-3 font-semibold bg-primary-dark hover:bg-black transition-colors"
             >
-              <Menu className="h-4 w-4" /> সব ক্যাটাগরি <ChevronDown className={`h-3.5 w-3.5 transition-transform ${catsOpen ? 'rotate-180' : ''}`} />
+              <Menu className="h-4 w-4" /> {t('nav.allCategories')} <ChevronDown className={`h-3.5 w-3.5 transition-transform ${catsOpen ? 'rotate-180' : ''}`} />
             </button>
             {catsOpen && (
               <div className="absolute left-0 top-full w-[720px] bg-white text-gray-800 rounded-b-2xl shadow-2xl border border-gray-100 flex">
@@ -209,14 +223,14 @@ export default function Header() {
                     <>
                       <div className="flex items-center justify-between mb-3">
                         <h3 className="font-bold text-gray-900">{categories.find((c) => c.slug === megaCat)?.name}</h3>
-                        <Link to={`/category/${megaCat}`} onClick={() => setCatsOpen(false)} className="text-xs font-semibold text-primary hover:underline">View All →</Link>
+                        <Link to={`/category/${megaCat}`} onClick={() => setCatsOpen(false)} className="text-xs font-semibold text-primary hover:underline">{t('nav.viewAll')}</Link>
                       </div>
                       {megaLoading ? (
                         <div className="grid grid-cols-3 gap-3">
                           {Array.from({ length: 6 }).map((_, i) => <div key={i} className="aspect-square bg-gray-100 rounded-xl animate-pulse" />)}
                         </div>
                       ) : megaProducts.length === 0 ? (
-                        <div className="text-sm text-gray-400 py-10 text-center">No products</div>
+                        <div className="text-sm text-gray-400 py-10 text-center">{t('nav.noProducts')}</div>
                       ) : (
                         <div className="grid grid-cols-3 gap-3">
                           {megaProducts.slice(0, 9).map((p) => (
@@ -239,7 +253,7 @@ export default function Header() {
                       )}
                     </>
                   ) : (
-                    <div className="text-sm text-gray-400 py-16 text-center">একটি category hover করুন</div>
+                    <div className="text-sm text-gray-400 py-16 text-center">{t('nav.hoverCategory')}</div>
                   )}
                 </div>
               </div>
@@ -249,12 +263,12 @@ export default function Header() {
           {/* Main links */}
           <div className="hidden lg:flex items-center text-sm font-medium shrink-0">
             {[
-              ['/', 'Home'],
-              ['/products', 'Shop'],
-              ['/products?featured=true', 'Offers'],
-              ['/products?isNew=true', 'New'],
-              ['/track-order', 'Track Order'],
-            ].map(([to, label]) => (
+              ['/', 'nav.home'],
+              ['/products', 'nav.shop'],
+              ['/products?featured=true', 'nav.offers'],
+              ['/products?isNew=true', 'nav.new'],
+              ['/track-order', 'nav.trackOrder'],
+            ].map(([to, key]) => (
               <NavLink
                 key={to}
                 to={to}
@@ -263,7 +277,7 @@ export default function Header() {
                   `px-4 py-3 hover:bg-primary-dark transition-colors whitespace-nowrap ${isActive ? 'bg-primary-dark' : ''}`
                 }
               >
-                {label}
+                {t(key)}
               </NavLink>
             ))}
           </div>
@@ -275,7 +289,7 @@ export default function Header() {
                 <h3 className="font-bold text-gray-900">
                   {categories.find((c) => c.slug === megaCat)?.name}
                 </h3>
-                <Link to={`/category/${megaCat}`} className="text-xs font-semibold text-primary hover:underline">View All →</Link>
+                <Link to={`/category/${megaCat}`} className="text-xs font-semibold text-primary hover:underline">{t('nav.viewAll')}</Link>
               </div>
               <div className="px-5 pb-5 max-h-[440px] overflow-y-auto">
                 {megaLoading ? (
@@ -283,7 +297,7 @@ export default function Header() {
                     {Array.from({ length: 8 }).map((_, i) => <div key={i} className="aspect-square bg-gray-100 rounded-xl animate-pulse" />)}
                   </div>
                 ) : megaProducts.length === 0 ? (
-                  <div className="text-sm text-gray-400 py-8 text-center">No products in this category</div>
+                  <div className="text-sm text-gray-400 py-8 text-center">{t('nav.noProductsCategory')}</div>
                 ) : (
                   <div className="grid grid-cols-4 gap-3">
                     {megaProducts.map((p) => (
@@ -312,9 +326,9 @@ export default function Header() {
           {mobileNav && (
             <div className="lg:hidden absolute left-0 right-0 top-full bg-white text-gray-800 shadow-2xl border-t border-gray-100 max-h-[70vh] overflow-y-auto z-50">
               <div className="p-3">
-                <div className="text-xs font-bold text-gray-400 uppercase px-3 py-2">Categories</div>
+                <div className="text-xs font-bold text-gray-400 uppercase px-3 py-2">{t('nav.categories')}</div>
                 <Link to="/products" onClick={() => setMobileNav(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 font-semibold text-primary">
-                  <ShoppingCart className="h-4 w-4" /> All Products
+                  <ShoppingCart className="h-4 w-4" /> {t('nav.allProducts')}
                 </Link>
                 {categories.map((c) => (
                   <Link
@@ -337,11 +351,11 @@ export default function Header() {
                 ))}
                 <div className="border-t border-gray-100 mt-2 pt-2">
                   {[
-                    ['/', 'Home'],
-                    ['/products?featured=true', 'Offers'],
-                    ['/products?isNew=true', 'New Arrivals'],
-                    ['/track-order', 'Track Order'],
-                  ].map(([to, label]) => (
+                    ['/', 'nav.home'],
+                    ['/products?featured=true', 'nav.offers'],
+                    ['/products?isNew=true', 'nav.newArrivals'],
+                    ['/track-order', 'nav.trackOrder'],
+                  ].map(([to, key]) => (
                     <NavLink
                       key={to}
                       to={to}
@@ -349,7 +363,7 @@ export default function Header() {
                       onClick={() => setMobileNav(false)}
                       className="block px-3 py-2.5 rounded-lg hover:bg-gray-100 text-sm font-medium"
                     >
-                      {label}
+                      {t(key)}
                     </NavLink>
                   ))}
                 </div>

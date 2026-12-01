@@ -2,9 +2,11 @@ import { Link } from 'react-router-dom'
 import { Globe, MessageCircle, Share2, Rss, Phone, Mail, MapPin, CreditCard } from 'lucide-react'
 import { useStore } from '../context/StoreContext'
 import { CategoryIcon } from '../lib/categoryIcons'
+import { useLang } from '../i18n'
 
 export default function Footer() {
   const { categories } = useStore()
+  const { t } = useLang()
   return (
     <footer className="bg-black text-gray-300 mt-4">
       <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
@@ -14,7 +16,7 @@ export default function Footer() {
             Shop<span className="text-white">BD</span>
           </div>
           <p className="text-sm text-gray-400 leading-relaxed">
-            বাংলাদেশের বিশ্বস্ত অনলাইন শপ। সব ধরনের পণ্য সেরা দামে, হোম ডেলিভারি সুবিধাসহ।
+            {t('footer.tagline')}
           </p>
           <div className="mt-4 flex gap-2">
             {[Globe, MessageCircle, Share2, Rss].map((Icon, i) => (
@@ -25,7 +27,7 @@ export default function Footer() {
           </div>
         </div>
         <div>
-          <h4 className="text-white font-semibold mb-3">Categories</h4>
+          <h4 className="text-white font-semibold mb-3">{t('footer.categories')}</h4>
           <ul className="space-y-2 text-sm">
             {categories.slice(0, 6).map((c) => (
               <li key={c._id}>
@@ -42,26 +44,26 @@ export default function Footer() {
           </ul>
         </div>
         <div>
-          <h4 className="text-white font-semibold mb-3">Customer Service</h4>
+          <h4 className="text-white font-semibold mb-3">{t('footer.customerService')}</h4>
           <ul className="space-y-2 text-sm">
-            <li><Link to="/track-order" className="hover:text-white transition-colors">Track Your Order</Link></li>
-            <li><Link to="/cart" className="hover:text-white transition-colors">Shopping Cart</Link></li>
-            <li><Link to="/wishlist" className="hover:text-white transition-colors">Wishlist</Link></li>
-            <li><Link to="/login" className="hover:text-white transition-colors">My Account</Link></li>
+            <li><Link to="/track-order" className="hover:text-white transition-colors">{t('footer.trackYourOrder')}</Link></li>
+            <li><Link to="/cart" className="hover:text-white transition-colors">{t('footer.shoppingCart')}</Link></li>
+            <li><Link to="/wishlist" className="hover:text-white transition-colors">{t('nav.wishlist')}</Link></li>
+            <li><Link to="/login" className="hover:text-white transition-colors">{t('footer.myAccount')}</Link></li>
           </ul>
         </div>
         <div>
-          <h4 className="text-white font-semibold mb-3">Contact Us</h4>
+          <h4 className="text-white font-semibold mb-3">{t('footer.contactUs')}</h4>
           <ul className="space-y-2.5 text-sm text-gray-400">
             <li className="flex items-center gap-2"><Phone className="h-4 w-4 text-white" /> 09678-000000</li>
             <li className="flex items-center gap-2"><Mail className="h-4 w-4 text-white" /> support@shopbd.com</li>
-            <li className="flex items-center gap-2"><MapPin className="h-4 w-4 text-white" /> Dhaka, Bangladesh</li>
-            <li className="flex items-center gap-2 pt-2"><CreditCard className="h-4 w-4 text-white" /> Cash on Delivery, bKash, Nagad</li>
+            <li className="flex items-center gap-2"><MapPin className="h-4 w-4 text-white" /> {t('footer.dhaka')}</li>
+            <li className="flex items-center gap-2 pt-2"><CreditCard className="h-4 w-4 text-white" /> {t('footer.paymentMethods')}</li>
           </ul>
         </div>
       </div>
       <div className="border-t border-white/10 py-4 text-center text-xs text-gray-500">
-        © {new Date().getFullYear()} ShopBD. All rights reserved.
+        © {new Date().getFullYear()} ShopBD. {t('footer.rights')}
       </div>
     </footer>
   )

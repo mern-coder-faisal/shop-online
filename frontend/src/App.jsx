@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
 import { StoreProvider } from './context/StoreContext'
+import { LanguageProvider } from './i18n'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import Home from './pages/Home'
@@ -34,6 +35,7 @@ import WelcomePopup from './components/WelcomePopup'
 
 export default function App() {
   return (
+    <LanguageProvider>
     <StoreProvider>
       <BrowserRouter>
         <Routes>
@@ -53,6 +55,7 @@ export default function App() {
         </Routes>
       </BrowserRouter>
     </StoreProvider>
+    </LanguageProvider>
   )
 }
 

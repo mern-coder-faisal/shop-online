@@ -2,9 +2,11 @@ import { Link, useNavigate } from 'react-router-dom'
 import { X, Minus, Plus, ShoppingCart, ArrowRight } from 'lucide-react'
 import { imgUrl } from '../api'
 import { useStore } from '../context/StoreContext'
+import { useLang } from '../i18n'
 
 export default function CartDrawer() {
   const { cart, cartOpen, setCartOpen, updateQty, removeFromCart, cartTotal, cartCount, cartKey } = useStore()
+  const { t } = useLang()
   const navigate = useNavigate()
   const shipping = cartTotal >= 2000 ? 0 : 'zone'
 
@@ -16,7 +18,7 @@ export default function CartDrawer() {
       <div className="absolute right-0 top-0 bottom-0 w-full sm:w-[420px] bg-white shadow-2xl flex flex-col animate-[slideLeft_.25s_ease-out]">
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
           <h2 className="font-bold text-gray-900 flex items-center gap-2">
-            <ShoppingCart className="h-5 w-5" /> Your Cart ({cartCount})
+            <ShoppingCart className="h-5 w-5" /> {t('cart.yourCart', { count: cartCount })}
           </h2>
           <button onClick={() => setCartOpen(false)} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500">
             <X className="h-5 w-5" />
@@ -27,7 +29,7 @@ export default function CartDrawer() {
           {!cart.length && (
             <div className="text-center py-16 text-gray-400">
               <ShoppingCart className="h-12 w-12 mx-auto mb-3 text-gray-300" />
-              Your cart is empty
+              {t('cart.empty')}
             </div>
           )}
           {cart.map((item) => {
@@ -61,24 +63,24 @@ export default function CartDrawer() {
         {cart.length > 0 && (
           <div className="border-t border-gray-100 px-5 py-4 space-y-3">
             <div className="flex justify-between text-sm">
-              <span className="text-gray-500">Subtotal</span>
+              <span className="text-gray-500">{t('cart.subtotal')}</span>
               <span className="font-bold">৳{cartTotal.toLocaleString()}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-gray-500">Delivery</span>
-              <span className="font-medium">{shipping === 0 ? <span className="text-gray-900 font-semibold">FREE</span> : 'ঢাকা ৳60 / বাইরে ৳100'}</span>
+              <span className="text-gray-500">{t('cart.delivery')}</span>
+              <span className="font-medium">{shipping === 0 ? <span className="text-gray-900 font-semibold">{t('common.free')}</span> : t('cart.deliveryZones')}</span>
             </div>
             <div className="flex justify-between font-bold text-base border-t border-gray-100 pt-2">
-              <span>Total</span><span>৳{(cartTotal + (shipping === 'zone' ? 60 : shipping)).toLocaleString()}</span>
+              <span>{t('cart.total')}</span><span>৳{(cartTotal + (shipping === 'zone' ? 60 : shipping)).toLocaleString()}</span>
             </div>
             <button
               onClick={() => { setCartOpen(false); navigate('/checkout') }}
               className="w-full bg-gray-900 hover:bg-black text-white font-bold py-3 rounded-lg flex items-center justify-center gap-2 transition-colors"
             >
-              Proceed to Checkout <ArrowRight className="h-4 w-4" />
+              {t('cart.proceed')} <ArrowRight className="h-4 w-4" />
             </button>
             <Link to="/cart" onClick={() => setCartOpen(false)} className="block text-center text-sm font-semibold text-gray-600 hover:text-primary">
-              View Cart
+              {t('cart.viewCart')}
             </Link>
           </div>
         )}

@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom'
 import api from '../api'
 import { useStore } from '../context/StoreContext'
 import { ProductGrid } from '../components/ProductCard'
+import { useLang } from '../i18n'
 
 export default function Orders() {
   const { user } = useStore()
+  const { t } = useLang()
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
 
@@ -17,8 +19,8 @@ export default function Orders() {
   if (!user)
     return (
       <div className="max-w-md mx-auto px-4 py-20 text-center">
-        <h1 className="text-xl font-bold">Login required</h1>
-        <Link to="/login" className="inline-block mt-4 bg-primary text-white px-8 py-3 rounded-lg">Login</Link>
+        <h1 className="text-xl font-bold">{t('orders.loginRequired')}</h1>
+        <Link to="/login" className="inline-block mt-4 bg-primary text-white px-8 py-3 rounded-lg">{t('nav.login')}</Link>
       </div>
     )
 
@@ -33,12 +35,12 @@ export default function Orders() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 pb-24 lg:pb-6">
-      <h1 className="text-2xl font-extrabold text-gray-900 mb-6">My Orders</h1>
+      <h1 className="text-2xl font-extrabold text-gray-900 mb-6">{t('orders.title')}</h1>
       {loading ? (
         <div className="space-y-3">{[1, 2].map((i) => <div key={i} className="h-32 bg-white rounded animate-pulse" />)}</div>
       ) : !orders.length ? (
         <div className="bg-white rounded-lg border border-gray-100 p-10 text-center text-gray-400">
-          এখনো কোনো অর্ডার নেই
+          {t('orders.empty')}
         </div>
       ) : (
         <div className="space-y-4">
@@ -64,7 +66,7 @@ export default function Orders() {
                 ))}
               </div>
               <div className="mt-3 pt-3 border-t border-gray-100 flex justify-between text-sm">
-                <span className="text-gray-500">{o.items.length} items • {o.paymentMethod.toUpperCase()}</span>
+                <span className="text-gray-500">{t('orders.items', { count: o.items.length })} • {o.paymentMethod.toUpperCase()}</span>
                 <span className="font-bold text-primary">৳{o.total.toLocaleString()}</span>
               </div>
             </div>

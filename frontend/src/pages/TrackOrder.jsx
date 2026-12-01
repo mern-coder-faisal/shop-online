@@ -1,16 +1,13 @@
 import { useState } from 'react'
 import api, { imgUrl } from '../api'
 import { PackageSearch, Phone, Hash, CheckCircle2, Truck, Package, Home, XCircle, MapPin, Banknote } from 'lucide-react'
+import { useLang } from '../i18n'
 
-const STEPS = [
-  { key: 'pending', label: 'Placed', icon: Package },
-  { key: 'confirmed', label: 'Confirmed', icon: CheckCircle2 },
-  { key: 'processing', label: 'Processing', icon: PackageSearch },
-  { key: 'shipped', label: 'Shipped', icon: Truck },
-  { key: 'delivered', label: 'Delivered', icon: Home },
-]
+const STEP_KEYS = ['placed', 'confirmed', 'processing', 'shipped', 'delivered']
 
 export default function TrackOrder() {
+  const { t } = useLang()
+  const STEPS = STEP_KEYS.map((key, i) => ({ key, label: t(`track.step.${key}`), icon: [Package, CheckCircle2, PackageSearch, Truck, Home][i] }))
   const [tab, setTab] = useState('phone')
   const [value, setValue] = useState('')
   const [orders, setOrders] = useState([])
@@ -28,7 +25,7 @@ export default function TrackOrder() {
       const { data } = await api.get(url)
       setOrders(Array.isArray(data) ? data : [data])
     } catch {
-      setError(tab === 'phone' ? 'এই নম্বরে কোনো অর্ডার পাওয়া যায়নি।' : 'অর্ডার পাওয়া যায়নি। সঠিক Order ID দিন।')
+      setError(tab === 'phone' ? t('track.notFoundPhone') : t('track.notFoundId'))
     } finally {
       setLoading(false)
     }
@@ -44,20 +41,20 @@ export default function TrackOrder() {
           <div className="w-16 h-16 mx-auto rounded-2xl bg-gray-900 text-white flex items-center justify-center mb-3">
             <PackageSearch className="h-8 w-8" />
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900">Track Your Order</h1>
-          <p className="text-sm text-gray-500 mt-1">ফোন নম্বর বা Order ID দিয়ে আপনার প্যাকেজের অবস্থা দেখুন</p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900">{t('track.title')}</h1>
+          <p className="text-sm text-gray-500 mt-1">{t('track.subtitle2')}</p>
         </div>
 
         {/* Tabs */}
         <div className="flex bg-gray-100 rounded-xl p-1 mb-5 max-w-sm mx-auto">
           {[
-            ['phone', 'ফোন নম্বর', <Phone key="p" className="h-4 w-4" />],
+            ['phone', t('track.phoneTab'), <Phone key="p" className="h-4 w-4" />],
             ['id', 'Order ID', <Hash key="h" className="h-4 w-4" />],
-          ].map(([t, label, icon]) => (
+          ].map(([tabKey, label, icon]) => (
             <button
-              key={t}
-              onClick={() => { setTab(t); setValue(''); setOrders([]); setError('') }}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-sm font-semibold transition-all ${tab === t ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+              key={tabKey}
+              onClick={() => { setTab(tabKey); setValue(''); setOrders([]); setError('') }}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-sm font-semibold transition-all ${tab === tabKey ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
             >
               {icon}{label}
             </button>
@@ -75,7 +72,7 @@ export default function TrackOrder() {
             disabled={loading}
             className="bg-gray-900 hover:bg-black text-white px-6 rounded-xl font-bold text-sm transition-all disabled:bg-gray-400 active:scale-95"
           >
-            {loading ? 'খুঁজছি...' : 'Track'}
+            {loading ? t('track.searching') : t('track.search')}
           </button>
         </form>
         {error && <div className="mt-3 text-sm text-gray-800 text-center bg-gray-100 rounded-xl py-2.5 px-4">{error}</div>}
@@ -96,7 +93,7 @@ export default function TrackOrder() {
                 </div>
               </div>
               <span className={`font-bold px-4 py-1.5 rounded-full text-sm ${cancelled ? 'bg-gray-100 text-gray-600' : 'bg-gray-900 text-white'}`}>
-                {cancelled ? 'CANCELLED' : order.status.toUpperCase()}
+                {cancelled ? t('track.cancelled') : order.status.toUpperCase()}
               </span>
             </div>
 
@@ -127,7 +124,7 @@ export default function TrackOrder() {
               </div>
             ) : (
               <div className="mb-6 flex items-center gap-2 bg-gray-100 rounded-xl p-4 text-sm text-gray-600">
-                <XCircle className="h-5 w-5 text-gray-500" /> এই অর্ডারটি বাতিল করা হয়েছে।
+                <XCircle className="h-5 w-5 text-gray-500" /> {t('track.orderCancelled')}
               </div>
             )}
 
@@ -140,7 +137,7 @@ export default function TrackOrder() {
                   )}
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-semibold text-gray-800 truncate">{it.name}</div>
-                    <div className="text-xs text-gray-400">Qty: {it.qty}</div>
+                    <div className="text-xs text-gray-400">{t('track.qty')} {it.qty}</div>
                   </div>
                   <div className="text-sm font-bold">৳{(it.price * it.qty).toLocaleString()}</div>
                 </div>
@@ -148,7 +145,7 @@ export default function TrackOrder() {
               <div className="flex justify-between items-center border-t border-gray-100 pt-3 mt-1">
                 <span className="text-sm text-gray-500 flex items-center gap-1.5"><Banknote className="h-4 w-4" /> {order.paymentMethod?.toUpperCase()}</span>
                 <div className="text-right">
-                  <div className="text-xs text-gray-400">Total</div>
+                  <div className="text-xs text-gray-400">{t('track.total')}</div>
                   <div className="font-extrabold text-lg">৳{order.total.toLocaleString()}</div>
                 </div>
               </div>

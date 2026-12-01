@@ -6,11 +6,13 @@ import { useStore } from '../context/StoreContext'
 import ProductCard from '../components/ProductCard'
 import QuickOrder from '../components/QuickOrder'
 import { trackEvent } from '../components/MetaPixel'
+import { useLang } from '../i18n'
 
 export default function ProductDetail() {
   const { slug } = useParams()
   const navigate = useNavigate()
   const { addToCart, toggleWishlist, inWishlist, user, showToast } = useStore()
+  const { t } = useLang()
   const [product, setProduct] = useState(null)
   const [related, setRelated] = useState([])
   const [reviews, setReviews] = useState([])
@@ -60,7 +62,7 @@ export default function ProductDetail() {
       const { data } = await api.post('/products/upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
       setRImages((prev) => [...prev, ...data.images].slice(0, 4))
     } catch {
-      showToast('Image upload failed')
+      showToast(t('toast.imageUploadFailed'))
     } finally {
       setUploading(false)
     }
@@ -78,7 +80,7 @@ export default function ProductDetail() {
   return (
     <div className="max-w-7xl mx-auto px-4 py-5 pb-24 lg:pb-5">
       <div className="text-sm text-gray-500 mb-4 flex items-center gap-2">
-        <Link to="/" className="hover:text-primary">Home</Link>
+        <Link to="/" className="hover:text-primary">{t('products.home')}</Link>
         <span>/</span>
         <Link to={`/category/${product.category?.slug}`} className="hover:text-primary">
           {product.category?.name}
@@ -114,9 +116,9 @@ export default function ProductDetail() {
             <h1 className="text-xl sm:text-2xl font-bold text-gray-900">{product.name}</h1>
             <div className="flex items-center gap-3 mt-2 text-sm">
               <span className="text-gray-900">★ {product.rating?.toFixed(1)}</span>
-              <span className="text-gray-400">({product.numReviews} reviews)</span>
+              <span className="text-gray-400">({product.numReviews} {t('pd.reviews')})</span>
               <span className="text-gray-400">|</span>
-              <span className="text-gray-500">Sold: {product.sold}</span>
+              <span className="text-gray-500">{t('pd.sold')} {product.sold}</span>
             </div>
 
             <div className="mt-4 flex items-baseline gap-3">
@@ -124,18 +126,18 @@ export default function ProductDetail() {
               {product.discountPrice > 0 && (
                 <>
                   <span className="text-lg text-gray-400 line-through">৳{product.price.toLocaleString()}</span>
-                  <span className="bg-gray-200 text-gray-800 text-xs font-bold px-2 py-0.5 rounded">-{discount}% OFF</span>
+                  <span className="bg-gray-200 text-gray-800 text-xs font-bold px-2 py-0.5 rounded">{t('pd.off', { d: discount })}</span>
                 </>
               )}
             </div>
 
             <div className="mt-3 text-sm text-gray-600 space-y-1">
-              <div>Brand: <span className="font-medium text-gray-800">{product.brand || 'Generic'}</span></div>
-              <div>SKU: <span className="font-medium text-gray-800">{product.sku}</span></div>
+              <div>{t('pd.brand')} <span className="font-medium text-gray-800">{product.brand || t('common.generic')}</span></div>
+              <div>{t('pd.sku')} <span className="font-medium text-gray-800">{product.sku}</span></div>
               <div>
-                Stock:{' '}
+                {t('pd.stock')}{' '}
                 <span className={product.stock > 0 ? 'text-gray-900 font-medium' : 'text-gray-700 font-medium'}>
-                  {product.stock > 0 ? `${product.stock} available` : 'Out of Stock'}
+                  {product.stock > 0 ? t('pd.available', { stock: product.stock }) : t('common.outOfStock')}
                 </span>
               </div>
             </div>
@@ -180,20 +182,20 @@ export default function ProductDetail() {
                 disabled={product.stock <= 0}
                 className="flex-1 min-w-[140px] bg-primary hover:bg-primary-dark disabled:bg-gray-300 text-white font-bold py-3 rounded-lg transition-colors flex items-center justify-center gap-2"
               >
-                <ShoppingCart className="h-5 w-5" /> Add to Cart
+                <ShoppingCart className="h-5 w-5" /> {t('common.addToCart')}
               </button>
               <button
                 onClick={() => toggleWishlist(product)}
                 className={`px-4 py-3 rounded-lg border font-semibold flex items-center gap-2 ${inWishlist(product._id) ? 'border-gray-900 text-gray-700 bg-gray-100' : 'border-gray-300 hover:border-gray-900 hover:text-gray-700'}`}
               >
                 <Heart className={`h-4 w-4 ${inWishlist(product._id) ? 'fill-current' : ''}`} />
-                {inWishlist(product._id) ? 'Saved' : 'Wishlist'}
+                {inWishlist(product._id) ? t('pd.saved') : t('nav.wishlist')}
               </button>
               <button
                 onClick={() => setQuickOpen(true)}
                 className="bg-gray-900 hover:bg-black text-white font-bold py-3 px-5 rounded-lg transition-colors flex items-center gap-2"
               >
-                <Zap className="h-5 w-5" /> Quick Order
+                <Zap className="h-5 w-5" /> {t('common.quickOrder')}
               </button>
               <button
                 onClick={() => {
@@ -203,20 +205,20 @@ export default function ProductDetail() {
                 }}
                 className="hover:bg-black bg-gray-900  text-white font-bold py-3 px-6 rounded-lg transition-colors"
               >
-                Buy Now
+                {t('pd.buyNow')}
               </button>
             </div>
 
             {/* Trust badges */}
             <div className="mt-6 grid grid-cols-3 gap-2 text-center text-xs text-gray-500">
               <div className="bg-gray-100 rounded-xl p-3">
-                <Truck className="h-5 w-5 mx-auto text-primary mb-1" />Free Delivery ৳2000+
+                <Truck className="h-5 w-5 mx-auto text-primary mb-1" />{t('pd.freeDelivery')}
               </div>
               <div className="bg-gray-100 rounded-xl p-3">
-                <RotateCcw className="h-5 w-5 mx-auto text-primary mb-1" />7 Day Return
+                <RotateCcw className="h-5 w-5 mx-auto text-primary mb-1" />{t('pd.sevenDayReturn')}
               </div>
               <div className="bg-gray-100 rounded-xl p-3">
-                <ShieldCheck className="h-5 w-5 mx-auto text-primary mb-1" />Secure Payment
+                <ShieldCheck className="h-5 w-5 mx-auto text-primary mb-1" />{t('pd.securePayment')}
               </div>
             </div>
           </div>
@@ -227,7 +229,7 @@ export default function ProductDetail() {
 
       {/* Description + Reviews */}
       <div className="mt-8 bg-white rounded-xl border border-gray-200 p-5 sm:p-6">
-        <h2 className="font-extrabold text-gray-900 mb-3">Description</h2>
+        <h2 className="font-extrabold text-gray-900 mb-3">{t('pd.description')}</h2>
         <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">{product.description}</p>
 
         {product.features?.length > 0 && (
@@ -244,12 +246,12 @@ export default function ProductDetail() {
       {/* Reviews */}
       <div className="mt-6 bg-white rounded-xl border border-gray-200 p-5 sm:p-6">
         <h2 className="font-extrabold text-gray-900 mb-4">
-          Reviews ({product.numReviews || 0})
+          {t('pd.reviewsTitle', { count: product.numReviews || 0 })}
         </h2>
 
         {user && (
           <div className="mb-6 pb-6 border-b border-gray-100">
-            <div className="text-sm font-semibold text-gray-700 mb-2">Write a Review</div>
+            <div className="text-sm font-semibold text-gray-700 mb-2">{t('pd.writeReview')}</div>
             <div className="flex gap-1 mb-2">
               {[1, 2, 3, 4, 5].map((s) => (
                 <button key={s} onClick={() => setRRating(s)}>
@@ -260,7 +262,7 @@ export default function ProductDetail() {
             <textarea
               value={rComment}
               onChange={(e) => setRComment(e.target.value)}
-              placeholder="আপনার অভিজ্ঞতা লিখুন..."
+              placeholder={t('pd.reviewPlaceholder')}
               rows={3}
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-2 focus:border-primary outline-none"
             />
@@ -278,12 +280,12 @@ export default function ProductDetail() {
               {rImages.length < 4 && (
                 <>
                   <label className="w-16 h-16 rounded-lg border-2 border-dashed border-gray-300 flex flex-col items-center justify-center cursor-pointer hover:border-primary text-gray-400 hover:text-primary transition-colors">
-                    {uploading ? <span className="text-[9px]">...</span> : <span className="text-[9px] font-semibold text-center px-1">Upload<br/>Photo</span>}
+                    {uploading ? <span className="text-[9px]">...</span> : <span className="text-[9px] font-semibold text-center px-1">{t('pd.uploadPhoto')}</span>}
                     <input type="file" accept="image/*" multiple className="hidden" disabled={uploading}
                       onChange={(e) => { uploadReviewImages(e.target.files); e.target.value = '' }} />
                   </label>
                   <label className="w-16 h-16 rounded-lg border-2 border-dashed border-gray-300 flex flex-col items-center justify-center cursor-pointer hover:border-primary text-gray-400 hover:text-primary transition-colors">
-                    <span className="text-[9px] font-semibold text-center px-1">Camera</span>
+                    <span className="text-[9px] font-semibold text-center px-1">{t('pd.camera')}</span>
                     <input type="file" accept="image/*" capture="environment" className="hidden" disabled={uploading}
                       onChange={(e) => { uploadReviewImages(e.target.files); e.target.value = '' }} />
                   </label>
@@ -300,9 +302,9 @@ export default function ProductDetail() {
                   setRComment('')
                   setRImages([])
                   setRRating(5)
-                  showToast('Review submitted')
+                  showToast(t('toast.reviewSubmitted'))
                 } catch (e) {
-                  showToast(e.response?.data?.message || 'Failed to submit review')
+                  showToast(e.response?.data?.message || t('toast.failedReview'))
                 } finally {
                   setRSubmitting(false)
                 }
@@ -310,18 +312,18 @@ export default function ProductDetail() {
               disabled={rSubmitting}
               className="bg-gray-900 hover:bg-black text-white text-sm font-bold px-5 py-2 rounded-lg disabled:bg-gray-400"
             >
-              {rSubmitting ? 'Submitting...' : 'Submit Review'}
+              {rSubmitting ? t('pd.submitting') : t('pd.submitReview')}
             </button>
           </div>
         )}
         {!user && (
           <p className="text-sm text-gray-500 mb-4">
-            <Link to="/login" className="text-primary font-semibold hover:underline">Login</Link> to write a review
+            <Link to="/login" className="text-primary font-semibold hover:underline">{t('nav.login')}</Link> {t('pd.loginToReview')}
           </p>
         )}
 
         {reviews.length === 0 ? (
-          <p className="text-sm text-gray-400">No reviews yet. Be the first!</p>
+          <p className="text-sm text-gray-400">{t('pd.noReviews')}</p>
         ) : (
           <div className="space-y-4">
             {reviews.map((r) => (
@@ -331,7 +333,7 @@ export default function ProductDetail() {
                     {r.user?.name?.[0]?.toUpperCase()}
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-gray-800">{r.user?.name || 'Customer'}</div>
+                    <div className="text-sm font-semibold text-gray-800">{r.user?.name || t('pd.customer')}</div>
                     <div className="flex text-gray-900">
                       {[1, 2, 3, 4, 5].map((s) => (
                         <Star key={s} className={`h-3 w-3 ${s <= r.rating ? 'fill-current' : 'text-gray-200'}`} />
@@ -357,7 +359,7 @@ export default function ProductDetail() {
       {related.length > 0 && (
         <div className="mt-10">
           <h2 className="text-xl font-extrabold text-gray-900 border-l-4 border-primary pl-3 mb-4">
-            Related Products
+            {t('pd.related')}
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
             {related.map((p) => <ProductCard key={p._id} product={p} />)}

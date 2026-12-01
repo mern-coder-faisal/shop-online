@@ -4,6 +4,7 @@ import { Heart, ShoppingCart, Star, Eye, Zap } from 'lucide-react'
 import { imgUrl } from '../api'
 import { useStore } from '../context/StoreContext'
 import QuickOrder from './QuickOrder'
+import { useLang } from '../i18n'
 
 function Rating({ rating, count }) {
   return (
@@ -20,6 +21,7 @@ function Rating({ rating, count }) {
 
 export default function ProductCard({ product, view = 'grid' }) {
   const { addToCart, toggleWishlist, inWishlist } = useStore()
+  const { t } = useLang()
   const price = product.discountPrice || product.price
   const discount = product.discountPrice
     ? Math.round(((product.price - product.discountPrice) / product.price) * 100)
@@ -42,7 +44,7 @@ export default function ProductCard({ product, view = 'grid' }) {
         <div className="p-5 flex-1 flex flex-col min-w-0">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-[0.12em]">{product.brand || 'Generic'}</div>
+              <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-[0.12em]">{product.brand || t('common.generic')}</div>
               <Link to={`/product/${product.slug}`} className="font-bold text-gray-900 hover:text-gray-600 transition-colors line-clamp-1 text-lg">{product.name}</Link>
               <div className="mt-1.5"><Rating rating={product.rating} count={product.numReviews} /></div>
             </div>
@@ -58,10 +60,10 @@ export default function ProductCard({ product, view = 'grid' }) {
             </div>
             {product.stock > 0 ? (
               <button onClick={() => addToCart(product)} className="bg-gray-900 hover:bg-black text-white text-sm font-bold px-6 py-3 rounded-xl flex items-center gap-2 transition-all hover:shadow-lg active:scale-95">
-                <ShoppingCart className="h-4 w-4" /> Add to Cart
+                <ShoppingCart className="h-4 w-4" /> {t('common.addToCart')}
               </button>
             ) : (
-              <span className="text-xs font-bold text-gray-500 bg-gray-100 px-4 py-2.5 rounded-xl">Out of Stock</span>
+              <span className="text-xs font-bold text-gray-500 bg-gray-100 px-4 py-2.5 rounded-xl">{t('common.outOfStock')}</span>
             )}
           </div>
         </div>
@@ -109,7 +111,7 @@ export default function ProductCard({ product, view = 'grid' }) {
 
       {/* Content */}
       <div className="p-3 sm:p-4 flex flex-col flex-1">
-        <div className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.14em] truncate">{product.brand || 'Generic'}</div>
+        <div className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.14em] truncate">{product.brand || t('common.generic')}</div>
         <Link
           to={`/product/${product.slug}`}
           className="mt-1 text-sm sm:text-[15px] font-semibold text-gray-900 line-clamp-2 leading-snug hover:text-gray-600 transition-colors"
@@ -119,7 +121,7 @@ export default function ProductCard({ product, view = 'grid' }) {
         <div className="mt-1 hidden sm:block"><Rating rating={product.rating} count={product.numReviews} /></div>
 
         {lowStock && (
-          <div className="mt-1.5 text-[11px] font-semibold text-gray-700 bg-gray-100 rounded-md px-2 py-1 w-fit">Only {product.stock} left!</div>
+          <div className="mt-1.5 text-[11px] font-semibold text-gray-700 bg-gray-100 rounded-md px-2 py-1 w-fit">{t('common.onlyLeft', { stock: product.stock })}</div>
         )}
 
         <div className="mt-auto pt-2 flex items-baseline gap-2">
@@ -130,18 +132,18 @@ export default function ProductCard({ product, view = 'grid' }) {
         </div>
 
         {product.stock <= 0 ? (
-          <div className="mt-2.5 text-center text-xs font-bold text-gray-600 bg-gray-100 py-2 rounded-xl">Out of Stock</div>
+          <div className="mt-2.5 text-center text-xs font-bold text-gray-600 bg-gray-100 py-2 rounded-xl">{t('common.outOfStock')}</div>
         ) : (
           <div className="mt-2.5 flex gap-1.5 sm:gap-2">
             <button
               onClick={() => addToCart(product)}
               className="flex-1 bg-gray-900 hover:bg-black text-white text-xs sm:text-sm font-bold py-2.5 sm:py-3 rounded-xl transition-all flex items-center justify-center gap-1.5 sm:gap-2 active:scale-[0.98]"
             >
-              <ShoppingCart className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> <span className="hidden xs:inline sm:inline">Add to Cart</span><span className="sm:hidden">Cart</span>
+              <ShoppingCart className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> <span className="hidden xs:inline sm:inline">{t('common.addToCart')}</span><span className="sm:hidden">{t('common.cart')}</span>
             </button>
             <button
               onClick={() => setQuickOpen(true)}
-              title="Quick Order"
+              title={t('common.quickOrder')}
               className="w-10 sm:w-11 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl flex items-center justify-center transition-colors"
             >
               <Zap className="h-4 w-4" />
@@ -155,6 +157,7 @@ export default function ProductCard({ product, view = 'grid' }) {
 }
 
 export function ProductGrid({ products, loading }) {
+  const { t } = useLang()
   if (loading)
     return (
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -164,7 +167,7 @@ export function ProductGrid({ products, loading }) {
       </div>
     )
   if (!products?.length)
-    return <div className="text-center py-16 text-gray-400">কোনো পণ্য পাওয়া যায়নি</div>
+    return <div className="text-center py-16 text-gray-400">{t('common.noProductsFound')}</div>
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
       {products.map((p) => (
