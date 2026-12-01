@@ -28,18 +28,21 @@ const storage = onVercel
     });
 const upload = multer({
   storage,
-  limits: { fileSize: 8 * 1024 * 1024 },
+  limits: { fileSize: (onVercel ? 3 : 8) * 1024 * 1024 }, // Vercel e base64 fallback er jonno choto limit
   fileFilter: (req, file, cb) =>
     /jpeg|jpg|png|webp|pdf/.test(file.mimetype) ? cb(null, true) : cb(new Error('Images/PDF only')),
 });
 async function uploadToCatbox(file) {
-  const form = new FormData();
-  form.append('reqtype', 'fileupload');
-  form.append('fileToUpload', new Blob([file.buffer], { type: file.mimetype }), file.originalname);
-  const r = await fetch('https://catbox.moe/user/api.php', { method: 'POST', body: form });
-  const url = (await r.text()).trim();
-  if (!url.startsWith('http')) throw new Error('Image host failed');
-  return url;
+  try {
+    const form = new FormData();
+    form.append('reqtype', 'fileupload');
+    form.append('fileToUpload', new Blob([file.buffer], { type: file.mimetype }), file.originalname);
+    const r = await fetch('https://catbox.moe/user/api.php', { method: 'POST', body: form });
+    const url = (await r.text()).trim();
+    if (url.startsWith('http')) return url;
+  } catch {}
+  // Fallback: base64 data URL — DB te save hoye jay, kokhono haray na
+  return `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
 }
 
 // Public: upload document (NID etc.)

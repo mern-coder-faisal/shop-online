@@ -18,7 +18,7 @@ export default function ImageUploadField({ label, value, onChange, hint, preview
       const { data } = await api.post('/admin/upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
       if (data.images?.[0]) onChange(data.images[0])
     } catch {
-      alert('Upload failed — check image size (max 5MB)')
+      alert('Upload failed — try a smaller image (max 3MB)')
     } finally {
       setBusy(false)
       e.target.value = ''

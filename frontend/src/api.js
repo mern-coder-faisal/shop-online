@@ -16,6 +16,6 @@ export default api
 
 export const imgUrl = (img) => {
   if (!img) return 'https://picsum.photos/seed/none/500/500'
-  if (img.startsWith('http')) return img
+  if (img.startsWith('http') || img.startsWith('data:')) return img
   return API_ORIGIN ? `${API_ORIGIN}${img}` : img // /uploads/... — proxied locally, direct in prod
 }
