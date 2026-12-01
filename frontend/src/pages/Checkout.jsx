@@ -170,7 +170,7 @@ export default function Checkout() {
             <div className="flex justify-between font-bold text-base"><span>{t('checkout.total')}</span><span className="text-primary">৳{total.toLocaleString()}</span></div>
           </div>
           {error && <div className="mt-3 text-sm text-gray-700 bg-gray-100 p-2 rounded">{error}</div>}
-          <button type="submit" disabled={loading} className="w-full mt-4 hover:bg-black bg-gray-900  disabled:bg-gray-400 text-white font-bold py-3 rounded-lg">
+          <button type="submit" disabled={loading} className="w-full mt-4 bg-primary hover:bg-primary-dark disabled:bg-gray-400 text-white font-bold py-3 rounded-lg">
             {loading ? t('checkout.placingOrder') : t('checkout.placeOrder', { total: total.toLocaleString() })}
           </button>
           <p className="text-xs text-gray-400 text-center mt-2 flex items-center justify-center gap-1"><Lock className="h-3 w-3" /> {t('checkout.secureInfo')}</p>

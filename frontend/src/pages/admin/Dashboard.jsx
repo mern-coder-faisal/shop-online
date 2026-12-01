@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/ca
 import { Badge } from '../../components/ui/badge'
 import { cn } from '../../lib/utils'
 
-const PIE_COLORS = ['#111827', '#374151', '#6b7280', '#9ca3af', '#d1d5db', '#e5e7eb']
+const PIE_COLORS = ['#040845', '#150E83', '#5510D6', '#7c6ff0', '#FD5204', '#c7c9f0']
 
 function StatCard({ icon: Icon, label, value, sub, trend, color }) {
   return (
@@ -84,20 +84,20 @@ export default function Dashboard() {
                 <AreaChart data={monthlyData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
                   <defs>
                     <linearGradient id="rev" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#111827" stopOpacity={0.35} />
-                      <stop offset="100%" stopColor="#111827" stopOpacity={0} />
+                      <stop offset="0%" stopColor="#040845" stopOpacity={0.35} />
+                      <stop offset="100%" stopColor="#040845" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                  <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#9ca3af' }} />
-                  <YAxis yAxisId="left" tick={{ fontSize: 12, fill: '#9ca3af' }} />
-                  <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 12, fill: '#9ca3af' }} />
+                  <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#7c6ff0' }} />
+                  <YAxis yAxisId="left" tick={{ fontSize: 12, fill: '#7c6ff0' }} />
+                  <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 12, fill: '#7c6ff0' }} />
                   <Tooltip
-                    contentStyle={{ borderRadius: 12, border: '1px solid #e5e7eb', fontSize: 13 }}
+                    contentStyle={{ borderRadius: 12, border: '1px solid #c7c9f0', fontSize: 13 }}
                     formatter={(v, name) => [name === 'revenue' ? `৳${v.toLocaleString()}` : v, name === 'revenue' ? 'Revenue' : 'Orders']}
                   />
-                  <Area yAxisId="left" type="monotone" dataKey="revenue" stroke="#111827" strokeWidth={2} fill="url(#rev)" name="revenue" />
-                  <Area yAxisId="right" type="monotone" dataKey="orders" stroke="#6b7280" strokeWidth={2} fill="none" name="orders" />
+                  <Area yAxisId="left" type="monotone" dataKey="revenue" stroke="#040845" strokeWidth={2} fill="url(#rev)" name="revenue" />
+                  <Area yAxisId="right" type="monotone" dataKey="orders" stroke="#5510D6" strokeWidth={2} fill="none" name="orders" />
                 </AreaChart>
               </ResponsiveContainer>
             )}
@@ -170,10 +170,10 @@ export default function Dashboard() {
             <ResponsiveContainer width="100%" height={230}>
               <BarChart data={charts.categoryData} layout="vertical" margin={{ left: 10, right: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 12, fill: '#9ca3af' }} allowDecimals={false} />
-                <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11, fill: '#6b7280' }} />
+                <XAxis type="number" tick={{ fontSize: 12, fill: '#7c6ff0' }} allowDecimals={false} />
+                <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11, fill: '#5510D6' }} />
                 <Tooltip contentStyle={{ borderRadius: 12, fontSize: 13 }} cursor={{ fill: '#f9fafb' }} />
-                <Bar dataKey="value" name="Products" fill="#111827" radius={[0, 6, 6, 0]} barSize={18} />
+                <Bar dataKey="value" name="Products" fill="#040845" radius={[0, 6, 6, 0]} barSize={18} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

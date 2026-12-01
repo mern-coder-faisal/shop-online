@@ -38,7 +38,7 @@ export default function WelcomePopup() {
         </p>
         <button
           onClick={() => navigate('/account')}
-          className="mt-6 w-full bg-gray-900 hover:bg-black text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-colors"
+          className="mt-6 w-full bg-primary hover:bg-primary-dark text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-colors"
         >
           <LayoutDashboard className="h-4 w-4" /> {t('success.dashboard')}
         </button>

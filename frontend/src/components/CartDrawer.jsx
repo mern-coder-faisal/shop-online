@@ -75,7 +75,7 @@ export default function CartDrawer() {
             </div>
             <button
               onClick={() => { setCartOpen(false); navigate('/checkout') }}
-              className="w-full bg-gray-900 hover:bg-black text-white font-bold py-3 rounded-lg flex items-center justify-center gap-2 transition-colors"
+              className="w-full bg-primary hover:bg-primary-dark text-white font-bold py-3 rounded-lg flex items-center justify-center gap-2 transition-colors"
             >
               {t('cart.proceed')} <ArrowRight className="h-4 w-4" />
             </button>

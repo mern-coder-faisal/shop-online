@@ -97,7 +97,7 @@ export default function Admin() {
     <div className="flex flex-col h-full">
       {/* Logo */}
       <div className="h-16 flex items-center gap-2.5 px-5 border-b border-white/10">
-        <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center text-white font-extrabold text-lg">S</div>
+        <img src="/shopbd-icon.png" alt="ShopBD" className="h-9 w-auto object-contain" />
         <div className="leading-tight">
           <div className="text-white font-extrabold">ShopBD</div>
           <div className="text-[10px] text-gray-500">Admin Panel</div>
@@ -166,7 +166,7 @@ export default function Admin() {
   return (
     <div className="min-h-screen bg-[#f4f6f9] flex">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:block w-64 bg-[#111827] shrink-0 fixed inset-y-0 left-0 z-40">
+      <aside className="hidden lg:block w-64 bg-[#040845] shrink-0 fixed inset-y-0 left-0 z-40">
         {sidebar}
       </aside>
 
@@ -174,7 +174,7 @@ export default function Admin() {
       {mobileOpen && (
         <div className="lg:hidden fixed inset-0 z-50">
           <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute left-0 top-0 bottom-0 w-64 bg-[#111827]">{sidebar}</aside>
+          <aside className="absolute left-0 top-0 bottom-0 w-64 bg-[#040845]">{sidebar}</aside>
         </div>
       )}
 

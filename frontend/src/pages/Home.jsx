@@ -40,49 +40,41 @@ function BannerSlider({ banners }) {
   }, [banners.length])
   if (!banners.length) return null
   return (
-    <div className="relative rounded-[28px] overflow-hidden h-64 sm:h-[300px] shadow-2xl ring-1 ring-gray-900/10">
+    <div className="relative overflow-hidden">
       {banners.map((b, idx) => {
         const inner = (
           <>
-            <img src={imgUrl(b.image)} alt={b.title} className="hidden sm:block w-full h-full object-cover" />
-            <img src={imgUrl(b.imageMobile || b.image)} alt={b.title} className="sm:hidden w-full h-full object-cover" />
+            <img src={imgUrl(b.image)} alt={b.title} className="hidden sm:block w-full h-auto" />
+            <img src={imgUrl(b.imageMobile || b.image)} alt={b.title} className="sm:hidden w-full h-auto" />
           </>
-        )
+        );
         return (
           <div
             key={b._id}
-            className={`absolute inset-0 transition-opacity duration-700 ${idx === i ? 'opacity-100' : 'opacity-0'}`}
+            className={`transition-opacity duration-700 ${idx === i ? 'opacity-100 relative' : 'opacity-0 absolute inset-0'}`}
           >
             {b.link ? (
               b.link.startsWith('http') ? (
-                <a href={b.link} target="_blank" rel="noreferrer" className="block h-full">{inner}</a>
+                <a href={b.link} target="_blank" rel="noreferrer" className="block">{inner}</a>
               ) : (
-                <Link to={b.link} className="block h-full">{inner}</Link>
+                <Link to={b.link} className="block">{inner}</Link>
               )
             ) : (
-              <div className="h-full">{inner}</div>
+              <div>{inner}</div>
             )}
           </div>
         )
       })}
       {banners.length > 1 && (
-        <>
-          <button onClick={() => setI((i - 1 + banners.length) % banners.length)} className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/80 hover:bg-white shadow flex items-center justify-center text-gray-700 hidden sm:flex">
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          <button onClick={() => setI((i + 1) % banners.length)} className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/80 hover:bg-white shadow flex items-center justify-center text-gray-700 hidden sm:flex">
-            <ChevronRight className="h-5 w-5" />
-          </button>
-          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
-            {banners.map((b, idx) => (
-              <button
-                key={b._id}
-                onClick={() => setI(idx)}
-                className={`h-2 rounded-full transition-all ${idx === i ? 'w-6 bg-white' : 'w-2 bg-white/50'}`}
-              />
-            ))}
-          </div>
-        </>
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
+          {banners.map((b, idx) => (
+            <button
+              key={b._id}
+              onClick={() => setI(idx)}
+              className={`h-2 rounded-full transition-all shadow ${idx === i ? 'w-6 bg-white' : 'w-2 bg-white/60'}`}
+            />
+          ))}
+        </div>
       )}
     </div>
   )
@@ -175,7 +167,7 @@ function FlashSale() {
 function CtaSection() {
   const { t } = useLang()
   return (
-    <section className="mt-10 rounded-3xl bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 text-white p-8 sm:p-12 relative overflow-hidden">
+    <section className="mt-10 rounded-3xl grad-brand text-white p-8 sm:p-12 relative overflow-hidden">
       <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-white/5" />
       <div className="absolute -bottom-32 -left-16 w-80 h-80 rounded-full bg-white/5" />
       <div className="relative flex flex-col md:flex-row items-center justify-between gap-6">
@@ -514,7 +506,7 @@ export default function Home() {
 
       {/* Newsletter */}
       <FadeIn>
-      <section className="mt-10 rounded-3xl bg-gradient-to-br from-gray-900 to-gray-800 text-white p-8 sm:p-12 text-center relative overflow-hidden">
+      <section className="mt-10 rounded-3xl grad-brand-2 text-white p-8 sm:p-12 text-center relative overflow-hidden">
         <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full bg-white/5" />
         <div className="absolute -bottom-24 -right-16 w-72 h-72 rounded-full bg-white/5" />
         <div className="relative">

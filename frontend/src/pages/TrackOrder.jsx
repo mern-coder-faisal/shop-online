@@ -70,7 +70,7 @@ export default function TrackOrder() {
           />
           <button
             disabled={loading}
-            className="bg-gray-900 hover:bg-black text-white px-6 rounded-xl font-bold text-sm transition-all disabled:bg-gray-400 active:scale-95"
+            className="bg-primary hover:bg-primary-dark text-white px-6 rounded-xl font-bold text-sm transition-all disabled:bg-gray-400 active:scale-95"
           >
             {loading ? t('track.searching') : t('track.search')}
           </button>

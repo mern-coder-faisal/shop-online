@@ -193,7 +193,7 @@ export default function ProductDetail() {
               </button>
               <button
                 onClick={() => setQuickOpen(true)}
-                className="bg-gray-900 hover:bg-black text-white font-bold py-3 px-5 rounded-lg transition-colors flex items-center gap-2"
+                className="bg-primary hover:bg-primary-dark text-white font-bold py-3 px-5 rounded-lg transition-colors flex items-center gap-2"
               >
                 <Zap className="h-5 w-5" /> {t('common.quickOrder')}
               </button>
@@ -203,7 +203,7 @@ export default function ProductDetail() {
                   addToCart(product, qty, variationLabel)
                   navigate('/checkout')
                 }}
-                className="hover:bg-black bg-gray-900  text-white font-bold py-3 px-6 rounded-lg transition-colors"
+                className="bg-primary hover:bg-primary-dark text-white font-bold py-3 px-6 rounded-lg transition-colors"
               >
                 {t('pd.buyNow')}
               </button>
@@ -310,7 +310,7 @@ export default function ProductDetail() {
                 }
               }}
               disabled={rSubmitting}
-              className="bg-gray-900 hover:bg-black text-white text-sm font-bold px-5 py-2 rounded-lg disabled:bg-gray-400"
+              className="bg-primary hover:bg-primary-dark text-white text-sm font-bold px-5 py-2 rounded-lg disabled:bg-gray-400"
             >
               {rSubmitting ? t('pd.submitting') : t('pd.submitReview')}
             </button>

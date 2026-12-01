@@ -1,18 +1,39 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #111827;
-  --color-primary-dark: #000000;
-  --color-primary-soft: #f3f4f6;
-  --color-accent: #111827;
-  --color-sale: #111827;
-  --color-success: #111827;
+  /* ShopBD official brand palette */
+  --color-primary: #FD5204;        /* Primary Orange — CTAs, sale, promos */
+  --color-primary-dark: #D63F00;   /* Orange hover */
+  --color-primary-soft: #FFF1E8;   /* Light orange tint */
+  --color-accent: #5510D6;         /* Electric Purple — accents, interactive */
+  --color-royal: #150E83;          /* Royal Blue — gradients, brand */
+  --color-navy: #040845;           /* Deep Navy — headings, dark surfaces */
+  --color-sale: #FD5204;
+  /* Map dark gray to brand navy so headings/dark surfaces inherit brand color */
+  --color-gray-900: #040845;
+  --color-gray-950: #03052e;
+  --color-success: #16a34a;
   --font-sans: "Inter", "Hind Siliguri", "Segoe UI", system-ui, sans-serif;
   --font-heading: "Poppins", "Hind Siliguri", "Inter", sans-serif;
 }
 
+/* Brand gradients */
+.grad-brand {
+  background: linear-gradient(135deg, #FD5204 0%, #5510D6 100%);
+}
+.grad-brand-2 {
+  background: linear-gradient(135deg, #5510D6 0%, #150E83 100%);
+}
+.grad-brand-text {
+  background: linear-gradient(90deg, #FD5204, #5510D6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 h1, h2, h3, h4 {
   font-family: var(--font-heading);
+  color: var(--color-navy);
 }
 
 html {
@@ -20,7 +41,7 @@ html {
 }
 
 body {
-  background: #f8fafc;
+  background: #F5F6FA;
   color: #1f2937;
   font-family: var(--font-sans);
   overflow-x: hidden;

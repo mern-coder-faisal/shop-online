@@ -192,7 +192,7 @@ export default function QuickOrder({ product, open, onClose }) {
               </div>
             </div>
 
-            <button type="submit" disabled={loading} className="w-full bg-gray-900 hover:bg-black text-white font-extrabold py-4 rounded-2xl text-base transition-all disabled:bg-gray-400 active:scale-[0.98] flex items-center justify-center gap-2">
+            <button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary-dark text-white font-extrabold py-4 rounded-2xl text-base transition-all disabled:bg-gray-400 active:scale-[0.98] flex items-center justify-center gap-2">
               <Zap className="h-5 w-5" /> {loading ? t('quick.processing') : t('quick.placeOrder', { total: total.toLocaleString() })}
             </button>
             <p className="text-[11px] text-gray-400 text-center"> {t('quick.secure')}</p>

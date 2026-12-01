@@ -75,7 +75,7 @@ export default function Account() {
         </div>
         <h1 className="text-xl font-extrabold text-gray-900">{t('account.loginToView')}</h1>
         <p className="text-sm text-gray-400 mt-1">{t('account.loginSub')}</p>
-        <Link to="/login" className="inline-block mt-6 bg-gray-900 text-white font-bold px-8 py-3 rounded-xl hover:bg-black transition-colors">
+        <Link to="/login" className="inline-block mt-6 bg-primary text-white font-bold px-8 py-3 rounded-xl hover:bg-primary-dark transition-colors">
           {t('account.loginRegister')}
         </Link>
       </div>
@@ -294,7 +294,7 @@ export default function Account() {
                   <label className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1.5 block">{t('account.confirmPassword')}</label>
                   <input type="password" required minLength={6} value={pw2} onChange={(e) => setPw2(e.target.value)} placeholder={t('account.confirmAgain')} className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm outline-none focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10" />
                 </div>
-                <button disabled={pwSaving} className="w-full bg-gray-900 hover:bg-black disabled:bg-gray-400 text-white font-bold py-3 rounded-xl transition-colors">
+                <button disabled={pwSaving} className="w-full bg-primary hover:bg-primary-dark disabled:bg-gray-400 text-white font-bold py-3 rounded-xl transition-colors">
                   {pwSaving ? t('account.saving') : t('account.savePassword')}
                 </button>
               </form>

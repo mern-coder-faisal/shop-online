@@ -47,7 +47,7 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-50">
       {/* Top bar */}
-      <div className="bg-slate-900 text-gray-300 text-xs hidden sm:block">
+      <div className="bg-navy text-gray-300 text-xs hidden sm:block">
         <div className="max-w-7xl mx-auto px-4 h-9 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5"><Phone className="h-3.5 w-3.5" /> 09678-000000</span>
@@ -90,21 +90,11 @@ export default function Header() {
             </button>
 
             <Link to="/" className="flex items-center gap-2 shrink-0">
-              {logoUrl ? (
-                <img src={logoUrl} alt={siteName} className="h-9 sm:h-11 w-auto object-contain" />
-              ) : (
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-primary flex items-center justify-center text-white font-extrabold text-lg sm:text-xl">
-                  {siteName.charAt(0).toUpperCase()}
-                </div>
-              )}
-              <div className="leading-tight">
-                <div className="text-base sm:text-xl font-extrabold text-gray-900 tracking-tight whitespace-nowrap">
-                  {siteName.includes('BD') ? (
-                    <>{siteName.replace('BD', '')}<span className="text-primary">BD</span></>
-                  ) : siteName}
-                </div>
-                <div className="text-[10px] text-gray-400 -mt-0.5 hidden sm:block">{t('nav.onlineShopping')}</div>
-              </div>
+              <img
+                src={logoUrl || '/shopbd-icon.png'}
+                alt={siteName}
+                className="h-10 sm:h-12 w-auto object-contain"
+              />
             </Link>
 
             {/* Search - full width on mobile second row + mobile cart icon */}
@@ -205,7 +195,7 @@ export default function Header() {
           <div className="relative hidden lg:block shrink-0">
             <button
               onClick={() => setCatsOpen(!catsOpen)}
-              className="flex items-center gap-2 px-5 py-3 font-semibold bg-primary-dark hover:bg-black transition-colors"
+              className="flex items-center gap-2 px-5 py-3 font-semibold bg-primary-dark hover:bg-accent transition-colors"
             >
               <Menu className="h-4 w-4" /> {t('nav.allCategories')} <ChevronDown className={`h-3.5 w-3.5 transition-transform ${catsOpen ? 'rotate-180' : ''}`} />
             </button>

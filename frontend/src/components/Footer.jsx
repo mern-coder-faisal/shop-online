@@ -8,12 +8,11 @@ export default function Footer() {
   const { categories } = useStore()
   const { t } = useLang()
   return (
-    <footer className="bg-black text-gray-300 mt-4">
+    <footer className="bg-navy text-gray-300 mt-4">
       <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         <div>
           <div className="text-2xl font-extrabold text-white mb-3 flex items-center gap-2">
-            <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center text-gray-900 font-extrabold">S</div>
-            Shop<span className="text-white">BD</span>
+            <img src="/shopbd-icon.png" alt="ShopBD" className="h-10 w-auto object-contain" />
           </div>
           <p className="text-sm text-gray-400 leading-relaxed">
             {t('footer.tagline')}

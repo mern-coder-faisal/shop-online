@@ -79,7 +79,7 @@ export default function ForgotPassword() {
                 {id.includes('@') ? <Mail className="h-4 w-4" /> : <Phone className="h-4 w-4" />}
               </span>
             </div>
-            <button disabled={loading} className="w-full bg-gray-900 hover:bg-black disabled:bg-gray-400 text-white font-bold py-3.5 rounded-xl transition-colors">
+            <button disabled={loading} className="w-full bg-primary hover:bg-primary-dark disabled:bg-gray-400 text-white font-bold py-3.5 rounded-xl transition-colors">
               {loading ? '...' : t('fp.sendCode')}
             </button>
           </form>
@@ -95,7 +95,7 @@ export default function ForgotPassword() {
             <input required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" placeholder={t('fp.codePlaceholder')} className={`${inp} text-center text-lg font-bold tracking-[0.4em]`} />
             <input required type="password" minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t('auth.newPassword')} className={inp} />
             <input required type="password" minLength={6} value={password2} onChange={(e) => setPassword2(e.target.value)} placeholder={t('auth.confirmPassword')} className={inp} />
-            <button disabled={loading} className="w-full bg-gray-900 hover:bg-black disabled:bg-gray-400 text-white font-bold py-3.5 rounded-xl transition-colors flex items-center justify-center gap-2">
+            <button disabled={loading} className="w-full bg-primary hover:bg-primary-dark disabled:bg-gray-400 text-white font-bold py-3.5 rounded-xl transition-colors flex items-center justify-center gap-2">
               <CheckCircle2 className="h-4 w-4" /> {loading ? '...' : t('fp.resetLogin')}
             </button>
           </form>

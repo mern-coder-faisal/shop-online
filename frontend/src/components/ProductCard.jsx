@@ -38,7 +38,7 @@ export default function ProductCard({ product, view = 'grid' }) {
             <img src={imgUrl(product.images?.[0])} alt={product.name} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
           </div>
           {discount > 0 && (
-            <span className="absolute top-3 left-3 bg-gray-900 text-white text-[11px] font-bold px-2.5 py-1 rounded-full">-{discount}%</span>
+            <span className="absolute top-3 left-3 bg-primary text-white text-[11px] font-bold px-2.5 py-1 rounded-full">-{discount}%</span>
           )}
         </Link>
         <div className="p-5 flex-1 flex flex-col min-w-0">
@@ -59,7 +59,7 @@ export default function ProductCard({ product, view = 'grid' }) {
               {product.discountPrice > 0 && <span className="text-sm text-gray-400 line-through">৳{product.price.toLocaleString()}</span>}
             </div>
             {product.stock > 0 ? (
-              <button onClick={() => addToCart(product)} className="bg-gray-900 hover:bg-black text-white text-sm font-bold px-6 py-3 rounded-xl flex items-center gap-2 transition-all hover:shadow-lg active:scale-95">
+              <button onClick={() => addToCart(product)} className="bg-primary hover:bg-primary-dark text-white text-sm font-bold px-6 py-3 rounded-xl flex items-center gap-2 transition-all hover:shadow-lg active:scale-95">
                 <ShoppingCart className="h-4 w-4" /> {t('common.addToCart')}
               </button>
             ) : (
@@ -87,7 +87,7 @@ export default function ProductCard({ product, view = 'grid' }) {
         {/* Badges */}
         <div className="absolute top-3 left-3 flex flex-col gap-1.5">
           {discount > 0 && (
-            <span className="bg-gray-900 text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow-md">-{discount}%</span>
+            <span className="bg-primary text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow-md">-{discount}%</span>
           )}
           {product.isNew && (
             <span className="bg-white text-gray-900 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-md border border-gray-100 flex items-center gap-1">
@@ -137,7 +137,7 @@ export default function ProductCard({ product, view = 'grid' }) {
           <div className="mt-2.5 flex gap-1.5 sm:gap-2">
             <button
               onClick={() => addToCart(product)}
-              className="flex-1 bg-gray-900 hover:bg-black text-white text-xs sm:text-sm font-bold py-2.5 sm:py-3 rounded-xl transition-all flex items-center justify-center gap-1.5 sm:gap-2 active:scale-[0.98]"
+              className="flex-1 bg-primary hover:bg-primary-dark text-white text-xs sm:text-sm font-bold py-2.5 sm:py-3 rounded-xl transition-all flex items-center justify-center gap-1.5 sm:gap-2 active:scale-[0.98]"
             >
               <ShoppingCart className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> <span className="hidden xs:inline sm:inline">{t('common.addToCart')}</span><span className="sm:hidden">{t('common.cart')}</span>
             </button>
