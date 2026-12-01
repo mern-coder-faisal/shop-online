@@ -14,7 +14,7 @@ export default function Header() {
   const { user, logout, cartCount, wishlist, categories, setCartOpen, settings } = useStore()
   const siteName = settings.siteName || 'ShopBD'
   const logoUrl = settings.logoUrl ? imgUrl(settings.logoUrl) : ''
-  const { t, lang, setLang } = useLang()
+  const { t } = useLang()
   const [openUser, setOpenUser] = useState(false)
   const [mobileNav, setMobileNav] = useState(false)
   const [megaCat, setMegaCat] = useState(null)
@@ -56,18 +56,6 @@ export default function Header() {
           </div>
           <div className="flex items-center gap-4">
             <Link to="/track-order" className="hover:text-white transition-colors">{t('nav.trackOrder')}</Link>
-            {/* Language switcher */}
-            <div className="flex items-center rounded-md overflow-hidden border border-white/20 text-[10px] font-bold">
-              {['en', 'bn'].map((l) => (
-                <button
-                  key={l}
-                  onClick={() => setLang(l)}
-                  className={`px-2 py-0.5 transition-colors ${lang === l ? 'bg-white text-gray-900' : 'text-gray-300 hover:text-white'}`}
-                >
-                  {l === 'en' ? 'EN' : 'বাং'}
-                </button>
-              ))}
-            </div>
             {user?.role === 'admin' && (
               <Link to="/admin" className="hover:text-white text-gray-300 font-semibold flex items-center gap-1">
                 <LayoutDashboard className="h-3.5 w-3.5" /> {t('nav.adminPanel')}
