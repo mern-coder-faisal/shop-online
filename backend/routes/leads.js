@@ -16,23 +16,42 @@ const normPhone = (p) => {
   return d;
 };
 
-const uploadDir = path.join(__dirname, '..', 'uploads');
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-const storage = multer.diskStorage({
-  destination: uploadDir,
-  filename: (req, file, cb) => cb(null, 'doc-' + Date.now() + '-' + file.originalname.replace(/\s/g, '_')),
-});
+// Vercel e local FS read-only — tai okhane file host e upload hoy
+const onVercel = !!process.env.VERCEL;
+const uploadDir = onVercel ? '/tmp/uploads' : path.join(__dirname, '..', 'uploads');
+if (!onVercel && !fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+const storage = onVercel
+  ? multer.memoryStorage()
+  : multer.diskStorage({
+      destination: uploadDir,
+      filename: (req, file, cb) => cb(null, 'doc-' + Date.now() + '-' + file.originalname.replace(/\s/g, '_')),
+    });
 const upload = multer({
   storage,
   limits: { fileSize: 8 * 1024 * 1024 },
   fileFilter: (req, file, cb) =>
     /jpeg|jpg|png|webp|pdf/.test(file.mimetype) ? cb(null, true) : cb(new Error('Images/PDF only')),
 });
+async function uploadToCatbox(file) {
+  const form = new FormData();
+  form.append('reqtype', 'fileupload');
+  form.append('fileToUpload', new Blob([file.buffer], { type: file.mimetype }), file.originalname);
+  const r = await fetch('https://catbox.moe/user/api.php', { method: 'POST', body: form });
+  const url = (await r.text()).trim();
+  if (!url.startsWith('http')) throw new Error('Image host failed');
+  return url;
+}
 
 // Public: upload document (NID etc.)
-router.post('/upload', upload.array('documents', 3), (req, res) => {
-  const urls = (req.files || []).map((f) => `/uploads/${f.filename}`);
-  res.json({ documents: urls });
+router.post('/upload', upload.array('documents', 3), async (req, res) => {
+  try {
+    const urls = onVercel
+      ? await Promise.all((req.files || []).map(uploadToCatbox))
+      : (req.files || []).map((f) => `/uploads/${f.filename}`);
+    res.json({ documents: urls });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
 });
 
 // Public: capture/upsert lead by phone — same number = one lead, products merge

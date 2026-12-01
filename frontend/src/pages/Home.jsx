@@ -33,14 +33,35 @@ function FadeIn({ children, className = '', delay = 0 }) {
 
 function BannerSlider({ banners }) {
   const [i, setI] = useState(0)
+  const dragX = useRef(null)
+  const swipe = (dir) => setI((x) => (x + dir + banners.length) % banners.length)
   useEffect(() => {
     if (banners.length < 2) return
     const t = setInterval(() => setI((x) => (x + 1) % banners.length), 4000)
     return () => clearInterval(t)
   }, [banners.length])
   if (!banners.length) return null
+
+  // Touch + mouse drag swipe
+  const onDown = (e) => { dragX.current = e.clientX ?? e.touches?.[0]?.clientX }
+  const onUp = (e) => {
+    const x = e.clientX ?? e.changedTouches?.[0]?.clientX
+    if (dragX.current == null || x == null) return
+    const dx = dragX.current - x
+    dragX.current = null
+    if (Math.abs(dx) > 40) swipe(dx > 0 ? 1 : -1)
+  }
+
   return (
-    <div className="relative overflow-hidden">
+    <div
+      className="relative overflow-hidden rounded-lg select-none"
+      style={{ touchAction: 'pan-y' }}
+      onTouchStart={onDown}
+      onTouchEnd={onUp}
+      onMouseDown={onDown}
+      onMouseUp={onUp}
+      onMouseLeave={() => { dragX.current = null }}
+    >
       {banners.map((b, idx) => {
         const inner = (
           <>
@@ -125,7 +146,7 @@ function FlashSale() {
             <div className="flex items-center gap-1.5 text-xs font-bold text-white mb-1">
               <Zap className="h-4 w-4" /> <Ed k="home.flash.badge1" className="text-white">{t('home.flash.badge1')}</Ed>
             </div>
-            <h3 className="text-2xl font-extrabold"><Ed k="home.flash.title1">{t('home.flash.title1')}</Ed></h3>
+            <h3 className="text-2xl font-extrabold text-white"><Ed k="home.flash.title1">{t('home.flash.title1')}</Ed></h3>
             <p className="text-sm text-gray-300 mt-1"><Ed k="home.flash.sub1">{t('home.flash.sub1')}</Ed></p>
           </div>
         </div>
@@ -154,7 +175,7 @@ function FlashSale() {
             <div className="flex items-center gap-1.5 text-xs font-bold text-white mb-1">
               <BadgePercent className="h-4 w-4" /> <Ed k="home.flash.badge2" className="text-white">{t('home.flash.badge2')}</Ed>
             </div>
-            <h3 className="text-2xl font-extrabold"><Ed k="home.flash.title2">{t('home.flash.title2')}</Ed></h3>
+            <h3 className="text-2xl font-extrabold text-white"><Ed k="home.flash.title2">{t('home.flash.title2')}</Ed></h3>
             <p className="text-sm text-gray-300 mt-1"><Ed k="home.flash.sub2">{t('home.flash.sub2')}</Ed></p>
           </div>
         </div>
@@ -172,7 +193,7 @@ function CtaSection() {
       <div className="absolute -bottom-32 -left-16 w-80 h-80 rounded-full bg-white/5" />
       <div className="relative flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="text-center md:text-left">
-          <h2 className="text-2xl sm:text-3xl font-extrabold"><Ed k="home.cta.title">{t('home.cta.title2')}</Ed></h2>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-white"><Ed k="home.cta.title">{t('home.cta.title2')}</Ed></h2>
           <p className="text-gray-300 mt-2"><Ed k="home.cta.sub">{t('home.cta.sub2')} <span className="font-bold text-white bg-white/10 px-2 py-0.5 rounded">WELCOME10</span></Ed></p>
         </div>
         <div className="flex gap-3 shrink-0">
@@ -511,7 +532,7 @@ export default function Home() {
         <div className="absolute -bottom-24 -right-16 w-72 h-72 rounded-full bg-white/5" />
         <div className="relative">
           <Newspaper className="h-10 w-10 mx-auto mb-3 text-gray-400" />
-          <h2 className="text-2xl sm:text-3xl font-extrabold"><Ed k="home.newsletter.title">{t('home.newsletter')}</Ed></h2>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-white"><Ed k="home.newsletter.title">{t('home.newsletter')}</Ed></h2>
           <p className="text-gray-400 mt-2 text-sm"><Ed k="home.newsletter.sub">{t('home.newsletterSub')}</Ed></p>
           <form
             onSubmit={(e) => { e.preventDefault(); e.target.reset(); alert(t('home.subscribed')) }}
