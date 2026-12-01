@@ -11,7 +11,9 @@ import { CategoryIcon } from '../lib/categoryIcons'
 import { useLang } from '../i18n'
 
 export default function Header() {
-  const { user, logout, cartCount, wishlist, categories, setCartOpen } = useStore()
+  const { user, logout, cartCount, wishlist, categories, setCartOpen, settings } = useStore()
+  const siteName = settings.siteName || 'ShopBD'
+  const logoUrl = settings.logoUrl ? imgUrl(settings.logoUrl) : ''
   const { t, lang, setLang } = useLang()
   const [openUser, setOpenUser] = useState(false)
   const [mobileNav, setMobileNav] = useState(false)
@@ -88,11 +90,19 @@ export default function Header() {
             </button>
 
             <Link to="/" className="flex items-center gap-2 shrink-0">
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-primary flex items-center justify-center text-white font-extrabold text-lg sm:text-xl">
-                S
-              </div>
+              {logoUrl ? (
+                <img src={logoUrl} alt={siteName} className="h-9 sm:h-11 w-auto object-contain" />
+              ) : (
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-primary flex items-center justify-center text-white font-extrabold text-lg sm:text-xl">
+                  {siteName.charAt(0).toUpperCase()}
+                </div>
+              )}
               <div className="leading-tight">
-                <div className="text-base sm:text-xl font-extrabold text-gray-900 tracking-tight whitespace-nowrap">Shop<span className="text-primary">BD</span></div>
+                <div className="text-base sm:text-xl font-extrabold text-gray-900 tracking-tight whitespace-nowrap">
+                  {siteName.includes('BD') ? (
+                    <>{siteName.replace('BD', '')}<span className="text-primary">BD</span></>
+                  ) : siteName}
+                </div>
                 <div className="text-[10px] text-gray-400 -mt-0.5 hidden sm:block">{t('nav.onlineShopping')}</div>
               </div>
             </Link>

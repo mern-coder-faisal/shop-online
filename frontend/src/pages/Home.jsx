@@ -234,7 +234,7 @@ function Section({ title, link, dark, children }) {
 
 export default function Home() {
   const { categories } = useStore()
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const [banners, setBanners] = useState([])
   const [featured, setFeatured] = useState([])
   const [isNew, setIsNew] = useState([])
@@ -313,17 +313,17 @@ export default function Home() {
       </FadeIn>
 
       {/* Best sellers — dark contrast, first product section */}
-      <FadeIn><Section title="Best Sellers" link="/products?sort=popular" dark>
+      <FadeIn><Section title={t('home.bestSellers')} link="/products?sort=popular" dark>
         <ProductGrid products={popular} loading={loading} />
       </Section></FadeIn>
 
       {/* Featured */}
-      <FadeIn delay={40}><Section title="Featured Products" link="/products?featured=true">
+      <FadeIn delay={40}><Section title={t('home.featured')} link="/products?featured=true">
         <ProductGrid products={featured} loading={loading} />
       </Section></FadeIn>
 
       {/* Deals & Discounts */}
-      <FadeIn delay={80}><Section title="Deals & Discounts" link="/products?deals=true">
+      <FadeIn delay={80}><Section title={t('home.dealsTitle')} link="/products?deals=true">
         <ProductGrid products={deals} loading={loading} />
       </Section></FadeIn>
 
@@ -331,7 +331,7 @@ export default function Home() {
       <FadeIn delay={100}><FlashSale /></FadeIn>
 
       {/* New arrivals */}
-      <FadeIn><Section title="New Arrivals" link="/products?isNew=true">
+      <FadeIn><Section title={t('home.newArrivals')} link="/products?isNew=true">
         <ProductGrid products={isNew} loading={loading} />
       </Section></FadeIn>
 
@@ -415,12 +415,12 @@ export default function Home() {
           <div className="flex gap-4 w-max animate-[marquee_30s_linear_infinite] hover:[animation-play-state:paused]">
             {[...Array(2)].map((_, dup) =>
               [
-                { name: 'Rahim Uddin', city: 'Dhaka', img: 'https://i.pravatar.cc/100?img=12', text: 'অসাধারণ সার্ভিস! অর্ডারের ২ দিনে পণ্য পেয়ে গেছি। প্যাকেজিং খুব ভালো ছিল, courier ও cooperation করেছে।', rating: 5, wide: true },
-                { name: 'Fatema', city: 'CTG', img: 'https://i.pravatar.cc/100?img=45', text: 'দাম সবার চেয়ে কম, quality দারুণ!', rating: 5, wide: false },
-                { name: 'Tanvir Hasan', city: 'Sylhet', img: 'https://i.pravatar.cc/100?img=33', text: 'Customer support দারুণ, যেকোনো সমস্যা হলে সাথে সাথে সমাধান দিয়ে দেয়।recommend to everyone!', rating: 4, wide: true },
-                { name: 'Nusrat Jahan', city: 'Rajshahi', img: 'https://i.pravatar.cc/100?img=5', text: 'ভালো জিনিস, আবার আসবো!', rating: 5, wide: false },
-                { name: 'Arif Chowdhury', city: 'Khulna', img: 'https://i.pravatar.cc/100?img=68', text: 'Delivery fast, product authentic. ৫ স্টার দিতেছি!', rating: 5, wide: false },
-                { name: 'Mehjabin Ara', city: 'Barisal', img: 'https://i.pravatar.cc/100?img=24', text: 'একদম premium shopping experience — easy return policy ও bls.', rating: 4, wide: true },
+                { name: 'Rahim Uddin', city: 'Dhaka', img: 'https://i.pravatar.cc/100?img=12', text: 'অসাধারণ সার্ভিস! অর্ডারের ২ দিনে পণ্য পেয়ে গেছি। প্যাকেজিং খুব ভালো ছিল, courier ও cooperation করেছে।', textEn: 'Amazing service! Got my order in 2 days. Packaging was great and the courier was very cooperative.', rating: 5, wide: true },
+                { name: 'Fatema', city: 'CTG', img: 'https://i.pravatar.cc/100?img=45', text: 'দাম সবার চেয়ে কম, quality দারুণ!', textEn: 'Lowest price anywhere, amazing quality!', rating: 5, wide: false },
+                { name: 'Tanvir Hasan', city: 'Sylhet', img: 'https://i.pravatar.cc/100?img=33', text: 'Customer support দারুণ, যেকোনো সমস্যা হলে সাথে সাথে সমাধান দিয়ে দেয়।recommend to everyone!', textEn: 'Great customer support — they solve any issue instantly. Highly recommended!', rating: 4, wide: true },
+                { name: 'Nusrat Jahan', city: 'Rajshahi', img: 'https://i.pravatar.cc/100?img=5', text: 'ভালো জিনিস, আবার আসবো!', textEn: 'Great products, will order again!', rating: 5, wide: false },
+                { name: 'Arif Chowdhury', city: 'Khulna', img: 'https://i.pravatar.cc/100?img=68', text: 'Delivery fast, product authentic. ৫ স্টার দিতেছি!', textEn: 'Fast delivery, authentic product. 5 stars!', rating: 5, wide: false },
+                { name: 'Mehjabin Ara', city: 'Barisal', img: 'https://i.pravatar.cc/100?img=24', text: 'একদম premium shopping experience — easy return policy ও bls.', textEn: 'Truly premium shopping experience — easy returns and fast delivery.', rating: 4, wide: true },
               ].map((t, i) => (
                 <div
                   key={`${dup}-${i}`}
@@ -432,7 +432,7 @@ export default function Home() {
                       <Star key={s} className={`h-3.5 w-3.5 ${s <= t.rating ? 'fill-current' : 'text-gray-200'}`} />
                     ))}
                   </div>
-                  <p className="text-sm text-gray-600 leading-relaxed line-clamp-3">"{t.text}"</p>
+                  <p className="text-sm text-gray-600 leading-relaxed line-clamp-3">"{lang === 'bn' ? t.text : (t.textEn || t.text)}"</p>
                   <div className="mt-3 flex items-center gap-2.5">
                     <img src={t.img} alt={t.name} className="w-9 h-9 rounded-full object-cover border border-gray-200" />
                     <div>

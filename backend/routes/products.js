@@ -9,21 +9,40 @@ const { protect } = require('../middleware/auth');
 const router = express.Router();
 
 // Public image upload (reviews, etc.)
-const uploadDir = process.env.VERCEL ? '/tmp/uploads' : path.join(__dirname, '..', 'uploads');
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-const storage = multer.diskStorage({
-  destination: uploadDir,
-  filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname.replace(/\s/g, '_')),
-});
+// Vercel e local FS ephemeral — file gulo free image host e upload hoy
+const onVercel = !!process.env.VERCEL;
+const uploadDir = onVercel ? '/tmp/uploads' : path.join(__dirname, '..', 'uploads');
+if (!onVercel && !fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+const storage = onVercel
+  ? multer.memoryStorage()
+  : multer.diskStorage({
+      destination: uploadDir,
+      filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname.replace(/\s/g, '_')),
+    });
 const upload = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) =>
     /jpeg|jpg|png|webp|gif/.test(file.mimetype) ? cb(null, true) : cb(new Error('Images only')),
 });
-router.post('/upload', upload.array('images', 4), (req, res) => {
-  const urls = (req.files || []).map((f) => `/uploads/${f.filename}`);
-  res.json({ images: urls });
+async function uploadToCatbox(file) {
+  const form = new FormData();
+  form.append('reqtype', 'fileupload');
+  form.append('fileToUpload', new Blob([file.buffer], { type: file.mimetype }), file.originalname);
+  const r = await fetch('https://catbox.moe/user/api.php', { method: 'POST', body: form });
+  const url = (await r.text()).trim();
+  if (!url.startsWith('http')) throw new Error('Image host failed');
+  return url;
+}
+router.post('/upload', upload.array('images', 4), async (req, res) => {
+  try {
+    const urls = onVercel
+      ? await Promise.all((req.files || []).map(uploadToCatbox))
+      : (req.files || []).map((f) => `/uploads/${f.filename}`);
+    res.json({ images: urls });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
 });
 
 router.get('/', async (req, res) => {

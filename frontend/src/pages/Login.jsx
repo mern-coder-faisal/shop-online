@@ -49,10 +49,6 @@ export default function Login() {
           </p>
           <Link to="/forgot-password" className="text-gray-500 hover:text-gray-900 font-semibold">{t('auth.forgotPassword')}</Link>
         </div>
-        <div className="mt-4 pt-4 border-t border-gray-100 text-xs text-gray-400 text-center space-y-1">
-          <div>Demo: demo@demo.com / demo123</div>
-          <div>Admin: admin@demo.com / admin123</div>
-        </div>
       </div>
     </div>
   )

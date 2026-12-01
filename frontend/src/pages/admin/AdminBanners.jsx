@@ -9,6 +9,7 @@ import { Badge } from '../../components/ui/badge'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '../../components/ui/dialog'
+import ImageUploadField from '../../components/admin/ImageUploadField'
 import { cn } from '../../lib/utils'
 
 const empty = { title: '', subtitle: '', image: '', imageMobile: '', link: '', order: 0, isActive: true }
@@ -85,16 +86,19 @@ export default function AdminBanners() {
               <label className="text-sm font-medium text-gray-700">Subtitle</label>
               <Input value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} className="mt-1" />
             </div>
-            <div>
-              <label className="text-sm font-medium text-gray-700">Desktop Image URL * (recommended 1200×400)</label>
-              <Input required value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} className="mt-1" />
-              {form.image && <img src={imgUrl(form.image)} className="mt-2 h-20 rounded-lg object-cover" alt="preview" />}
-            </div>
-            <div>
-              <label className="text-sm font-medium text-gray-700">Mobile Image URL (optional — alada banner)</label>
-              <Input value={form.imageMobile} onChange={(e) => setForm({ ...form, imageMobile: e.target.value })} className="mt-1" placeholder="Mobile e dekhabe; na dile desktop image-i use hobe" />
-              {form.imageMobile && <img src={imgUrl(form.imageMobile)} className="mt-2 h-20 rounded-lg object-cover" alt="mobile preview" />}
-            </div>
+            <ImageUploadField
+              label="Desktop Image * (recommended 1200×400)"
+              value={form.image}
+              onChange={(v) => setForm({ ...form, image: v })}
+              hint="Local file upload ba URL — banner image only, kono text overlay nei"
+            />
+            <ImageUploadField
+              label="Mobile Image (optional — alada banner)"
+              value={form.imageMobile}
+              onChange={(v) => setForm({ ...form, imageMobile: v })}
+              previewClass="h-20 w-32 object-cover rounded-lg"
+              hint="Mobile e dekhabe; na dile desktop image-i use hobe"
+            />
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-sm font-medium text-gray-700">Link</label>

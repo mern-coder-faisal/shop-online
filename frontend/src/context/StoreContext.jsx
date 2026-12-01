@@ -14,6 +14,7 @@ export function StoreProvider({ children }) {
   const [toasts, setToasts] = useState([])
   const [cartOpen, setCartOpen] = useState(false)
   const [content, setContent] = useState({})
+  const [settings, setSettings] = useState({})
 
   useEffect(() => {
     const token = localStorage.getItem('token')
@@ -22,6 +23,19 @@ export function StoreProvider({ children }) {
     }
     api.get('/categories').then((r) => setCategories(r.data)).catch(() => {})
     api.get('/content').then((r) => setContent(r.data || {})).catch(() => {})
+    api.get('/settings/public').then((r) => {
+      setSettings(r.data || {})
+      // Dynamic favicon from admin settings
+      if (r.data?.faviconUrl) {
+        let link = document.querySelector("link[rel='icon']")
+        if (!link) {
+          link = document.createElement('link')
+          link.rel = 'icon'
+          document.head.appendChild(link)
+        }
+        link.href = r.data.faviconUrl.startsWith('http') ? r.data.faviconUrl : `${import.meta.env.VITE_API_URL || ''}${r.data.faviconUrl}`
+      }
+    }).catch(() => {})
   }, [])
 
   const saveContent = async (key, value) => {
@@ -89,8 +103,9 @@ export function StoreProvider({ children }) {
       wishlist, toggleWishlist, inWishlist,
       categories, toasts, showToast, cartOpen, setCartOpen,
       content, saveContent,
+      settings, setSettings,
     }),
-    [user, cart, wishlist, categories, toasts, cartOpen, content]
+    [user, cart, wishlist, categories, toasts, cartOpen, content, settings]
   )
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

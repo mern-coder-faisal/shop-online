@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Package, PackagePlus, FolderTree, ClipboardList,
@@ -6,6 +6,7 @@ import {
   UserCheck, Settings,
 } from 'lucide-react'
 import { useStore } from '../../context/StoreContext'
+import api from '../../api'
 import { Button } from '../../components/ui/button'
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
@@ -46,10 +47,34 @@ export default function Admin() {
   const navigate = useNavigate()
   const location = useLocation()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [notifs, setNotifs] = useState({ orders: [], leads: 0 })
+  const notifRef = useRef(null)
 
   useEffect(() => {
     if (user && user.role !== 'admin') navigate('/')
   }, [user])
+
+  // Notifications — recent orders + new leads
+  useEffect(() => {
+    if (!user || user.role !== 'admin') return
+    const load = () => {
+      api.get('/orders').then((r) => setNotifs((n) => ({ ...n, orders: (r.data || []).slice(0, 5) }))).catch(() => {})
+      api.get('/leads', { params: { status: 'NEW' } }).then((r) => setNotifs((n) => ({ ...n, leads: (r.data || []).length }))).catch(() => {})
+    }
+    load()
+    const iv = setInterval(load, 60000)
+    return () => clearInterval(iv)
+  }, [user])
+
+  // Close notif dropdown on outside click
+  useEffect(() => {
+    const h = (e) => { if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false) }
+    document.addEventListener('mousedown', h)
+    return () => document.removeEventListener('mousedown', h)
+  }, [])
+
+  const newOrders = notifs.orders.filter((o) => o.status === 'pending').length
 
   if (!user) return <div className="min-h-screen flex items-center justify-center text-gray-400">Loading...</div>
   if (user.role !== 'admin') return null
@@ -167,10 +192,66 @@ export default function Admin() {
 
           <div className="ml-auto flex items-center gap-1">
             {/* Notifications */}
-            <Button variant="ghost" size="icon" className="relative text-gray-500">
-              <Bell className="h-5 w-5" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-gray-900 rounded-full" />
-            </Button>
+            <div className="relative" ref={notifRef}>
+              <Button variant="ghost" size="icon" onClick={() => setNotifOpen(!notifOpen)} className="relative text-gray-500">
+                <Bell className="h-5 w-5" />
+                {(newOrders + notifs.leads) > 0 && (
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-gray-900 rounded-full" />
+                )}
+              </Button>
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-gray-200 z-50 overflow-hidden">
+                  <div className="px-4 py-3 border-b border-gray-100 font-bold text-sm text-gray-800 flex items-center justify-between">
+                    Notifications
+                    <button onClick={() => setNotifOpen(false)} className="text-gray-400 hover:text-gray-700 text-lg leading-none">×</button>
+                  </div>
+                  <div className="max-h-80 overflow-y-auto">
+                    {notifs.orders.length === 0 && notifs.leads === 0 && (
+                      <div className="px-4 py-8 text-center text-sm text-gray-400">No new notifications</div>
+                    )}
+                    {notifs.orders.map((o) => (
+                      <button
+                        key={o._id}
+                        onClick={() => { setNotifOpen(false); navigate('/admin/orders') }}
+                        className="w-full text-left px-4 py-3 border-b border-gray-50 hover:bg-gray-50 flex items-start gap-3"
+                      >
+                        <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center shrink-0 mt-0.5">
+                          <ClipboardList className="h-4 w-4 text-gray-600" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-semibold text-gray-800 truncate">
+                            {o.orderId || `#${(o._id || '').slice(-6).toUpperCase()}`}
+                          </div>
+                          <div className="text-xs text-gray-500 truncate">{o.shippingAddress?.name || o.user?.name || 'Guest'} — ৳{(o.total || 0).toLocaleString()}</div>
+                          <div className="text-[10px] text-gray-400 mt-0.5">{new Date(o.createdAt).toLocaleString()}</div>
+                        </div>
+                        {o.status === 'pending' && <span className="text-[10px] font-bold bg-gray-900 text-white px-1.5 py-0.5 rounded shrink-0">NEW</span>}
+                      </button>
+                    ))}
+                    {notifs.leads > 0 && (
+                      <button
+                        onClick={() => { setNotifOpen(false); navigate('/admin/leads') }}
+                        className="w-full text-left px-4 py-3 hover:bg-gray-50 flex items-start gap-3"
+                      >
+                        <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center shrink-0 mt-0.5">
+                          <UserCheck className="h-4 w-4 text-gray-600" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-semibold text-gray-800">{notifs.leads} new lead{notifs.leads > 1 ? 's' : ''}</div>
+                          <div className="text-xs text-gray-500">Quick order / onek products e roye geche</div>
+                        </div>
+                      </button>
+                    )}
+                  </div>
+                  <button
+                    onClick={() => { setNotifOpen(false); navigate('/admin/orders') }}
+                    className="w-full px-4 py-2.5 text-center text-xs font-bold text-gray-600 hover:bg-gray-50 border-t border-gray-100"
+                  >
+                    View all orders →
+                  </button>
+                </div>
+              )}
+            </div>
 
             {/* Profile dropdown */}
             <DropdownMenu>

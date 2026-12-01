@@ -10,6 +10,7 @@ import { Badge } from '../../components/ui/badge'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '../../components/ui/dialog'
+import ImageUploadField from '../../components/admin/ImageUploadField'
 import { cn } from '../../lib/utils'
 
 const empty = { name: '', image: '', icon: '', order: 0, isActive: true }
@@ -107,10 +108,13 @@ export default function AdminCategories() {
                 <Input type="number" value={form.order} onChange={(e) => setForm({ ...form, order: Number(e.target.value) })} className="mt-1" />
               </div>
             </div>
-            <div>
-              <label className="text-sm font-medium text-gray-700">Image URL</label>
-              <Input value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} className="mt-1" />
-            </div>
+            <ImageUploadField
+              label="Image"
+              value={form.image}
+              onChange={(v) => setForm({ ...form, image: v })}
+              previewClass="h-14 w-14 object-cover rounded-lg"
+              hint="Local file upload ba URL — optional"
+            />
             <label className={cn('flex items-center gap-2 text-sm', 'cursor-pointer')}>
               <input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} className="accent-primary w-4 h-4" />
               Active (visible in store)
