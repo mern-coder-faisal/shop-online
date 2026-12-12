@@ -12,51 +12,65 @@ const SORT_VALS = ['-createdAt', '-sold', 'price_asc', 'price_desc', 'rating']
 const VIEW_KEYS = ['products.view.grid3', 'products.view.grid4', 'products.view.list']
 const VIEW_VALS = ['grid3', 'grid4', 'list']
 
-const PRICE_RANGES = [
-  { label: 'Under ৳500', min: '', max: '500' },
-  { label: '৳500 – ৳1,000', min: '500', max: '1000' },
-  { label: '৳1,000 – ৳2,000', min: '1000', max: '2000' },
-  { label: '৳2,000+', min: '2000', max: '' },
-]
-
-function FilterContent({ categories, category, min, max, updateParam, onCategory, onApplyPrice, onClearAll, t }) {
+function FilterContent({ categories, category, min, max, priceCeil, updateParam, onCategory, onApplyPrice, onClearAll, t }) {
   const [pMin, setPMin] = useState(min)
   const [pMax, setPMax] = useState(max)
 
   useEffect(() => { setPMin(min); setPMax(max) }, [min, max])
 
-  const rangeActive = (r) => min === r.min && max === r.max
+  const ceil = priceCeil || 10000
+  const lo = pMin === '' ? 0 : Math.min(Number(pMin) || 0, ceil)
+  const hi = pMax === '' ? ceil : Math.min(Number(pMax) || ceil, ceil)
+  const loPct = (lo / ceil) * 100
+  const hiPct = (hi / ceil) * 100
+
+  const setLo = (v) => {
+    const n = Math.min(Number(v), hi)
+    setPMin(n <= 0 ? '' : String(n))
+  }
+  const setHi = (v) => {
+    const n = Math.max(Number(v), lo)
+    setPMax(n >= ceil ? '' : String(n))
+  }
 
   return (
     <div className="space-y-7">
-      {/* Quick price ranges */}
+      {/* Price range — dual slider + inputs */}
       <div>
-        <h3 className="text-sm font-extrabold text-gray-900 uppercase tracking-wide mb-4">{t('products.priceRange')}</h3>
-        <div className="grid grid-cols-2 gap-2.5">
-          {PRICE_RANGES.map((r) => (
-            <button
-              key={r.label}
-              onClick={() => onApplyPrice(r.min, r.max)}
-              className={`px-3 py-3 rounded-xl text-sm font-bold border transition-all ${
-                rangeActive(r)
-                  ? 'bg-navy text-white border-navy'
-                  : 'bg-white text-gray-700 border-gray-200 hover:border-gray-900 hover:text-gray-900'
-              }`}
-            >
-              {r.label}
-            </button>
-          ))}
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-extrabold text-gray-900 uppercase tracking-wide">{t('products.priceRange')}</h3>
+          <span className="text-sm font-extrabold text-primary">
+            ৳{lo.toLocaleString()}{hi < ceil ? ` – ৳${hi.toLocaleString()}` : `+`}
+          </span>
         </div>
-      </div>
 
-      {/* Custom price */}
-      <div className="border-t border-gray-100 pt-6">
-        <h3 className="text-sm font-extrabold text-gray-900 uppercase tracking-wide mb-4">{t('products.customPrice')}</h3>
+        {/* Dual range slider */}
+        <div className="relative h-8 mb-4">
+          <div className="absolute top-1/2 -translate-y-1/2 left-0 right-0 h-1.5 rounded-full bg-gray-200" />
+          <div
+            className="absolute top-1/2 -translate-y-1/2 h-1.5 rounded-full bg-primary"
+            style={{ left: `${loPct}%`, right: `${100 - hiPct}%` }}
+          />
+          <input
+            type="range" min={0} max={ceil} step={50} value={lo}
+            onChange={(e) => setLo(e.target.value)}
+            className="pr-range z-10"
+            aria-label="Minimum price"
+          />
+          <input
+            type="range" min={0} max={ceil} step={50} value={hi}
+            onChange={(e) => setHi(e.target.value)}
+            className="pr-range z-20"
+            aria-label="Maximum price"
+          />
+        </div>
+
+        {/* Min / Max inputs */}
         <div className="flex items-center gap-2.5">
           <div className="relative flex-1">
             <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400">৳</span>
             <input
-              type="number" min="0" placeholder={t('products.min')}
+              type="number" min="0" max={ceil} placeholder={t('products.min')}
               value={pMin} onChange={(e) => setPMin(e.target.value)}
               className="w-full border border-gray-200 rounded-xl pl-8 pr-3 py-3 text-sm font-medium outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
             />
@@ -65,7 +79,7 @@ function FilterContent({ categories, category, min, max, updateParam, onCategory
           <div className="relative flex-1">
             <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400">৳</span>
             <input
-              type="number" min="0" placeholder={t('products.max')}
+              type="number" min="0" max={ceil} placeholder={t('products.max')}
               value={pMax} onChange={(e) => setPMax(e.target.value)}
               className="w-full border border-gray-200 rounded-xl pl-8 pr-3 py-3 text-sm font-medium outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
             />
@@ -186,8 +200,13 @@ export default function Products() {
   const activeCategory = categories.find((c) => c.slug === category)
   const heading = activeCategory?.name || (q ? t('products.searchFor', { q }) : t('products.allProducts'))
 
+  const priceCeil = Math.max(
+    1000,
+    Math.ceil(Math.max(0, ...data.products.map((p) => p.price || 0)) / 500) * 500
+  )
+
   const filterProps = {
-    categories, category, min, max,
+    categories, category, min, max, priceCeil,
     updateParam,
     onCategory: setCategory,
     onApplyPrice: applyPrice,

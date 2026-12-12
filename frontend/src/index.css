@@ -17,6 +17,42 @@
   --font-heading: "Poppins", "Hind Siliguri", "Inter", sans-serif;
 }
 
+/* Dual range slider (price filter) */
+.pr-range {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  pointer-events: none;
+  margin: 0;
+}
+.pr-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  pointer-events: auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #FD5204;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 5px rgba(4, 8, 69, 0.35);
+  cursor: grab;
+}
+.pr-range::-moz-range-thumb {
+  pointer-events: auto;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #FD5204;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 5px rgba(4, 8, 69, 0.35);
+  cursor: grab;
+}
+.pr-range::-webkit-slider-runnable-track { background: transparent; }
+.pr-range::-moz-range-track { background: transparent; }
+
 /* Brand gradients */
 .grad-brand {
   background: linear-gradient(135deg, #FD5204 0%, #5510D6 100%);
