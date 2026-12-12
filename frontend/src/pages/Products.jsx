@@ -28,47 +28,19 @@ function FilterContent({ categories, category, min, max, updateParam, onCategory
   const rangeActive = (r) => min === r.min && max === r.max
 
   return (
-    <div className="space-y-6">
-      {/* Category */}
+    <div className="space-y-7">
+      {/* Quick price ranges */}
       <div>
-        <h3 className="text-[11px] font-extrabold text-gray-400 uppercase tracking-[0.15em] mb-3">{t('products.category')}</h3>
-        <div className="space-y-1">
-          <button
-            onClick={onCategory}
-            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-              !category ? 'bg-primary text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100'
-            }`}
-          >
-            {t('products.allProducts')}
-            {!category && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
-          </button>
-          {categories.map((c) => (
-            <button
-              key={c._id}
-              onClick={() => onCategory(c.slug)}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                category === c.slug ? 'bg-primary text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100'
-              }`}
-            >
-              <span className="truncate">{c.name}</span>
-              {category === c.slug && <span className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Price range chips */}
-      <div className="border-t border-gray-100 pt-5">
-        <h3 className="text-[11px] font-extrabold text-gray-400 uppercase tracking-[0.15em] mb-3">{t('products.priceRange')}</h3>
-        <div className="grid grid-cols-2 gap-2">
+        <h3 className="text-sm font-extrabold text-gray-900 uppercase tracking-wide mb-4">{t('products.priceRange')}</h3>
+        <div className="grid grid-cols-2 gap-2.5">
           {PRICE_RANGES.map((r) => (
             <button
               key={r.label}
               onClick={() => onApplyPrice(r.min, r.max)}
-              className={`px-2.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+              className={`px-3 py-3 rounded-xl text-sm font-bold border transition-all ${
                 rangeActive(r)
                   ? 'bg-navy text-white border-navy'
-                  : 'bg-white text-gray-600 border-gray-200 hover:border-gray-900 hover:text-gray-900'
+                  : 'bg-white text-gray-700 border-gray-200 hover:border-gray-900 hover:text-gray-900'
               }`}
             >
               {r.label}
@@ -78,41 +50,69 @@ function FilterContent({ categories, category, min, max, updateParam, onCategory
       </div>
 
       {/* Custom price */}
-      <div className="border-t border-gray-100 pt-5">
-        <h3 className="text-[11px] font-extrabold text-gray-400 uppercase tracking-[0.15em] mb-3">{t('products.customPrice')}</h3>
-        <div className="flex items-center gap-2">
+      <div className="border-t border-gray-100 pt-6">
+        <h3 className="text-sm font-extrabold text-gray-900 uppercase tracking-wide mb-4">{t('products.customPrice')}</h3>
+        <div className="flex items-center gap-2.5">
           <div className="relative flex-1">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">৳</span>
+            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400">৳</span>
             <input
               type="number" min="0" placeholder={t('products.min')}
               value={pMin} onChange={(e) => setPMin(e.target.value)}
-              className="w-full border border-gray-200 rounded-xl pl-7 pr-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
+              className="w-full border border-gray-200 rounded-xl pl-8 pr-3 py-3 text-sm font-medium outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
             />
           </div>
-          <span className="text-gray-300 text-xs font-bold">–</span>
+          <span className="text-gray-300 text-sm font-bold">–</span>
           <div className="relative flex-1">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">৳</span>
+            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400">৳</span>
             <input
               type="number" min="0" placeholder={t('products.max')}
               value={pMax} onChange={(e) => setPMax(e.target.value)}
-              className="w-full border border-gray-200 rounded-xl pl-7 pr-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
+              className="w-full border border-gray-200 rounded-xl pl-8 pr-3 py-3 text-sm font-medium outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
             />
           </div>
         </div>
         <button
           onClick={() => onApplyPrice(pMin, pMax)}
-          className="mt-3 w-full bg-gray-900 hover:bg-black text-white text-sm font-bold py-2.5 rounded-xl transition-colors"
+          className="mt-3.5 w-full bg-gray-900 hover:bg-black text-white text-sm font-bold py-3 rounded-xl transition-colors"
         >
           {t('products.apply')}
         </button>
       </div>
 
+      {/* Category — bottom e */}
+      <div className="border-t border-gray-100 pt-6">
+        <h3 className="text-sm font-extrabold text-gray-900 uppercase tracking-wide mb-4">{t('products.category')}</h3>
+        <div className="space-y-1.5">
+          <button
+            onClick={onCategory}
+            className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-[15px] font-semibold transition-all ${
+              !category ? 'bg-primary text-white shadow-sm' : 'text-gray-700 hover:bg-gray-100'
+            }`}
+          >
+            {t('products.allProducts')}
+            {!category && <span className="w-2 h-2 rounded-full bg-white" />}
+          </button>
+          {categories.map((c) => (
+            <button
+              key={c._id}
+              onClick={() => onCategory(c.slug)}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-[15px] font-semibold transition-all ${
+                category === c.slug ? 'bg-primary text-white shadow-sm' : 'text-gray-700 hover:bg-gray-100'
+              }`}
+            >
+              <span className="truncate">{c.name}</span>
+              {category === c.slug && <span className="w-2 h-2 rounded-full bg-white shrink-0" />}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Clear all */}
       <button
         onClick={onClearAll}
-        className="w-full flex items-center justify-center gap-1.5 text-xs font-bold text-gray-400 hover:text-primary transition-colors pt-1"
+        className="w-full flex items-center justify-center gap-1.5 text-sm font-bold text-gray-400 hover:text-primary transition-colors pt-1"
       >
-        <RotateCcw className="h-3.5 w-3.5" /> {t('products.clearAll')}
+        <RotateCcw className="h-4 w-4" /> {t('products.clearAll')}
       </button>
     </div>
   )
@@ -217,7 +217,7 @@ export default function Products() {
       <div className="flex flex-col lg:flex-row gap-6">
         {/* Desktop sidebar */}
         <aside className="hidden lg:block w-64 shrink-0">
-          <div className="bg-white border border-gray-100 rounded-2xl p-5 sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto">
+          <div className="bg-white border border-gray-100 rounded-2xl p-5 sticky top-24">
             <div className="flex items-center justify-between mb-5">
               <h2 className="font-extrabold text-gray-900 flex items-center gap-2">
                 <SlidersHorizontal className="h-4 w-4 text-primary" /> {t('products.filter')}
@@ -241,7 +241,7 @@ export default function Products() {
                 </h2>
                 <button onClick={() => setFiltersOpen(false)} className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><X className="h-4 w-4" /></button>
               </div>
-              <div className="flex-1 overflow-y-auto p-5">
+              <div className="flex-1 overflow-y-auto p-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <FilterContent {...filterProps} />
               </div>
               <div className="p-4 border-t border-gray-100">
