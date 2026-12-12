@@ -93,16 +93,18 @@ export default function SearchBox() {
 
   return (
     <form onSubmit={submit} className="flex-1 max-w-2xl mx-auto relative" ref={boxRef}>
-      <div className="flex rounded-xl overflow-hidden border-2 border-gray-200 focus-within:border-primary bg-gray-50 focus-within:bg-white transition-colors">
+      <div className="flex items-center gap-2 rounded-full border border-gray-200 bg-gray-100 focus-within:bg-white focus-within:border-primary px-4 transition-colors">
+        <Search className="h-5 w-5 text-gray-400 shrink-0" />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onFocus={() => results.length && setOpen(true)}
           placeholder={ph ? `${BASE} ${ph}` : BASE}
-          className="flex-1 px-4 py-2.5 text-sm outline-none bg-transparent"
+          className="flex-1 min-w-0 py-2.5 text-[15px] outline-none bg-transparent placeholder:text-gray-400"
         />
-        <button type="submit" className="bg-primary hover:bg-primary-dark text-white px-5 text-sm font-semibold flex items-center gap-1.5 transition-colors">
-          <Search className="h-4 w-4" /> {t('search.button')}
+        <button type="submit" className="bg-primary hover:bg-primary-dark text-white rounded-full h-9 w-9 sm:w-auto sm:px-5 sm:h-auto sm:py-2 flex items-center justify-center gap-1.5 transition-colors shrink-0">
+          <Search className="h-4 w-4 sm:hidden" />
+          <span className="hidden sm:flex items-center gap-1.5 text-sm font-semibold"><Search className="h-4 w-4" /> {t('search.button')}</span>
         </button>
       </div>
 

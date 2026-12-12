@@ -90,10 +90,10 @@ export default function Header() {
               <div className="flex-1 min-w-0">
                 <SearchBox />
               </div>
-              <button onClick={() => setCartOpen(true)} className="sm:hidden relative p-2.5 rounded-xl bg-gray-100 text-gray-700 shrink-0">
+              <button onClick={() => setCartOpen(true)} className="sm:hidden relative p-2.5 rounded-full bg-gray-100 text-gray-700 shrink-0 border border-gray-200">
                 <ShoppingCart className="h-5 w-5" />
                 {cartCount > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-gray-900 text-white text-[10px] min-w-[18px] h-[18px] rounded-full flex items-center justify-center font-bold">
+                  <span className="absolute -top-1 -right-1 bg-primary text-white text-[10px] min-w-[18px] h-[18px] rounded-full flex items-center justify-center font-bold">
                     {cartCount}
                   </span>
                 )}

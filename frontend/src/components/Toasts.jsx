@@ -4,7 +4,7 @@ import { useStore } from '../context/StoreContext'
 export default function Toasts() {
   const { toasts } = useStore()
   return (
-    <div className="fixed top-4 right-4 z-[100] space-y-2 w-[calc(100%-2rem)] max-w-sm">
+    <div className="fixed bottom-24 right-4 sm:bottom-6 z-[100] space-y-2 w-[calc(100%-2rem)] max-w-sm">
       {toasts.map((t) => (
         <div
           key={t.id}
@@ -14,7 +14,7 @@ export default function Toasts() {
           <span className="text-sm font-medium">{t.message}</span>
         </div>
       ))}
-      <style>{`@keyframes slideIn { from { transform: translateX(20px); opacity: 0 } to { transform: none; opacity: 1 } }`}</style>
+      <style>{`@keyframes slideIn { from { transform: translateY(16px); opacity: 0 } to { transform: none; opacity: 1 } }`}</style>
     </div>
   )
 }
