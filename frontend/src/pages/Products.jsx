@@ -264,39 +264,63 @@ export default function Products() {
         )}
 
         <div className="flex-1 min-w-0">
-          {/* Header — mobile: Filter | Heading | Sort/View */}
-          <div className="flex items-center gap-2 mb-4">
-            <button
-              onClick={() => setFiltersOpen(true)}
-              className="lg:hidden shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-[13px] font-bold text-gray-800 shadow-sm active:scale-95 transition-transform"
-            >
-              <SlidersHorizontal className="h-4 w-4 text-primary" />
-              {t('products.filter')}
-              {(category || min || max) && <span className="w-2 h-2 rounded-full bg-primary" />}
-            </button>
-            <div className={`flex-1 min-w-0 ${filtersOpen ? '' : ''}`}>
-              <h1 className={`text-lg sm:text-xl font-extrabold text-gray-900 truncate ${filtersOpen ? '' : ''}`}>{heading}</h1>
-              <p className="text-[11px] text-gray-400 font-medium mt-0.5">{data.total} {t('products.items')}</p>
+          {/* Header */}
+          <div className="mb-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="text-xl font-extrabold text-gray-900">{heading}</h1>
+                <p className="text-xs text-gray-400 font-medium mt-0.5">{data.total} {t('products.items')}</p>
+              </div>
+              {/* Desktop controls */}
+              <div className="hidden lg:flex items-center gap-2 shrink-0">
+                <div className="flex items-center border border-gray-200 rounded-xl overflow-hidden bg-white">
+                  {VIEWS.map(([v, Icon, label]) => (
+                    <button
+                      key={v}
+                      onClick={() => { setView(v); localStorage.setItem('shopView', v) }}
+                      title={label}
+                      className={`px-2.5 py-2 ${view === v ? 'bg-navy text-white' : 'text-gray-500 hover:bg-gray-100'}`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </button>
+                  ))}
+                </div>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
+                  <select value={sort} onChange={(e) => updateParam('sort', e.target.value)} className="appearance-none border border-gray-200 rounded-xl pl-8 pr-8 py-2 text-sm bg-white font-medium text-gray-700 outline-none focus:border-primary cursor-pointer">
+                    {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  </select>
+                </div>
+              </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              {/* View switcher */}
-              <div className="hidden sm:flex items-center border border-gray-200 rounded-xl overflow-hidden bg-white">
+
+            {/* Mobile controls row — Filter | Sort | View */}
+            <div className="lg:hidden flex items-center gap-2 mt-3">
+              <button
+                onClick={() => setFiltersOpen(true)}
+                className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-[13px] font-bold text-gray-800 shadow-sm active:scale-95 transition-transform"
+              >
+                <SlidersHorizontal className="h-4 w-4 text-primary" />
+                {t('products.filter')}
+                {(category || min || max) && <span className="w-2 h-2 rounded-full bg-primary" />}
+              </button>
+              <div className="relative flex-1 min-w-0">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
+                <select value={sort} onChange={(e) => updateParam('sort', e.target.value)} className="appearance-none w-full border border-gray-200 rounded-xl pl-8 pr-8 py-2.5 text-[13px] bg-white font-medium text-gray-700 outline-none focus:border-primary cursor-pointer truncate">
+                  {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+              </div>
+              <div className="flex items-center border border-gray-200 rounded-xl overflow-hidden bg-white shrink-0">
                 {VIEWS.map(([v, Icon, label]) => (
                   <button
                     key={v}
                     onClick={() => { setView(v); localStorage.setItem('shopView', v) }}
                     title={label}
-                    className={`px-2.5 py-2 ${view === v ? 'bg-navy text-white' : 'text-gray-500 hover:bg-gray-100'}`}
+                    className={`px-2 py-2.5 ${view === v ? 'bg-navy text-white' : 'text-gray-500 hover:bg-gray-100'}`}
                   >
                     <Icon className="h-4 w-4" />
                   </button>
                 ))}
-              </div>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
-                <select value={sort} onChange={(e) => updateParam('sort', e.target.value)} className="appearance-none border border-gray-200 rounded-xl pl-8 pr-8 py-2 text-sm bg-white font-medium text-gray-700 outline-none focus:border-primary cursor-pointer">
-                  {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                </select>
               </div>
             </div>
           </div>
