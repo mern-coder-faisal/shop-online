@@ -221,18 +221,6 @@ export default function Products() {
         <Link to="/" className="hover:text-primary">{t('products.home')}</Link> / <span className="text-gray-900">{heading}</span>
       </div>
 
-      {/* Mobile filter button */}
-      <div className="lg:hidden mb-4">
-        <button
-          onClick={() => setFiltersOpen(true)}
-          className="w-full flex items-center justify-center gap-2 bg-white border border-gray-200 rounded-xl py-3 font-bold text-sm text-gray-800"
-        >
-          <SlidersHorizontal className="h-4 w-4 text-primary" />
-          {t('products.filter')}
-          {(category || min || max) && <span className="w-2 h-2 rounded-full bg-primary" />}
-        </button>
-      </div>
-
       <div className="flex flex-col lg:flex-row gap-6">
         {/* Desktop sidebar */}
         <aside className="hidden lg:block w-64 shrink-0">
@@ -276,20 +264,29 @@ export default function Products() {
         )}
 
         <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
-            <div>
-              <h1 className="text-xl font-extrabold text-gray-900">{heading}</h1>
-              <p className="text-xs text-gray-400 mt-0.5">{data.total} {t('products.items')}</p>
+          {/* Header — mobile: Filter | Heading | Sort/View */}
+          <div className="flex items-center gap-2 mb-4">
+            <button
+              onClick={() => setFiltersOpen(true)}
+              className="lg:hidden shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-[13px] font-bold text-gray-800 shadow-sm active:scale-95 transition-transform"
+            >
+              <SlidersHorizontal className="h-4 w-4 text-primary" />
+              {t('products.filter')}
+              {(category || min || max) && <span className="w-2 h-2 rounded-full bg-primary" />}
+            </button>
+            <div className={`flex-1 min-w-0 ${filtersOpen ? '' : ''}`}>
+              <h1 className={`text-lg sm:text-xl font-extrabold text-gray-900 truncate ${filtersOpen ? '' : ''}`}>{heading}</h1>
+              <p className="text-[11px] text-gray-400 font-medium mt-0.5">{data.total} {t('products.items')}</p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 shrink-0">
               {/* View switcher */}
-              <div className="flex items-center border border-gray-200 rounded-xl overflow-hidden bg-white">
+              <div className="hidden sm:flex items-center border border-gray-200 rounded-xl overflow-hidden bg-white">
                 {VIEWS.map(([v, Icon, label]) => (
                   <button
                     key={v}
                     onClick={() => { setView(v); localStorage.setItem('shopView', v) }}
                     title={label}
-                    className={`px-2.5 py-2 ${view === v ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-100'}`}
+                    className={`px-2.5 py-2 ${view === v ? 'bg-navy text-white' : 'text-gray-500 hover:bg-gray-100'}`}
                   >
                     <Icon className="h-4 w-4" />
                   </button>
