@@ -86,7 +86,7 @@ export default function Header() {
             </Link>
 
             {/* Search - full width on mobile second row + mobile cart icon */}
-            <div className="flex-1 min-w-0 order-3 sm:order-none w-full sm:w-auto mt-2 sm:mt-0 flex items-center gap-2">
+            <div className="flex-1 min-w-0 order-3 sm:order-none w-full sm:w-auto mt-2 sm:mt-0 flex items-center gap-2 relative">
               <div className="flex-1 min-w-0">
                 <SearchBox />
               </div>

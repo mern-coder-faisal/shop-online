@@ -92,9 +92,9 @@ export default function SearchBox() {
   }
 
   return (
-    <form onSubmit={submit} className="flex-1 max-w-2xl mx-auto relative" ref={boxRef}>
+    <form onSubmit={submit} className="flex-1 max-w-2xl mx-auto w-full" ref={boxRef}>
       <div className="flex items-center gap-2 rounded-full border border-gray-200 bg-gray-100 focus-within:bg-white focus-within:border-primary px-4 transition-colors">
-        <Search className="h-5 w-5 text-gray-400 shrink-0" />
+        <Search className="hidden sm:block h-5 w-5 text-gray-400 shrink-0" />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -110,7 +110,7 @@ export default function SearchBox() {
 
       {/* Autocomplete dropdown */}
       {open && (
-        <div className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-50">
+        <div className="absolute left-0 right-0 top-full mt-1.5 sm:left-1/2 sm:right-auto sm:w-full sm:max-w-2xl sm:-translate-x-1/2 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-50">
           {loading && <div className="px-4 py-3 text-sm text-gray-400">{t('search.searching')}</div>}
           {!loading && results.length === 0 && (
             <div className="px-4 py-3 text-sm text-gray-400">{t('search.noResults', { q })}</div>
