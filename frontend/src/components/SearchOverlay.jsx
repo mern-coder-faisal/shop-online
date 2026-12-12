@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { Search, X, Loader2 } from 'lucide-react'
 import api, { imgUrl } from '../api'
@@ -44,7 +45,8 @@ export default function SearchOverlay({ open, onClose }) {
 
   if (!open) return null
 
-  return (
+  // Portal to body — nav's backdrop-blur would trap `fixed` positioning
+  return createPortal(
     <div
       className="fixed inset-0 z-[80] bg-black/50 backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4"
       onClick={onClose}
@@ -106,6 +108,7 @@ export default function SearchOverlay({ open, onClose }) {
         </div>
       </div>
       <style>{`@keyframes fadeUp { from { transform: translateY(12px); opacity: 0 } to { transform: none; opacity: 1 } }`}</style>
-    </div>
+    </div>,
+    document.body
   )
 }
