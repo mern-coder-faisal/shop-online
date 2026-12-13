@@ -15,6 +15,33 @@
     <link rel="preload" as="image" href="/logo.webp" type="image/webp" />
     <link rel="preconnect" href="%VITE_API_URL%" crossorigin />
     <link rel="preconnect" href="https://wsrv.nl" />
+    <script>
+      // Start the home page data and first banner image while the app script downloads.
+      (function () {
+        if (location.pathname !== '/') return
+        var api = '%VITE_API_URL%'.indexOf('%') === 0 ? '' : '%VITE_API_URL%'
+        var get = function (p) {
+          return fetch(api + '/api' + p).then(function (r) { return r.ok ? r.json() : null }).catch(function () { return null })
+        }
+        window.__boot = { banners: get('/banners'), home: get('/products/home') }
+        window.__boot.banners.then(function (b) {
+          if (!b || !b[0]) return
+          var mobile = innerWidth < 640 && b[0].imageMobile
+          var img = mobile ? b[0].imageMobile : b[0].image
+          if (!/^https?:/.test(img)) img = api + img
+          var widths = mobile ? [400, 640, 960] : [480, 800, 1280, 1920]
+          var l = document.createElement('link')
+          l.rel = 'preload'
+          l.as = 'image'
+          l.fetchPriority = 'high'
+          l.imageSrcset = widths.map(function (w) {
+            return 'https://wsrv.nl/?url=' + encodeURIComponent(img) + '&w=' + w + '&fit=cover&output=webp&q=78&we ' + w + 'w'
+          }).join(', ')
+          l.imageSizes = mobile ? '100vw' : '(min-width: 1280px) 1216px, 100vw'
+          document.head.appendChild(l)
+        })
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

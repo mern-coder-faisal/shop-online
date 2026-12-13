@@ -209,8 +209,12 @@ export default function Home() {
   useTitle('')
 
   useEffect(() => {
-    api.get('/banners').then((r) => setBanners(r.data || [])).catch(() => {}).finally(() => setBLoading(false))
-    api.get('/products/home').then((r) => setData(r.data)).catch(() => setError(true))
+    // index.html starts these requests before the app script loads; use them once
+    const boot = window.__boot || {}
+    window.__boot = null
+    const get = (key, path) => (boot[key] ? boot[key].then((d) => d || api.get(path).then((r) => r.data)) : api.get(path).then((r) => r.data))
+    get('banners', '/banners').then((d) => setBanners(d || [])).catch(() => {}).finally(() => setBLoading(false))
+    get('home', '/products/home').then((d) => setData(d)).catch(() => setError(true))
   }, [])
 
   const loading = !data && !error
