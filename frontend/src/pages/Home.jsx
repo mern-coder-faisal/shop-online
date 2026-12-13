@@ -22,7 +22,7 @@ const TINTS = ['#FFF1EA', '#E8F5EC', '#E8EFFD', '#FEF3E2', '#F3EAFD', '#E3F4F6',
 
 const scroller = (desktop) =>
   cn(
-    'grid auto-cols-[57%] grid-flow-col gap-3 overflow-x-auto pb-2 [scrollbar-width:thin] [scrollbar-color:#C44B15_#FFF2EB] [&::-webkit-scrollbar]:h-2 sm:auto-cols-[31%] sm:[scrollbar-width:none] sm:[&::-webkit-scrollbar]:hidden [&::-webkit-scrollbar-track]:bg-[#FFF2EB] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-y-2 [&::-webkit-scrollbar-thumb]:border-[#FFF2EB] [&::-webkit-scrollbar-thumb]:bg-[#C44B15] [&::-webkit-scrollbar-thumb]:bg-clip-padding',
+    'no-scrollbar grid auto-cols-[60%] grid-flow-col gap-3 overflow-x-auto pb-2 sm:auto-cols-[31%]',
     desktop
   )
 
