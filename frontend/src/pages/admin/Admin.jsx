@@ -233,7 +233,7 @@ export default function Admin() {
         </SheetContent>
       </Sheet>
 
-      <div className="lg:pl-[248px]">
+      <div className="overflow-x-clip lg:pl-[248px]">
         <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-surface/90 px-3 backdrop-blur sm:px-6">
           <button onClick={() => setMobileOpen(true)} className="grid size-9 place-items-center rounded-lg text-ink-2 hover:bg-subtle lg:hidden" aria-label="Open menu">
             <Menu className="size-5" />
