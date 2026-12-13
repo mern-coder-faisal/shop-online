@@ -68,7 +68,7 @@ function ProductCard({ product, priority = false, view = 'grid' }) {
           />
         </Link>
         <div className="pointer-events-none absolute left-2.5 top-2.5 flex flex-col items-start gap-1">
-          {off > 0 && <span className="rounded-md bg-primary px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums">−{off}%</span>}
+          {off > 0 && <span className="rounded-md bg-primary-ink px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums">−{off}%</span>}
           {product.isNew && !off && <span className="rounded-md bg-surface px-1.5 py-0.5 text-xs font-medium text-ink">New</span>}
           {soldOut && <span className="rounded-md bg-ink px-1.5 py-0.5 text-xs font-medium text-white">Sold out</span>}
         </div>

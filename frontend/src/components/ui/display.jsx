@@ -27,7 +27,7 @@ export function Price({ value, compare, size = 'md', className }) {
   const onSale = compare && compare > value
   return (
     <span className={cn('inline-flex items-baseline gap-2 tabular-nums', className)}>
-      <span className={cn('font-semibold tracking-tight', sizes[size], onSale ? 'text-primary' : 'text-ink')}>{formatPrice(value)}</span>
+      <span className={cn('font-semibold tracking-tight', sizes[size], onSale ? 'text-primary-ink' : 'text-ink')}>{formatPrice(value)}</span>
       {onSale && <span className="text-[0.8em] text-ink-3 line-through">{formatPrice(compare)}</span>}
     </span>
   )
@@ -37,7 +37,7 @@ export function Stars({ value = 0, count, className, size = 'sm' }) {
   const s = size === 'sm' ? 'size-3.5' : 'size-4'
   return (
     <span className={cn('inline-flex items-center gap-1.5', className)}>
-      <span className="inline-flex" aria-label={`${value.toFixed ? value.toFixed(1) : value} out of 5`}>
+      <span className="inline-flex" role="img" aria-label={`${value.toFixed ? value.toFixed(1) : value} out of 5`}>
         {[1, 2, 3, 4, 5].map((i) => (
           <Star key={i} className={cn(s, i <= Math.round(value) ? 'fill-ink text-ink' : 'fill-line text-line')} strokeWidth={0} />
         ))}

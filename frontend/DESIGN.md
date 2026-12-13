@@ -24,10 +24,11 @@ sparkle icons, or "AI-style" hero copy.
 | `line` #E6E5E1 | borders, dividers |
 | `ink` #0E1024 | primary text, dark buttons |
 | `ink-2` #4A4D5E | secondary text |
-| `ink-3` #8A8C99 | tertiary text, placeholders |
+| `ink-3` #6B6E7D | tertiary text, placeholders |
 | `primary` #FD5204 | main CTA, sale price |
 | `primary-dark` #DB4500 | CTA hover |
 | `primary-soft` #FFF1EA | tinted backgrounds |
+| `primary-ink` #BF3B00 | sale prices, small orange text and badges (AA contrast) |
 | `success` #157F3D, `warning` #B45309, `danger` #C2261F, `info` #1D4ED8 | status (with `-soft` tints) |
 
 Radius: `rounded-lg` (8px) for small controls, `rounded-xl` (12px) for buttons

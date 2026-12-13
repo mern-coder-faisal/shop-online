@@ -32,7 +32,7 @@ export default function MobileNav() {
                 <span className="relative">
                   <it.icon className="size-[22px]" strokeWidth={it.active ? 2.25 : 1.75} />
                   {it.badge > 0 && (
-                    <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold text-white tabular-nums">
+                    <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary-ink px-1 text-[10px] font-semibold text-white tabular-nums">
                       {it.badge > 99 ? '99+' : it.badge}
                     </span>
                   )}

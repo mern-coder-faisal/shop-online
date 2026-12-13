@@ -11,11 +11,12 @@
   --color-line-strong: #D6D5D0;
   --color-ink: #0E1024;
   --color-ink-2: #4A4D5E;
-  --color-ink-3: #8A8C99;
+  --color-ink-3: #6B6E7D;
 
   --color-primary: #FD5204;
   --color-primary-dark: #DB4500;
   --color-primary-soft: #FFF1EA;
+  --color-primary-ink: #BF3B00; /* orange for small text and badges: 4.6:1 on white */
 
   --color-success: #157F3D;
   --color-success-soft: #E8F5EC;

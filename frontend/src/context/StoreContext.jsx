@@ -17,8 +17,13 @@ export const DEFAULT_SITE = {
   delivery: { inside: 60, outside: 100, freeThreshold: 2000, insideLabel: 'Inside Dhaka', outsideLabel: 'Outside Dhaka', insideEta: '1–2 days', outsideEta: '3–5 days' },
   payments: { cod: true, bkash: false, nagad: false },
   home: { sections: [], heroTitle: '', heroText: '', heroCta: 'Start shopping' },
-  promises: [],
-  footer: { about: '' },
+  promises: [
+    { title: 'Cash on delivery', text: 'Pay when your order arrives' },
+    { title: '7-day returns', text: 'Changed your mind? Send it back' },
+    { title: '100% genuine', text: 'Sourced from official distributors' },
+    { title: 'Fast delivery', text: '1–2 days inside Dhaka' },
+  ],
+  footer: { about: 'ShopBD is an online store for genuine everyday products, delivered across Bangladesh with cash on delivery.' },
   pages: [],
   metaPixelId: '',
 }

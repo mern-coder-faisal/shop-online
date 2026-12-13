@@ -42,7 +42,7 @@ function Hero({ banners, loading }) {
     const h = site.home || {}
     return (
       <div className="rounded-2xl border border-line bg-surface px-6 py-14 sm:px-12 sm:py-20">
-        <p className="text-sm font-medium text-primary">{site.tagline}</p>
+        <p className="text-sm font-medium text-primary-ink">{site.tagline}</p>
         <h1 className="mt-3 max-w-2xl text-[34px] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-5xl">
           {h.heroTitle || 'Everything you need, delivered to your door.'}
         </h1>
@@ -113,11 +113,17 @@ function Hero({ banners, loading }) {
 
 function Categories() {
   const { categories } = useStore()
-  if (!categories.length) return null
   return (
     <section>
       <Head title="Shop by category" to="/products" link="All products" />
       <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-4 sm:px-0 lg:grid-cols-7">
+        {!categories.length &&
+          Array.from({ length: 7 }).map((_, i) => (
+            <div key={i} className="w-[104px] shrink-0 sm:w-auto">
+              <Skeleton className="aspect-square rounded-2xl" />
+              <Skeleton className="mx-auto mt-2 h-4 w-2/3" />
+            </div>
+          ))}
         {categories.slice(0, 14).map((c) => (
           <Link key={c._id} to={`/category/${c.slug}`} className="group w-[104px] shrink-0 sm:w-auto">
             <div className="aspect-square overflow-hidden rounded-2xl bg-subtle">
