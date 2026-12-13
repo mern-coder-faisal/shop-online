@@ -32,11 +32,12 @@ const absolute = (img) => {
  * Image URL. With a width, public images are resized and converted to WebP by
  * an image CDN, so a 2000px photo is not downloaded for a 300px card.
  */
-export const imgUrl = (img, width) => {
+export const imgUrl = (img, width, fixedDpr) => {
   const url = absolute(img)
   if (!url) return PLACEHOLDER
   if (!width || !/^https:\/\//.test(url) || url.endsWith('.svg')) return url
-  const dpr = typeof window !== 'undefined' ? Math.min(2, Math.ceil(window.devicePixelRatio || 1)) : 1
+  // srcset entries pass fixedDpr=1: the browser already picks by pixel density
+  const dpr = fixedDpr || (typeof window !== 'undefined' ? Math.min(2, Math.ceil(window.devicePixelRatio || 1)) : 1)
   return `https://wsrv.nl/?url=${encodeURIComponent(url)}&w=${width * dpr}&fit=cover&output=webp&q=78&we`
 }
 

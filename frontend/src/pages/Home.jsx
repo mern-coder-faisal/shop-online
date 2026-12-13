@@ -8,6 +8,9 @@ import { Skeleton } from '../components/ui/display'
 import { useTitle } from '../components/store/shared'
 import { cn } from '../lib/utils'
 
+// Widths for the browser to choose from, so phones don't download desktop banners
+const srcSet = (img, widths) => widths.map((w) => `${imgUrl(img, w, 1)} ${w}w`).join(', ')
+
 const DEFAULT_SECTIONS = ['hero', 'categories', 'deals', 'featured', 'promise', 'new', 'popular'].map((id) => ({ id, enabled: true }))
 
 function Hero({ banners, loading }) {
@@ -62,9 +65,11 @@ function Hero({ banners, loading }) {
         {banners.map((b, n) => {
           const img = (
             <picture>
-              {b.imageMobile && <source media="(max-width: 639px)" srcSet={imgUrl(b.imageMobile, 640)} />}
+              {b.imageMobile && <source media="(max-width: 639px)" srcSet={srcSet(b.imageMobile, [400, 640, 960])} sizes="100vw" />}
               <img
                 src={imgUrl(b.image, 1280)}
+                srcSet={srcSet(b.image, [480, 800, 1280, 1920])}
+                sizes="(min-width: 1280px) 1216px, 100vw"
                 alt={b.title && b.title !== 'all' ? b.title : 'Offer'}
                 width="1280"
                 height="427"
