@@ -1,68 +1,103 @@
 import { Link } from 'react-router-dom'
-import { Globe, MessageCircle, Share2, Rss, Phone, Mail, MapPin, CreditCard } from 'lucide-react'
+import { Phone, Mail, MapPin, Clock } from 'lucide-react'
 import { useStore } from '../context/StoreContext'
-import { CategoryIcon } from '../lib/categoryIcons'
-import { useLang } from '../i18n'
+import Logo from './Logo'
+import { SocialIcon, SOCIAL_LABELS } from './SocialIcons'
+
+function Col({ title, children }) {
+  return (
+    <div>
+      <h2 className="mb-4 text-sm font-semibold">{title}</h2>
+      <ul className="space-y-2.5 text-sm text-ink-2">{children}</ul>
+    </div>
+  )
+}
+
+const FLink = ({ to, children }) => (
+  <li>
+    <Link to={to} className="transition-colors hover:text-ink">{children}</Link>
+  </li>
+)
 
 export default function Footer() {
-  const { categories } = useStore()
-  const { t } = useLang()
+  const { categories, site } = useStore()
+  const c = site.contact || {}
+  const social = Object.entries(site.social || {}).filter(([, url]) => url)
+  if (c.whatsapp) social.push(['whatsapp', `https://wa.me/${String(c.whatsapp).replace(/\D/g, '').replace(/^0/, '880')}`])
+  const year = new Date().getFullYear()
+
   return (
-    <footer className="bg-navy text-gray-300 mt-4">
-      <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-        <div>
-          <div className="text-2xl font-extrabold text-white mb-3 flex items-center gap-2">
-            <img src="/shopbd-icon.png" alt="ShopBD" className="h-10 w-auto object-contain" />
-          </div>
-          <p className="text-sm text-gray-400 leading-relaxed">
-            {t('footer.tagline')}
-          </p>
-          <div className="mt-4 flex gap-2">
-            {[Globe, MessageCircle, Share2, Rss].map((Icon, i) => (
-              <a key={i} className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors cursor-pointer">
-                <Icon className="h-4 w-4" />
-              </a>
+    <footer className="mt-16 border-t border-line bg-surface pb-20 lg:pb-0">
+      <div className="container-x grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-12 lg:py-16">
+        <div className="sm:col-span-2 lg:col-span-4">
+          <Logo />
+          {site.footer?.about && <p className="mt-4 max-w-sm text-sm leading-relaxed text-ink-2">{site.footer.about}</p>}
+          {social.length > 0 && (
+            <div className="mt-5 flex gap-2">
+              {social.map(([name, url]) => (
+                <a
+                  key={name}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={SOCIAL_LABELS[name]}
+                  className="grid size-10 place-items-center rounded-xl border border-line text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+                >
+                  <SocialIcon name={name} />
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="lg:col-span-2">
+          <Col title="Shop">
+            <FLink to="/products">All products</FLink>
+            <FLink to="/products?deals=true">Deals</FLink>
+            <FLink to="/products?isNew=true">New arrivals</FLink>
+            {categories.slice(0, 3).map((cat) => (
+              <FLink key={cat._id} to={`/category/${cat.slug}`}>{cat.name}</FLink>
             ))}
-          </div>
+          </Col>
         </div>
-        <div>
-          <h4 className="text-white font-semibold mb-3">{t('footer.categories')}</h4>
-          <ul className="space-y-2 text-sm">
-            {categories.slice(0, 6).map((c) => (
-              <li key={c._id}>
-                <Link to={`/category/${c.slug}`} className="hover:text-white transition-colors flex items-center gap-2">
-                  {c.image ? (
-                    <img src={c.image} alt="" className="w-5 h-5 rounded object-cover" />
-                  ) : (
-                    <CategoryIcon slug={c.slug} className="h-3.5 w-3.5 text-gray-400" />
-                  )}
-                  {c.name}
-                </Link>
-              </li>
+
+        <div className="lg:col-span-2">
+          <Col title="Help">
+            <FLink to="/track-order">Track your order</FLink>
+            <FLink to="/orders">My orders</FLink>
+            <FLink to="/account">My account</FLink>
+            {(site.pages || []).filter((p) => p.slug === 'returns').map((p) => (
+              <FLink key={p.slug} to={`/page/${p.slug}`}>{p.title}</FLink>
             ))}
-          </ul>
+          </Col>
         </div>
-        <div>
-          <h4 className="text-white font-semibold mb-3">{t('footer.customerService')}</h4>
-          <ul className="space-y-2 text-sm">
-            <li><Link to="/track-order" className="hover:text-white transition-colors">{t('footer.trackYourOrder')}</Link></li>
-            <li><Link to="/cart" className="hover:text-white transition-colors">{t('footer.shoppingCart')}</Link></li>
-            <li><Link to="/wishlist" className="hover:text-white transition-colors">{t('nav.wishlist')}</Link></li>
-            <li><Link to="/login" className="hover:text-white transition-colors">{t('footer.myAccount')}</Link></li>
-          </ul>
-        </div>
-        <div>
-          <h4 className="text-white font-semibold mb-3">{t('footer.contactUs')}</h4>
-          <ul className="space-y-2.5 text-sm text-gray-400">
-            <li className="flex items-center gap-2"><Phone className="h-4 w-4 text-white" /> 09678-000000</li>
-            <li className="flex items-center gap-2"><Mail className="h-4 w-4 text-white" /> support@shopbd.com</li>
-            <li className="flex items-center gap-2"><MapPin className="h-4 w-4 text-white" /> {t('footer.dhaka')}</li>
-            <li className="flex items-center gap-2 pt-2"><CreditCard className="h-4 w-4 text-white" /> {t('footer.paymentMethods')}</li>
-          </ul>
+
+        <div className="lg:col-span-4">
+          <Col title="Contact">
+            {c.phone && (
+              <li><a href={`tel:${c.phone.replace(/[^\d+]/g, '')}`} className="inline-flex items-center gap-2.5 hover:text-ink"><Phone className="size-4 text-ink-3" /> {c.phone}</a></li>
+            )}
+            {c.email && (
+              <li><a href={`mailto:${c.email}`} className="inline-flex items-center gap-2.5 hover:text-ink"><Mail className="size-4 text-ink-3" /> {c.email}</a></li>
+            )}
+            {c.address && <li className="flex items-start gap-2.5"><MapPin className="mt-0.5 size-4 shrink-0 text-ink-3" /> {c.address}</li>}
+            {c.hours && <li className="flex items-center gap-2.5"><Clock className="size-4 text-ink-3" /> {c.hours}</li>}
+            {!c.phone && !c.email && !c.address && (
+              <li><Link to="/track-order" className="hover:text-ink">Questions about an order? Track it here.</Link></li>
+            )}
+          </Col>
         </div>
       </div>
-      <div className="border-t border-white/10 py-4 text-center text-xs text-gray-500">
-        © {new Date().getFullYear()} ShopBD. {t('footer.rights')}
+
+      <div className="border-t border-line">
+        <div className="container-x flex flex-col gap-3 py-6 text-[13px] text-ink-3 sm:flex-row sm:items-center sm:justify-between">
+          <span>© {year} {site.siteName}. All rights reserved.</span>
+          <nav className="flex flex-wrap gap-x-5 gap-y-2" aria-label="Legal">
+            {(site.pages || []).filter((p) => p.slug !== 'returns').map((p) => (
+              <Link key={p.slug} to={`/page/${p.slug}`} className="hover:text-ink">{p.title}</Link>
+            ))}
+          </nav>
+        </div>
       </div>
     </footer>
   )

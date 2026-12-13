@@ -1,7 +1,4 @@
 const express = require('express');
-const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
 const router = express.Router();
 const { protect, admin } = require('../middleware/auth');
 const Product = require('../models/Product');
@@ -11,6 +8,99 @@ const Order = require('../models/Order');
 const Banner = require('../models/Banner');
 
 router.use(protect, admin);
+
+const { fromDataUrl } = require('../lib/media');
+// Inline (base64) images from older admin screens are moved into media storage.
+async function inlineImages(body) {
+  for (const k of ['image', 'imageMobile']) if (typeof body[k] === 'string') body[k] = await fromDataUrl(body[k]);
+  if (Array.isArray(body.images)) body.images = await Promise.all(body.images.map((i) => (typeof i === 'string' ? fromDataUrl(i) : i)));
+  delete body._id;
+  return body;
+}
+router.use(async (req, res, next) => {
+  if (['POST', 'PUT', 'PATCH'].includes(req.method) && req.body && typeof req.body === 'object') {
+    try { await inlineImages(req.body); } catch (e) { return next(e); }
+  }
+  next();
+});
+
+// ---------- Overview (dashboard) ----------
+router.get('/overview', async (req, res, next) => {
+  try {
+    const days = Math.min(365, Math.max(7, parseInt(req.query.days) || 30));
+    const now = new Date();
+    const start = new Date(now); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - (days - 1));
+    const prevStart = new Date(start); prevStart.setDate(prevStart.getDate() - days);
+    const live = { status: { $ne: 'cancelled' } };
+
+    const sum = (from, to) => Order.aggregate([
+      { $match: { ...live, createdAt: { $gte: from, $lt: to } } },
+      { $group: { _id: null, revenue: { $sum: '$total' }, orders: { $sum: 1 }, items: { $sum: { $sum: '$items.qty' } } } },
+    ]);
+    const [[cur = {}], [prev = {}], daily, statusAgg, newCustomers, prevCustomers, recentOrders, lowStock, topProducts, pendingCount, leadsNew, catAgg] = await Promise.all([
+      sum(start, now),
+      sum(prevStart, start),
+      Order.aggregate([
+        { $match: { ...live, createdAt: { $gte: start } } },
+        { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: '+06:00' } }, revenue: { $sum: '$total' }, orders: { $sum: 1 } } },
+        { $sort: { _id: 1 } },
+      ]),
+      Order.aggregate([{ $match: { createdAt: { $gte: start } } }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
+      User.countDocuments({ role: 'user', createdAt: { $gte: start } }),
+      User.countDocuments({ role: 'user', createdAt: { $gte: prevStart, $lt: start } }),
+      Order.find().sort({ createdAt: -1 }).limit(8).select('orderId total status createdAt shippingAddress.name shippingAddress.phone items.qty paymentMethod').lean(),
+      Product.find({ isActive: true, stock: { $lte: 5 } }).sort({ stock: 1 }).limit(8).select('name stock images slug').lean(),
+      Order.aggregate([
+        { $match: { ...live, createdAt: { $gte: start } } },
+        { $unwind: '$items' },
+        { $group: { _id: '$items.product', name: { $first: '$items.name' }, image: { $first: '$items.image' }, qty: { $sum: '$items.qty' }, revenue: { $sum: { $multiply: ['$items.qty', '$items.price'] } } } },
+        { $sort: { revenue: -1 } },
+        { $limit: 6 },
+      ]),
+      Order.countDocuments({ status: 'pending' }),
+      require('../models/Lead').countDocuments({ status: 'new' }),
+      Order.aggregate([
+        { $match: { ...live, createdAt: { $gte: start } } },
+        { $unwind: '$items' },
+        { $lookup: { from: 'products', localField: 'items.product', foreignField: '_id', as: 'p' } },
+        { $unwind: '$p' },
+        { $group: { _id: '$p.category', revenue: { $sum: { $multiply: ['$items.qty', '$items.price'] } } } },
+        { $sort: { revenue: -1 } },
+        { $limit: 6 },
+      ]),
+    ]);
+    const cats = await Category.find({ _id: { $in: catAgg.map((c) => c._id) } }).select('name').lean();
+    const catName = Object.fromEntries(cats.map((c) => [String(c._id), c.name]));
+
+    // Fill empty days so the chart has no gaps
+    const byDay = Object.fromEntries(daily.map((d) => [d._id, d]));
+    const series = [];
+    for (let i = 0; i < days; i++) {
+      const d = new Date(start.getTime() + i * 86400000 + 6 * 3600000);
+      const key = d.toISOString().slice(0, 10);
+      series.push({ date: key, revenue: byDay[key]?.revenue || 0, orders: byDay[key]?.orders || 0 });
+    }
+    const pct = (a = 0, b = 0) => (b ? Math.round(((a - b) / b) * 1000) / 10 : a ? 100 : 0);
+    res.json({
+      days,
+      kpis: {
+        revenue: { value: cur.revenue || 0, change: pct(cur.revenue, prev.revenue) },
+        orders: { value: cur.orders || 0, change: pct(cur.orders, prev.orders) },
+        aov: { value: cur.orders ? Math.round(cur.revenue / cur.orders) : 0, change: pct(cur.orders ? cur.revenue / cur.orders : 0, prev.orders ? prev.revenue / prev.orders : 0) },
+        customers: { value: newCustomers, change: pct(newCustomers, prevCustomers) },
+      },
+      series,
+      status: Object.fromEntries(statusAgg.map((s) => [s._id, s.count])),
+      recentOrders,
+      lowStock,
+      topProducts,
+      categories: catAgg.map((c) => ({ name: catName[String(c._id)] || 'Other', revenue: c.revenue })),
+      attention: { pendingOrders: pendingCount, newLeads: leadsNew, lowStock: lowStock.length },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
 
 // ---------- Charts data ----------
 router.get('/charts', async (req, res) => {
@@ -85,64 +175,64 @@ router.get('/stats', async (req, res) => {
 // ---------- Upload ----------
 // Vercel e local FS ephemeral — tai okhane file gulo free image host e upload kore URL nei.
 // Local e normally uploads/ folder e save hoy.
-const onVercel = !!process.env.VERCEL;
-const uploadDir = onVercel ? '/tmp/uploads' : path.join(__dirname, '..', 'uploads');
-if (!onVercel && !fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-const storage = onVercel
-  ? multer.memoryStorage()
-  : multer.diskStorage({
-      destination: uploadDir,
-      filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname.replace(/\s/g, '_')),
-    });
-const upload = multer({
-  storage,
-  limits: { fileSize: (onVercel ? 3 : 5) * 1024 * 1024 }, // Vercel e base64 fallback er jonno choto limit
-  fileFilter: (req, file, cb) =>
-    /jpeg|jpg|png|webp|gif/.test(file.mimetype) ? cb(null, true) : cb(new Error('Images only')),
-});
+const { makeUpload, saveFile } = require('../lib/media');
+const upload = makeUpload({ maxMb: 4 });
 
-async function uploadToCatbox(file) {
+router.post('/upload', upload.array('images', 10), async (req, res, next) => {
   try {
-    const form = new FormData();
-    form.append('reqtype', 'fileupload');
-    form.append('fileToUpload', new Blob([file.buffer], { type: file.mimetype }), file.originalname);
-    const r = await fetch('https://catbox.moe/user/api.php', { method: 'POST', body: form });
-    const url = (await r.text()).trim();
-    if (url.startsWith('http')) return url;
-  } catch {}
-  // Fallback: base64 data URL — DB te save hoye jay, kokhono haray na
-  return `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
-}
-
-router.post('/upload', upload.array('images', 6), async (req, res) => {
-  try {
-    const urls = onVercel
-      ? await Promise.all((req.files || []).map(uploadToCatbox))
-      : (req.files || []).map((f) => `/uploads/${f.filename}`);
+    const urls = await Promise.all((req.files || []).map((f) => saveFile(f)));
     res.json({ images: urls });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 });
 
 // ---------- Products ----------
-router.get('/products', async (req, res) => {
+const escRx = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+router.get('/products', async (req, res, next) => {
   try {
-    const { search, category, page = 1, limit = 20 } = req.query;
+    const { search, category, status, stock, sort } = req.query;
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
     const filter = {};
-    if (search) filter.$text = { $search: search };
-    if (category) filter.category = category;
+    if (typeof search === 'string' && search.trim()) {
+      const rx = new RegExp(escRx(search.trim()), 'i');
+      filter.$or = [{ name: rx }, { brand: rx }, { sku: rx }];
+    }
+    if (typeof category === 'string' && /^[a-f0-9]{24}$/i.test(category)) filter.category = category;
+    if (status === 'active') filter.isActive = true;
+    if (status === 'inactive') filter.isActive = false;
+    if (stock === 'out') filter.stock = { $lte: 0 };
+    if (stock === 'low') filter.stock = { $gt: 0, $lte: 5 };
+    const sorts = { newest: { createdAt: -1 }, oldest: { createdAt: 1 }, name: { name: 1 }, price_asc: { price: 1 }, price_desc: { price: -1 }, stock: { stock: 1 }, sold: { sold: -1 } };
     const [products, total] = await Promise.all([
-      Product.find(filter)
-        .populate('category', 'name slug')
-        .sort({ createdAt: -1 })
-        .skip((Number(page) - 1) * Number(limit))
-        .limit(Number(limit)),
+      Product.find(filter).populate('category', 'name slug').sort(sorts[sort] || sorts.newest).skip((page - 1) * limit).limit(limit).lean(),
       Product.countDocuments(filter),
     ]);
-    res.json({ products, total, page: Number(page), pages: Math.ceil(total / Number(limit)) });
+    res.json({ products, total, page, pages: Math.ceil(total / limit) });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
+  }
+});
+
+// Bulk actions on products: { ids: [], action: 'activate' | 'deactivate' | 'delete' | 'feature' | 'unfeature' }
+router.post('/products/bulk', async (req, res, next) => {
+  try {
+    const ids = (Array.isArray(req.body.ids) ? req.body.ids : []).filter((i) => /^[a-f0-9]{24}$/i.test(String(i))).slice(0, 500);
+    if (!ids.length) return res.status(400).json({ message: 'No products selected' });
+    const q = { _id: { $in: ids } };
+    const act = req.body.action;
+    let r;
+    if (act === 'delete') r = await Product.deleteMany(q);
+    else if (act === 'activate') r = await Product.updateMany(q, { isActive: true });
+    else if (act === 'deactivate') r = await Product.updateMany(q, { isActive: false });
+    else if (act === 'feature') r = await Product.updateMany(q, { featured: true });
+    else if (act === 'unfeature') r = await Product.updateMany(q, { featured: false });
+    else return res.status(400).json({ message: 'Unknown action' });
+    res.json({ count: r.deletedCount ?? r.modifiedCount ?? 0 });
+  } catch (err) {
+    next(err);
   }
 });
 
@@ -225,12 +315,30 @@ router.delete('/categories/:id', async (req, res) => {
 });
 
 // ---------- Users ----------
-router.get('/users', async (req, res) => {
+router.get('/users', async (req, res, next) => {
   try {
-    const users = await User.find().select('-password').sort({ createdAt: -1 });
-    res.json(users);
+    const { search, role } = req.query;
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 25));
+    const filter = {};
+    if (role === 'admin' || role === 'user') filter.role = role;
+    if (typeof search === 'string' && search.trim()) {
+      const rx = new RegExp(escRx(search.trim()), 'i');
+      filter.$or = [{ name: rx }, { email: rx }, { phone: rx }];
+    }
+    const [users, total] = await Promise.all([
+      User.find(filter).select('-password -resetCode -resetExpires -resetAttempts').sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+      User.countDocuments(filter),
+    ]);
+    const stats = await Order.aggregate([
+      { $match: { user: { $in: users.map((u) => u._id) } } },
+      { $group: { _id: '$user', orders: { $sum: 1 }, spent: { $sum: { $cond: [{ $ne: ['$status', 'cancelled'] }, '$total', 0] } }, last: { $max: '$createdAt' } } },
+    ]);
+    const map = Object.fromEntries(stats.map((s) => [String(s._id), s]));
+    res.set('X-Total-Count', String(total));
+    res.json(users.map((u) => ({ ...u, orders: map[String(u._id)]?.orders || 0, spent: map[String(u._id)]?.spent || 0, lastOrder: map[String(u._id)]?.last || null })));
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 });
 
@@ -241,7 +349,12 @@ router.put('/users/:id', async (req, res) => {
     if (!user) return res.status(404).json({ message: 'User not found' });
     if (name) user.name = name;
     if (phone !== undefined) user.phone = phone;
-    if (role) user.role = role;
+    if (role === 'admin' || role === 'user') {
+      if (String(user._id) === String(req.user._id) && role !== 'admin') {
+        return res.status(400).json({ message: 'You can not remove your own admin access' });
+      }
+      user.role = role;
+    }
     await user.save();
     res.json({ id: user._id, name: user.name, role: user.role });
   } catch (err) {

@@ -24,6 +24,9 @@ const orderSchema = new mongoose.Schema(
       enum: ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'],
       default: 'pending',
     },
+    statusHistory: [{ status: String, at: Date, _id: false }],
+    note: { type: String, default: '' },
+    adminNote: { type: String, default: '' },
     shippingAddress: {
       name: String,
       phone: String,
@@ -35,5 +38,8 @@ const orderSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+orderSchema.index({ 'shippingAddress.phone': 1, createdAt: -1 });
+orderSchema.index({ status: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Order', orderSchema);

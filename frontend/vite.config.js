@@ -7,6 +7,11 @@ export default defineConfig({
   resolve: {
     dedupe: ['react', 'react-dom'],
   },
+  build: {
+    target: 'es2020',
+    cssCodeSplit: true,
+    modulePreload: { polyfill: false },
+  },
   server: {
     port: 5173,
     proxy: {

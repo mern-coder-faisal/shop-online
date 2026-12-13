@@ -1,371 +1,493 @@
-import { useEffect, useState } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
-import { Heart, Minus, Plus, ShoppingCart, Truck, RotateCcw, ShieldCheck, Star, Zap } from 'lucide-react'
-import api, { imgUrl } from '../api'
-import { useStore } from '../context/StoreContext'
-import ProductCard from '../components/ProductCard'
-import QuickOrder from '../components/QuickOrder'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Heart, Truck, RotateCcw, ShieldCheck, Banknote, Star, ImagePlus, X, PackageX, Share2 } from 'lucide-react'
+import api, { imgUrl, rawImg, errMsg } from '../api'
+import { useStore, unitPrice } from '../context/StoreContext'
 import { trackEvent } from '../components/MetaPixel'
-import { useLang } from '../i18n'
+import ProductCard from '../components/ProductCard'
+import { QtyStepper } from '../components/CartDrawer'
+import { Button } from '../components/ui/button'
+import { Textarea } from '../components/ui/textarea'
+import { Dialog, DialogContent, DialogTitle } from '../components/ui/dialog'
+import { EmptyState, Price, Skeleton, Stars, formatPrice } from '../components/ui/display'
+import { Breadcrumbs, FormError, useTitle } from '../components/store/shared'
+import { cn } from '../lib/utils'
 
-export default function ProductDetail() {
-  const { slug } = useParams()
-  const navigate = useNavigate()
-  const { addToCart, toggleWishlist, inWishlist, user, showToast } = useStore()
-  const { t } = useLang()
-  const [product, setProduct] = useState(null)
-  const [related, setRelated] = useState([])
-  const [reviews, setReviews] = useState([])
-  const [imgIdx, setImgIdx] = useState(0)
-  const [qty, setQty] = useState(1)
-  const [selected, setSelected] = useState({})
-  const [loading, setLoading] = useState(true)
-  const [rRating, setRRating] = useState(5)
-  const [rComment, setRComment] = useState('')
-  const [rImages, setRImages] = useState([])
-  const [rSubmitting, setRSubmitting] = useState(false)
+function Gallery({ images, name, active, setActive }) {
+  const [zoom, setZoom] = useState(false)
+  const list = images.length ? images : ['']
+  return (
+    <div className="lg:sticky lg:top-32 lg:flex lg:flex-row-reverse lg:gap-4">
+      <div className="relative flex-1">
+        <button onClick={() => setZoom(true)} className="block w-full overflow-hidden rounded-2xl bg-subtle" aria-label="Enlarge image">
+          <img
+            src={imgUrl(list[active], 720)}
+            alt={name}
+            width="720"
+            height="720"
+            fetchPriority="high"
+            className="aspect-square w-full object-cover"
+          />
+        </button>
+      </div>
+      {list.length > 1 && (
+        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto lg:mt-0 lg:w-[72px] lg:flex-col lg:overflow-visible">
+          {list.map((img, i) => (
+            <button
+              key={i}
+              onClick={() => setActive(i)}
+              aria-label={`Show image ${i + 1}`}
+              aria-current={i === active}
+              className={cn('size-16 shrink-0 overflow-hidden rounded-xl bg-subtle ring-offset-2 ring-offset-canvas transition lg:size-[72px]', i === active ? 'ring-2 ring-ink' : 'opacity-70 hover:opacity-100')}
+            >
+              <img src={imgUrl(img, 144)} alt="" width="72" height="72" loading="lazy" className="size-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+      <Dialog open={zoom} onOpenChange={setZoom}>
+        <DialogContent className="max-w-4xl p-2 sm:max-w-4xl sm:p-2">
+          <DialogTitle className="sr-only">{name}</DialogTitle>
+          <img src={rawImg(list[active])} alt={name} className="max-h-[85dvh] w-full rounded-xl object-contain" />
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+function Reviews({ product, onChanged }) {
+  const { user, showToast } = useStore()
+  const [reviews, setReviews] = useState(null)
+  const [open, setOpen] = useState(false)
+  const [rating, setRating] = useState(5)
+  const [comment, setComment] = useState('')
+  const [images, setImages] = useState([])
   const [uploading, setUploading] = useState(false)
-  const [quickOpen, setQuickOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
-  useEffect(() => {
-    setLoading(true)
-    api.get(`/products/slug/${slug}`)
-      .then((r) => {
-        setProduct(r.data.product)
-        setRelated(r.data.related)
-        setImgIdx(0)
-        setQty(1)
-        setSelected({})
-        api.get(`/products/${r.data.product._id}/reviews`).then((rv) => setReviews(rv.data)).catch(() => {})
-        trackEvent('ViewContent', { content_name: r.data.product.name, content_ids: [r.data.product._id], value: r.data.product.discountPrice || r.data.product.price, currency: 'BDT' })
-      })
-      .catch(() => navigate('/products'))
-      .finally(() => setLoading(false))
-  }, [slug])
+  const load = () => api.get(`/products/${product._id}/reviews`).then((r) => setReviews(r.data)).catch(() => setReviews([]))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load() }, [product._id])
 
-  const variationLabel = product?.variations
-    ?.map((v) => (selected[v.name] ? `${v.name}: ${selected[v.name]}` : null))
-    .filter(Boolean)
-    .join(', ') || ''
-
-  // Color variation -> swap main image
-  const colorVar = product?.variations?.find((v) => v.name === 'Color')
-  const colorImg = colorVar?.optionImages?.[selected.Color]
-  const mainImage = colorImg || product?.images?.[imgIdx]
-
-  const uploadReviewImages = async (files) => {
+  const upload = async (files) => {
     if (!files?.length) return
     setUploading(true)
+    setError('')
     try {
       const fd = new FormData()
-      Array.from(files).slice(0, 4 - rImages.length).forEach((f) => fd.append('images', f))
-      const { data } = await api.post('/products/upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
-      setRImages((prev) => [...prev, ...data.images].slice(0, 4))
-    } catch {
-      showToast(t('toast.imageUploadFailed'))
+      ;[...files].slice(0, 4 - images.length).forEach((f) => fd.append('images', f))
+      const { data } = await api.post('/products/upload', fd)
+      setImages((x) => [...x, ...data.images].slice(0, 4))
+    } catch (e) {
+      setError(errMsg(e, 'Photo upload failed'))
     } finally {
       setUploading(false)
     }
   }
 
-  if (loading)
-    return <div className="max-w-7xl mx-auto px-4 py-10"><div className="h-96 bg-white rounded animate-pulse" /></div>
-  if (!product) return null
+  const submit = async (e) => {
+    e.preventDefault()
+    setSaving(true)
+    setError('')
+    try {
+      await api.post(`/products/${product._id}/reviews`, { rating, comment, images })
+      await load()
+      onChanged?.()
+      setOpen(false)
+      setComment('')
+      setImages([])
+      showToast('Thanks for your review')
+    } catch (e2) {
+      setError(errMsg(e2))
+    } finally {
+      setSaving(false)
+    }
+  }
 
-  const price = product.discountPrice || product.price
-  const discount = product.discountPrice
-    ? Math.round(((product.price - product.discountPrice) / product.price) * 100)
-    : 0
+  const dist = useMemo(() => {
+    const d = [0, 0, 0, 0, 0]
+    ;(reviews || []).forEach((r) => { d[5 - r.rating] = (d[5 - r.rating] || 0) + 1 })
+    return d
+  }, [reviews])
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-5 pb-24 lg:pb-5">
-      <div className="text-sm text-gray-500 mb-4 flex items-center gap-2">
-        <Link to="/" className="hover:text-primary">{t('products.home')}</Link>
-        <span>/</span>
-        <Link to={`/category/${product.category?.slug}`} className="hover:text-primary">
-          {product.category?.name}
-        </Link>
-        <span>/</span>
-        <span className="text-gray-800 font-medium truncate max-w-[300px]">{product.name}</span>
-      </div>
-
-      <div className="bg-white rounded-xl border border-gray-100 p-4 sm:p-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {/* Images - left on desktop, first on mobile */}
-          <div className="order-1 md:order-1">
-            <div className="aspect-square rounded-lg overflow-hidden bg-gray-50 border border-gray-100">
-              <img src={imgUrl(mainImage)} alt={product.name} className="w-full h-full object-cover" />
-            </div>
-            {product.images?.length > 1 && (
-              <div className="flex gap-2 mt-3 overflow-x-auto">
-                {product.images.map((im, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setImgIdx(i)}
-                    className={`w-16 h-16 rounded border-2 overflow-hidden shrink-0 ${i === imgIdx ? 'border-primary' : 'border-gray-200'}`}
-                  >
-                    <img src={imgUrl(im)} alt="" className="w-full h-full object-cover" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Info - right side */}
-          <div className="order-2 md:order-2">
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900">{product.name}</h1>
-            <div className="flex items-center gap-3 mt-2 text-sm">
-              <span className="text-gray-900">★ {product.rating?.toFixed(1)}</span>
-              <span className="text-gray-400">({product.numReviews} {t('pd.reviews')})</span>
-              <span className="text-gray-400">|</span>
-              <span className="text-gray-500">{t('pd.sold')} {product.sold}</span>
-            </div>
-
-            <div className="mt-4 flex items-baseline gap-3">
-              <span className="text-3xl font-extrabold text-primary">৳{price.toLocaleString()}</span>
-              {product.discountPrice > 0 && (
-                <>
-                  <span className="text-lg text-gray-400 line-through">৳{product.price.toLocaleString()}</span>
-                  <span className="bg-gray-200 text-gray-800 text-xs font-bold px-2 py-0.5 rounded">{t('pd.off', { d: discount })}</span>
-                </>
-              )}
-            </div>
-
-            <div className="mt-3 text-sm text-gray-600 space-y-1">
-              <div>{t('pd.brand')} <span className="font-medium text-gray-800">{product.brand || t('common.generic')}</span></div>
-              <div>{t('pd.sku')} <span className="font-medium text-gray-800">{product.sku}</span></div>
-              <div>
-                {t('pd.stock')}{' '}
-                <span className={product.stock > 0 ? 'text-gray-900 font-medium' : 'text-gray-700 font-medium'}>
-                  {product.stock > 0 ? t('pd.available', { stock: product.stock }) : t('common.outOfStock')}
-                </span>
-              </div>
-            </div>
-
-            <p className="mt-4 text-sm text-gray-600 leading-relaxed">{product.description}</p>
-
-            {/* Variations */}
-            {product.variations?.length > 0 && (
-              <div className="mt-4 space-y-3">
-                {product.variations.map((v) => (
-                  <div key={v.name}>
-                    <div className="text-sm font-semibold text-gray-700 mb-1.5">{v.name}</div>
-                    <div className="flex flex-wrap gap-2">
-                      {v.options.map((opt) => (
-                        <button
-                          key={opt}
-                          onClick={() => setSelected({ ...selected, [v.name]: opt })}
-                          className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
-                            selected[v.name] === opt
-                              ? 'bg-gray-900 text-white border-gray-900'
-                              : 'bg-white text-gray-700 border-gray-300 hover:border-gray-900'
-                          }`}
-                        >
-                          {opt}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Quantity + actions */}
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <div className="flex items-center border border-gray-300 rounded-lg">
-                <button onClick={() => setQty(Math.max(1, qty - 1))} className="px-3 py-2.5 hover:bg-gray-100"><Minus className="h-4 w-4" /></button>
-                <span className="px-4 py-2.5 font-semibold min-w-[3rem] text-center">{qty}</span>
-                <button onClick={() => setQty(qty + 1)} className="px-3 py-2.5 hover:bg-gray-100"><Plus className="h-4 w-4" /></button>
-              </div>
-              <button
-                onClick={() => addToCart(product, qty, variationLabel)}
-                disabled={product.stock <= 0}
-                className="flex-1 min-w-[140px] bg-primary hover:bg-primary-dark disabled:bg-gray-300 text-white font-bold py-3 rounded-lg transition-colors flex items-center justify-center gap-2"
-              >
-                <ShoppingCart className="h-5 w-5" /> {t('common.addToCart')}
-              </button>
-              <button
-                onClick={() => toggleWishlist(product)}
-                className={`px-4 py-3 rounded-lg border font-semibold flex items-center gap-2 ${inWishlist(product._id) ? 'border-gray-900 text-gray-700 bg-gray-100' : 'border-gray-300 hover:border-gray-900 hover:text-gray-700'}`}
-              >
-                <Heart className={`h-4 w-4 ${inWishlist(product._id) ? 'fill-current' : ''}`} />
-                {inWishlist(product._id) ? t('pd.saved') : t('nav.wishlist')}
-              </button>
-              <button
-                onClick={() => setQuickOpen(true)}
-                className="bg-primary hover:bg-primary-dark text-white font-bold py-3 px-5 rounded-lg transition-colors flex items-center gap-2"
-              >
-                <Zap className="h-5 w-5" /> {t('common.quickOrder')}
-              </button>
-              <button
-                onClick={() => {
-                  if (!user) { navigate('/login'); return }
-                  addToCart(product, qty, variationLabel)
-                  navigate('/checkout')
-                }}
-                className="bg-primary hover:bg-primary-dark text-white font-bold py-3 px-6 rounded-lg transition-colors"
-              >
-                {t('pd.buyNow')}
-              </button>
-            </div>
-
-            {/* Trust badges */}
-            <div className="mt-6 grid grid-cols-3 gap-2 text-center text-xs text-gray-500">
-              <div className="bg-gray-100 rounded-xl p-3">
-                <Truck className="h-5 w-5 mx-auto text-primary mb-1" />{t('pd.freeDelivery')}
-              </div>
-              <div className="bg-gray-100 rounded-xl p-3">
-                <RotateCcw className="h-5 w-5 mx-auto text-primary mb-1" />{t('pd.sevenDayReturn')}
-              </div>
-              <div className="bg-gray-100 rounded-xl p-3">
-                <ShieldCheck className="h-5 w-5 mx-auto text-primary mb-1" />{t('pd.securePayment')}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <QuickOrder product={product} open={quickOpen} onClose={() => setQuickOpen(false)} />
-
-      {/* Description + Reviews */}
-      <div className="mt-8 bg-white rounded-xl border border-gray-200 p-5 sm:p-6">
-        <h2 className="font-extrabold text-gray-900 mb-3">{t('pd.description')}</h2>
-        <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">{product.description}</p>
-
-        {product.features?.length > 0 && (
-          <ul className="mt-3 space-y-1.5">
-            {product.features.map((f, i) => (
-              <li key={i} className="text-sm text-gray-600 flex gap-2">
-                <span className="text-gray-400">•</span>{f}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {/* Reviews */}
-      <div className="mt-6 bg-white rounded-xl border border-gray-200 p-5 sm:p-6">
-        <h2 className="font-extrabold text-gray-900 mb-4">
-          {t('pd.reviewsTitle', { count: product.numReviews || 0 })}
-        </h2>
-
-        {user && (
-          <div className="mb-6 pb-6 border-b border-gray-100">
-            <div className="text-sm font-semibold text-gray-700 mb-2">{t('pd.writeReview')}</div>
-            <div className="flex gap-1 mb-2">
-              {[1, 2, 3, 4, 5].map((s) => (
-                <button key={s} onClick={() => setRRating(s)}>
-                  <Star className={`h-6 w-6 ${s <= rRating ? 'fill-current text-gray-900' : 'text-gray-200'}`} />
-                </button>
-              ))}
-            </div>
-            <textarea
-              value={rComment}
-              onChange={(e) => setRComment(e.target.value)}
-              placeholder={t('pd.reviewPlaceholder')}
-              rows={3}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-2 focus:border-primary outline-none"
-            />
-            {/* Review photos — file picker + camera */}
-            <div className="flex flex-wrap gap-2 mb-2">
-              {rImages.map((src, i) => (
-                <div key={i} className="relative w-16 h-16 rounded-lg overflow-hidden border border-gray-200">
-                  <img src={imgUrl(src)} alt="" className="w-full h-full object-cover" />
-                  <button
-                    onClick={() => setRImages(rImages.filter((_, x) => x !== i))}
-                    className="absolute top-0.5 right-0.5 bg-black/60 text-white rounded-full w-4 h-4 text-[10px] leading-none"
-                  >×</button>
-                </div>
-              ))}
-              {rImages.length < 4 && (
-                <>
-                  <label className="w-16 h-16 rounded-lg border-2 border-dashed border-gray-300 flex flex-col items-center justify-center cursor-pointer hover:border-primary text-gray-400 hover:text-primary transition-colors">
-                    {uploading ? <span className="text-[9px]">...</span> : <span className="text-[9px] font-semibold text-center px-1">{t('pd.uploadPhoto')}</span>}
-                    <input type="file" accept="image/*" multiple className="hidden" disabled={uploading}
-                      onChange={(e) => { uploadReviewImages(e.target.files); e.target.value = '' }} />
-                  </label>
-                  <label className="w-16 h-16 rounded-lg border-2 border-dashed border-gray-300 flex flex-col items-center justify-center cursor-pointer hover:border-primary text-gray-400 hover:text-primary transition-colors">
-                    <span className="text-[9px] font-semibold text-center px-1">{t('pd.camera')}</span>
-                    <input type="file" accept="image/*" capture="environment" className="hidden" disabled={uploading}
-                      onChange={(e) => { uploadReviewImages(e.target.files); e.target.value = '' }} />
-                  </label>
-                </>
-              )}
-            </div>
-            <button
-              onClick={async () => {
-                setRSubmitting(true)
-                try {
-                  await api.post(`/products/${product._id}/reviews`, { rating: rRating, comment: rComment, images: rImages })
-                  const rv = await api.get(`/products/${product._id}/reviews`)
-                  setReviews(rv.data)
-                  setRComment('')
-                  setRImages([])
-                  setRRating(5)
-                  showToast(t('toast.reviewSubmitted'))
-                } catch (e) {
-                  showToast(e.response?.data?.message || t('toast.failedReview'))
-                } finally {
-                  setRSubmitting(false)
-                }
-              }}
-              disabled={rSubmitting}
-              className="bg-primary hover:bg-primary-dark text-white text-sm font-bold px-5 py-2 rounded-lg disabled:bg-gray-400"
-            >
-              {rSubmitting ? t('pd.submitting') : t('pd.submitReview')}
-            </button>
-          </div>
-        )}
-        {!user && (
-          <p className="text-sm text-gray-500 mb-4">
-            <Link to="/login" className="text-primary font-semibold hover:underline">{t('nav.login')}</Link> {t('pd.loginToReview')}
-          </p>
-        )}
-
-        {reviews.length === 0 ? (
-          <p className="text-sm text-gray-400">{t('pd.noReviews')}</p>
+    <section id="reviews" className="scroll-mt-32">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h2 className="text-xl font-semibold sm:text-2xl">Customer reviews</h2>
+        {user ? (
+          <Button variant="outline" onClick={() => setOpen(true)}>Write a review</Button>
         ) : (
-          <div className="space-y-4">
-            {reviews.map((r) => (
-              <div key={r._id} className="border-b border-gray-50 pb-4 last:border-0">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-xs font-bold text-gray-500">
-                    {r.user?.name?.[0]?.toUpperCase()}
+          <Link to="/login" state={{ from: location.pathname }} className="text-sm font-medium text-ink underline underline-offset-4">Log in to write a review</Link>
+        )}
+      </div>
+
+      {reviews === null ? (
+        <div className="mt-6 space-y-3"><Skeleton className="h-24" /><Skeleton className="h-24" /></div>
+      ) : reviews.length === 0 ? (
+        <p className="mt-4 text-sm text-ink-2">No reviews yet. Bought this? Tell others what you think.</p>
+      ) : (
+        <div className="mt-6 grid gap-8 lg:grid-cols-[260px_1fr]">
+          <div>
+            <div className="text-4xl font-semibold tabular-nums">{(product.rating || 0).toFixed(1)}</div>
+            <Stars value={product.rating} size="md" className="mt-1" />
+            <div className="mt-1 text-sm text-ink-3">{reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}</div>
+            <div className="mt-4 space-y-1.5">
+              {dist.map((n, i) => (
+                <div key={i} className="flex items-center gap-2 text-xs text-ink-3">
+                  <span className="w-3 tabular-nums">{5 - i}</span>
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+                    <div className="h-full rounded-full bg-ink" style={{ width: `${(n / reviews.length) * 100}%` }} />
                   </div>
-                  <div>
-                    <div className="text-sm font-semibold text-gray-800">{r.user?.name || t('pd.customer')}</div>
-                    <div className="flex text-gray-900">
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <Star key={s} className={`h-3 w-3 ${s <= r.rating ? 'fill-current' : 'text-gray-200'}`} />
-                      ))}
+                  <span className="w-5 text-right tabular-nums">{n}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <ul className="divide-y divide-line">
+            {reviews.map((r) => (
+              <li key={r._id} className="py-5 first:pt-0">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-8 place-items-center rounded-full bg-subtle text-xs font-semibold">{(r.user?.name || 'C')[0].toUpperCase()}</span>
+                    <div>
+                      <div className="text-sm font-medium">{r.user?.name || 'Customer'}</div>
+                      <Stars value={r.rating} />
                     </div>
                   </div>
+                  <time className="text-xs text-ink-3">{new Date(r.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</time>
                 </div>
-                {r.comment && <p className="text-sm text-gray-600 mt-2 ml-10">{r.comment}</p>}
+                {r.comment && <p className="mt-3 text-[15px] text-ink-2">{r.comment}</p>}
                 {r.images?.length > 0 && (
-                  <div className="flex gap-2 mt-2 ml-10">
-                    {r.images.map((src, i) => (
-                      <img key={i} src={imgUrl(src)} alt="review" className="w-16 h-16 rounded-lg object-cover border border-gray-200" />
+                  <div className="mt-3 flex gap-2">
+                    {r.images.map((img, i) => (
+                      <a key={i} href={rawImg(img)} target="_blank" rel="noopener noreferrer" className="size-16 overflow-hidden rounded-lg bg-subtle">
+                        <img src={imgUrl(img, 128)} alt="" loading="lazy" className="size-full object-cover" />
+                      </a>
                     ))}
                   </div>
                 )}
-              </div>
+              </li>
             ))}
+          </ul>
+        </div>
+      )}
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogTitle>Review {product.name}</DialogTitle>
+          <form onSubmit={submit} className="mt-5 space-y-5">
+            <div>
+              <div className="mb-2 text-[13px] font-medium text-ink-2">Your rating</div>
+              <div className="flex gap-1" role="radiogroup" aria-label="Rating">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} star${n > 1 ? 's' : ''}`} onClick={() => setRating(n)} className="grid size-10 place-items-center rounded-lg hover:bg-subtle">
+                    <Star className={cn('size-6', n <= rating ? 'fill-ink text-ink' : 'text-line-strong')} strokeWidth={1.5} />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label htmlFor="rc" className="mb-1.5 block text-[13px] font-medium text-ink-2">What did you think? <span className="font-normal text-ink-3">(optional)</span></label>
+              <Textarea id="rc" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} placeholder="Quality, fit, delivery…" />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {images.map((img, i) => (
+                <div key={i} className="relative size-16 overflow-hidden rounded-lg bg-subtle">
+                  <img src={imgUrl(img, 128)} alt="" className="size-full object-cover" />
+                  <button type="button" onClick={() => setImages((x) => x.filter((_, j) => j !== i))} className="absolute right-0.5 top-0.5 grid size-5 place-items-center rounded-full bg-ink/80 text-white" aria-label="Remove photo">
+                    <X className="size-3" />
+                  </button>
+                </div>
+              ))}
+              {images.length < 4 && (
+                <label className={cn('grid size-16 cursor-pointer place-items-center rounded-lg border border-dashed border-line-strong text-ink-3 hover:text-ink', uploading && 'animate-pulse')}>
+                  <ImagePlus className="size-5" />
+                  <span className="sr-only">Add photos</span>
+                  <input type="file" accept="image/*" multiple className="sr-only" disabled={uploading} onChange={(e) => { upload(e.target.files); e.target.value = '' }} />
+                </label>
+              )}
+            </div>
+            <FormError>{error}</FormError>
+            <Button type="submit" loading={saving} className="w-full" size="lg">Post review</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </section>
+  )
+}
+
+const PROMISE_ICON = { 0: Banknote, 1: RotateCcw, 2: ShieldCheck }
+
+export default function ProductDetail() {
+  const { slug } = useParams()
+  const navigate = useNavigate()
+  const { addToCart, toggleWishlist, inWishlist, site, showToast } = useStore()
+  const [product, setProduct] = useState(null)
+  const [related, setRelated] = useState([])
+  const [state, setState] = useState('loading')
+  const [active, setActive] = useState(0)
+  const [qty, setQty] = useState(1)
+  const [selected, setSelected] = useState({})
+  const [missing, setMissing] = useState(false)
+  useTitle(product?.name)
+
+  const load = () =>
+    api
+      .get(`/products/slug/${slug}`)
+      .then((r) => {
+        setProduct(r.data.product)
+        setRelated(r.data.related || [])
+        setState('ok')
+        trackEvent('ViewContent', { content_name: r.data.product.name, value: unitPrice(r.data.product), currency: 'BDT' })
+      })
+      .catch((e) => setState(e?.response?.status === 404 ? 'notfound' : 'error'))
+
+  useEffect(() => {
+    setState('loading')
+    setActive(0)
+    setQty(1)
+    setSelected({})
+    setMissing(false)
+    load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug])
+
+  const variations = (product?.variations || []).filter((v) => v.options?.length)
+  const variationLabel = variations.map((v) => (selected[v.name] ? `${v.name}: ${selected[v.name]}` : null)).filter(Boolean).join(', ')
+  const allChosen = variations.every((v) => selected[v.name])
+
+  const images = useMemo(() => {
+    const base = product?.images || []
+    // A chosen option with its own photo shows that photo first
+    const extra = variations.map((v) => v.optionImages?.[selected[v.name]]).filter(Boolean)
+    return [...new Set([...extra, ...base])]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product, selected])
+  useEffect(() => setActive(0), [selected])
+
+  if (state === 'loading')
+    return (
+      <div className="container-x grid gap-8 pt-8 lg:grid-cols-2 lg:gap-14">
+        <Skeleton className="aspect-square rounded-2xl" />
+        <div className="space-y-4">
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-9 w-4/5" />
+          <Skeleton className="h-7 w-40" />
+          <Skeleton className="h-24" />
+          <Skeleton className="h-12" />
+        </div>
+      </div>
+    )
+
+  if (state !== 'ok')
+    return (
+      <div className="container-x">
+        <EmptyState
+          icon={PackageX}
+          title={state === 'notfound' ? 'This product is no longer available' : "Couldn't load this product"}
+          text={state === 'notfound' ? 'It may have sold out or been removed.' : 'Check your connection and try again.'}
+          action={
+            state === 'notfound' ? (
+              <Link to="/products" className="inline-flex h-10 items-center rounded-xl bg-ink px-4 text-sm font-medium text-white">Browse products</Link>
+            ) : (
+              <Button variant="outline" onClick={() => { setState('loading'); load() }}>Retry</Button>
+            )
+          }
+        />
+      </div>
+    )
+
+  const price = unitPrice(product)
+  const soldOut = product.stock <= 0
+  const lowStock = !soldOut && product.stock <= 5
+  const off = product.discountPrice > 0 && product.price > product.discountPrice ? Math.round((1 - product.discountPrice / product.price) * 100) : 0
+  const wished = inWishlist(product._id)
+  const d = site.delivery || {}
+
+  const add = (buyNow) => {
+    if (!allChosen) {
+      setMissing(true)
+      document.getElementById('variations')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
+    addToCart(product, qty, variationLabel, !buyNow)
+    if (buyNow) navigate('/checkout')
+  }
+
+  const share = async () => {
+    const url = window.location.href
+    try {
+      if (navigator.share) await navigator.share({ title: product.name, url })
+      else {
+        await navigator.clipboard.writeText(url)
+        showToast('Link copied', 'neutral')
+      }
+    } catch {}
+  }
+
+  return (
+    <div className="pb-24 lg:pb-0">
+      <div className="container-x pt-5 sm:pt-6">
+        <Breadcrumbs
+          items={[
+            { label: 'Home', to: '/' },
+            ...(product.category ? [{ label: product.category.name, to: `/category/${product.category.slug}` }] : []),
+            { label: product.name },
+          ]}
+        />
+
+        <div className="mt-5 grid gap-8 lg:grid-cols-2 lg:gap-14">
+          <Gallery images={images} name={product.name} active={active} setActive={setActive} />
+
+          <div>
+            {product.brand && <div className="text-sm text-ink-3">{product.brand}</div>}
+            <h1 className="mt-1 text-2xl font-semibold leading-tight sm:text-[32px]">{product.name}</h1>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-3">
+              {product.numReviews > 0 ? (
+                <a href="#reviews" className="inline-flex items-center gap-2 hover:text-ink">
+                  <Stars value={product.rating} /> {product.rating.toFixed(1)} · {product.numReviews} reviews
+                </a>
+              ) : (
+                <span>No reviews yet</span>
+              )}
+              {product.sold > 0 && <span className="tabular-nums">{product.sold.toLocaleString('en-IN')} sold</span>}
+            </div>
+
+            <div className="mt-6 flex items-center gap-3">
+              <Price value={price} compare={product.price} size="xl" />
+              {off > 0 && <span className="rounded-md bg-primary-soft px-2 py-0.5 text-sm font-medium text-primary-dark tabular-nums">Save {off}%</span>}
+            </div>
+
+            {variations.length > 0 && (
+              <div id="variations" className="mt-8 space-y-5">
+                {variations.map((v) => (
+                  <fieldset key={v.name}>
+                    <legend className="mb-2.5 text-sm">
+                      <span className="font-medium">{v.name}</span>
+                      {selected[v.name] ? <span className="text-ink-2">: {selected[v.name]}</span> : missing && <span className="text-danger"> — please choose</span>}
+                    </legend>
+                    <div className="flex flex-wrap gap-2">
+                      {v.options.map((o) => {
+                        const on = selected[v.name] === o
+                        const pic = v.optionImages?.[o]
+                        return (
+                          <button
+                            key={o}
+                            type="button"
+                            onClick={() => setSelected((s) => ({ ...s, [v.name]: o }))}
+                            aria-pressed={on}
+                            className={cn(
+                              'inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-sm transition-colors',
+                              pic && 'pl-1.5',
+                              on ? 'border-ink bg-ink text-white' : 'border-line-strong bg-surface hover:border-ink'
+                            )}
+                          >
+                            {pic && <img src={imgUrl(pic, 64)} alt="" className="size-8 rounded-lg object-cover" />}
+                            {o}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </fieldset>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-8">
+              {soldOut ? (
+                <div className="rounded-xl bg-subtle p-4 text-sm text-ink-2">This item is sold out right now. Save it to your wishlist and check back soon.</div>
+              ) : (
+                <div className="flex items-center gap-3 text-sm">
+                  <QtyStepper value={qty} max={Math.min(99, product.stock)} onChange={(q) => setQty(Math.max(1, Math.min(product.stock, q)))} />
+                  <span className={lowStock ? 'font-medium text-warning' : 'text-ink-3'}>
+                    {lowStock ? `Only ${product.stock} left` : 'In stock'}
+                  </span>
+                </div>
+              )}
+
+              <div className="mt-4 hidden gap-3 sm:flex">
+                {!soldOut && (
+                  <>
+                    <Button variant="primary" size="lg" className="flex-1" onClick={() => add(true)}>Buy now</Button>
+                    <Button variant="dark" size="lg" className="flex-1" onClick={() => add(false)}>Add to cart</Button>
+                  </>
+                )}
+                <Button variant="outline" size="lg" className={cn(soldOut && 'flex-1', 'px-4')} onClick={() => toggleWishlist(product)} aria-pressed={wished} aria-label={wished ? 'Remove from wishlist' : 'Save to wishlist'}>
+                  <Heart className={cn(wished && 'fill-primary text-primary')} /> {soldOut && (wished ? 'Saved' : 'Save to wishlist')}
+                </Button>
+                <Button variant="outline" size="lg" className="px-4" onClick={share} aria-label="Share"><Share2 /></Button>
+              </div>
+            </div>
+
+            <ul className="mt-8 divide-y divide-line rounded-2xl border border-line bg-surface">
+              <li className="flex gap-3 p-4">
+                <Truck className="mt-0.5 size-5 shrink-0 text-ink-2" strokeWidth={1.75} />
+                <div className="text-sm">
+                  <div className="font-medium">Delivery</div>
+                  <div className="mt-0.5 text-ink-2">
+                    {d.insideLabel || 'Inside Dhaka'}: {formatPrice(d.inside)}{d.insideEta ? `, ${d.insideEta}` : ''} · {d.outsideLabel || 'Outside Dhaka'}: {formatPrice(d.outside)}{d.outsideEta ? `, ${d.outsideEta}` : ''}
+                  </div>
+                  {d.freeThreshold > 0 && <div className="mt-0.5 text-ink-3">Free on orders over {formatPrice(d.freeThreshold)}</div>}
+                </div>
+              </li>
+              {(site.promises || []).slice(0, 3).map((p, i) => {
+                const Icon = PROMISE_ICON[i] || ShieldCheck
+                return (
+                  <li key={i} className="flex gap-3 p-4">
+                    <Icon className="mt-0.5 size-5 shrink-0 text-ink-2" strokeWidth={1.75} />
+                    <div className="text-sm">
+                      <div className="font-medium">{p.title}</div>
+                      <div className="mt-0.5 text-ink-2">{p.text}</div>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+
+            {product.description && (
+              <div className="mt-8">
+                <h2 className="text-base font-semibold">About this product</h2>
+                <div className="mt-3 space-y-3 whitespace-pre-line text-[15px] leading-relaxed text-ink-2">{product.description}</div>
+              </div>
+            )}
+            {(product.sku || product.category) && (
+              <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
+                {product.category && (<><dt className="text-ink-3">Category</dt><dd><Link to={`/category/${product.category.slug}`} className="hover:underline">{product.category.name}</Link></dd></>)}
+                {product.brand && (<><dt className="text-ink-3">Brand</dt><dd>{product.brand}</dd></>)}
+                {product.sku && (<><dt className="text-ink-3">SKU</dt><dd className="tabular-nums">{product.sku}</dd></>)}
+              </dl>
+            )}
           </div>
+        </div>
+
+        <div className="mt-16 border-t border-line pt-12">
+          <Reviews product={product} onChanged={load} />
+        </div>
+
+        {related.length > 0 && (
+          <section className="mt-16 border-t border-line pt-12">
+            <h2 className="mb-5 text-xl font-semibold sm:text-2xl">You may also like</h2>
+            <div className="no-scrollbar -mx-4 grid auto-cols-[44%] grid-flow-col gap-3 overflow-x-auto px-4 sm:mx-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-3 sm:gap-x-5 sm:overflow-visible sm:px-0 lg:grid-cols-4 xl:grid-cols-5">
+              {related.slice(0, 10).map((p) => <ProductCard key={p._id} product={p} />)}
+            </div>
+          </section>
         )}
       </div>
 
-      {/* Related */}
-      {related.length > 0 && (
-        <div className="mt-10">
-          <h2 className="text-xl font-extrabold text-gray-900 border-l-4 border-primary pl-3 mb-4">
-            {t('pd.related')}
-          </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            {related.map((p) => <ProductCard key={p._id} product={p} />)}
+      {/* Mobile buy bar */}
+      <div className="fixed inset-x-0 bottom-16 z-30 border-t border-line bg-surface/95 p-3 backdrop-blur sm:hidden">
+        {soldOut ? (
+          <Button variant="outline" size="lg" className="w-full" onClick={() => toggleWishlist(product)}>
+            <Heart className={cn(wished && 'fill-primary text-primary')} /> {wished ? 'Saved to wishlist' : 'Sold out — save for later'}
+          </Button>
+        ) : (
+          <div className="flex gap-2">
+            <Button variant="dark" size="lg" className="flex-1" onClick={() => add(false)}>Add to cart</Button>
+            <Button variant="primary" size="lg" className="flex-1" onClick={() => add(true)}>Buy now</Button>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   )
 }

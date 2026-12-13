@@ -1,149 +1,145 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search } from 'lucide-react'
+import { Search, X, ArrowUpRight, Loader2 } from 'lucide-react'
 import api, { imgUrl } from '../api'
-import { useLang } from '../i18n'
+import { formatPrice } from './ui/display'
+import { unitPrice } from '../context/StoreContext'
+import { cn } from '../lib/utils'
 
-const PHRASES = ['iPhone 15', 'Rice 5kg', "Men's Shirt", 'Sony Headphones', 'Laptop Bag', 'Smart Watch']
-
-export default function SearchBox() {
-  const { t } = useLang()
-  const BASE = t('search.placeholder')
+/** Product search with live suggestions and keyboard navigation. */
+export default function SearchBox({ autoFocus = false, onDone, className, size = 'md' }) {
   const [q, setQ] = useState('')
-  const [ph, setPh] = useState('')
   const [results, setResults] = useState([])
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [active, setActive] = useState(-1)
   const boxRef = useRef(null)
+  const inputRef = useRef(null)
   const navigate = useNavigate()
+  const listId = useId()
 
-  // Typewriter placeholder — loops forever while input is empty
   useEffect(() => {
-    if (q.length > 0) return
-    let i = 0, c = 0, deleting = false, timer
-    const step = () => {
-      const word = PHRASES[i]
-      if (!deleting) {
-        c++
-        setPh(word.slice(0, c))
-        if (c === word.length) {
-          deleting = true
-          timer = setTimeout(step, 1600)
-          return
-        }
-        timer = setTimeout(step, 80 + Math.random() * 60)
-      } else {
-        c--
-        setPh(word.slice(0, c))
-        if (c === 0) {
-          deleting = false
-          i = (i + 1) % PHRASES.length
-          timer = setTimeout(step, 400)
-          return
-        }
-        timer = setTimeout(step, 40)
-      }
-    }
-    timer = setTimeout(step, 600)
-    return () => clearTimeout(timer)
-  }, [q])
-
-  // Debounced search
-  useEffect(() => {
-    if (q.trim().length < 2) {
+    const term = q.trim()
+    if (term.length < 2) {
       setResults([])
-      setOpen(false)
+      setLoading(false)
       return
     }
     setLoading(true)
+    const ctrl = new AbortController()
     const t = setTimeout(() => {
-      api.get('/products', { params: { search: q.trim(), limit: 6 } })
+      api.get('/products', { params: { search: term, limit: 6 }, signal: ctrl.signal })
         .then((r) => {
-          setResults(r.data.products)
+          setResults(r.data.products || [])
+          setActive(-1)
           setOpen(true)
         })
-        .catch(() => setResults([]))
+        .catch(() => {})
         .finally(() => setLoading(false))
-    }, 300)
-    return () => clearTimeout(t)
+    }, 250)
+    return () => {
+      clearTimeout(t)
+      ctrl.abort()
+    }
   }, [q])
 
-  // Close on outside click
   useEffect(() => {
-    const close = (e) => {
-      if (!boxRef.current?.contains(e.target)) setOpen(false)
-    }
-    document.addEventListener('click', close)
-    return () => document.removeEventListener('click', close)
+    const close = (e) => !boxRef.current?.contains(e.target) && setOpen(false)
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
   }, [])
 
-  const go = (slug) => {
+  const go = (path) => {
     setOpen(false)
     setQ('')
-    navigate(`/product/${slug}`)
+    inputRef.current?.blur()
+    navigate(path)
+    onDone?.()
   }
 
   const submit = (e) => {
     e.preventDefault()
-    if (q.trim()) {
-      setOpen(false)
-      navigate(`/products?search=${encodeURIComponent(q.trim())}`)
-    }
+    if (active >= 0 && results[active]) return go(`/product/${results[active].slug}`)
+    if (q.trim()) go(`/products?q=${encodeURIComponent(q.trim())}`)
   }
 
+  const onKey = (e) => {
+    if (!open || !results.length) return
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => (a + 1) % results.length) }
+    if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => (a <= 0 ? results.length - 1 : a - 1)) }
+    if (e.key === 'Escape') setOpen(false)
+  }
+
+  const showPanel = open && q.trim().length >= 2
+
   return (
-    <form onSubmit={submit} className="flex-1 max-w-2xl mx-auto w-full" ref={boxRef}>
-      <div className="flex items-center gap-2 rounded-full border border-gray-200 bg-gray-100 focus-within:bg-white focus-within:border-primary px-4 transition-colors">
-        <Search className="hidden sm:block h-5 w-5 text-gray-400 shrink-0" />
+    <div ref={boxRef} className={cn('relative w-full', className)}>
+      <form onSubmit={submit} role="search">
+        <label htmlFor={listId + 'i'} className="sr-only">Search products</label>
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-ink-3" />
         <input
+          id={listId + 'i'}
+          ref={inputRef}
+          autoFocus={autoFocus}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onFocus={() => results.length && setOpen(true)}
-          placeholder={ph ? `${BASE} ${ph}` : BASE}
-          className="flex-1 min-w-0 py-2.5 text-[15px] outline-none bg-transparent placeholder:text-gray-400"
+          onKeyDown={onKey}
+          type="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          placeholder="Search for products, brands and more"
+          role="combobox"
+          aria-expanded={showPanel}
+          aria-controls={listId}
+          className={cn(
+            'w-full rounded-xl border border-transparent bg-subtle pl-10 pr-10 text-[15px] text-ink placeholder:text-ink-3 outline-none transition-[border-color,background-color,box-shadow] hover:bg-line/60 focus:border-line-strong focus:bg-surface focus:ring-4 focus:ring-ink/5 [&::-webkit-search-cancel-button]:hidden',
+            size === 'lg' ? 'h-12' : 'h-11'
+          )}
         />
-        <button type="submit" className="bg-primary hover:bg-primary-dark text-white rounded-full h-9 w-9 sm:w-auto sm:px-5 sm:h-auto sm:py-2 flex items-center justify-center gap-1.5 transition-colors shrink-0">
-          <Search className="h-4 w-4 sm:hidden" />
-          <span className="hidden sm:flex items-center gap-1.5 text-sm font-semibold"><Search className="h-4 w-4" /> {t('search.button')}</span>
-        </button>
-      </div>
+        {loading ? (
+          <Loader2 className="absolute right-3.5 top-1/2 size-4 -translate-y-1/2 animate-spin text-ink-3" />
+        ) : q ? (
+          <button type="button" onClick={() => { setQ(''); inputRef.current?.focus() }} className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-ink-3 hover:bg-line/60 hover:text-ink" aria-label="Clear search">
+            <X className="size-4" />
+          </button>
+        ) : null}
+      </form>
 
-      {/* Autocomplete dropdown */}
-      {open && (
-        <div className="absolute left-0 right-0 top-full mt-1.5 sm:left-1/2 sm:right-auto sm:w-full sm:max-w-2xl sm:-translate-x-1/2 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-50">
-          {loading && <div className="px-4 py-3 text-sm text-gray-400">{t('search.searching')}</div>}
-          {!loading && results.length === 0 && (
-            <div className="px-4 py-3 text-sm text-gray-400">{t('search.noResults', { q })}</div>
+      {showPanel && (
+        <div id={listId} role="listbox" className="absolute left-0 right-0 top-full z-[70] mt-2 overflow-hidden rounded-2xl border border-line bg-surface shadow-pop animate-fade-in">
+          {results.length === 0 && !loading ? (
+            <div className="px-4 py-6 text-center text-sm text-ink-2">No products match “{q.trim()}”.</div>
+          ) : (
+            <ul className="max-h-[60vh] overflow-y-auto p-1.5">
+              {results.map((p, i) => (
+                <li key={p._id} role="option" aria-selected={i === active}>
+                  <button
+                    type="button"
+                    onMouseEnter={() => setActive(i)}
+                    onClick={() => go(`/product/${p.slug}`)}
+                    className={cn('flex w-full items-center gap-3 rounded-xl p-2 text-left', i === active && 'bg-subtle')}
+                  >
+                    <img src={imgUrl(p.images?.[0], 96)} alt="" width="44" height="44" className="size-11 shrink-0 rounded-lg bg-subtle object-cover" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{p.name}</span>
+                      <span className="block truncate text-xs text-ink-3">{p.category?.name || p.brand}</span>
+                    </span>
+                    <span className="text-sm font-semibold tabular-nums">{formatPrice(unitPrice(p))}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
-          {!loading && results.map((p) => {
-            const price = p.discountPrice || p.price
-            return (
-              <button
-                key={p._id}
-                type="button"
-                onClick={() => go(p.slug)}
-                className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-100 text-left transition-colors"
-              >
-                <img src={imgUrl(p.images?.[0])} alt="" className="w-11 h-11 rounded-lg object-cover bg-gray-100 shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-gray-800 truncate">{p.name}</div>
-                  <div className="text-xs text-gray-400">{p.category?.name || p.brand}</div>
-                </div>
-                <div className="text-sm font-bold text-primary shrink-0">৳{price.toLocaleString()}</div>
-              </button>
-            )
-          })}
-          {results.length > 0 && (
-            <button
-              type="button"
-              onClick={submit}
-              className="w-full px-4 py-2.5 text-sm font-semibold text-primary bg-gray-100 hover:bg-gray-100 border-t border-gray-100 text-center"
-            >
-              {t('search.seeAll', { q })}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => go(`/products?q=${encodeURIComponent(q.trim())}`)}
+            className="flex w-full items-center justify-between border-t border-line px-4 h-11 text-sm font-medium text-ink-2 hover:bg-subtle hover:text-ink"
+          >
+            See all results for “{q.trim()}” <ArrowUpRight className="size-4" />
+          </button>
         </div>
       )}
-    </form>
+    </div>
   )
 }

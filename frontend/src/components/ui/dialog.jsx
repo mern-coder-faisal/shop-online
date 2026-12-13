@@ -7,36 +7,77 @@ const Dialog = DialogPrimitive.Root
 const DialogTrigger = DialogPrimitive.Trigger
 const DialogClose = DialogPrimitive.Close
 
-const DialogContent = React.forwardRef(({ className, children, ...props }, ref) => (
+const Overlay = () => (
+  <DialogPrimitive.Overlay className="fixed inset-0 z-[80] bg-ink/40 data-[state=open]:animate-fade-in" />
+)
+
+const DialogContent = React.forwardRef(({ className, children, hideClose, ...props }, ref) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+    <Overlay />
     <DialogPrimitive.Content
       ref={ref}
+      aria-describedby={undefined}
       className={cn(
-        'fixed left-1/2 top-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-6 shadow-2xl focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out',
+        'fixed z-[81] bg-surface shadow-pop focus:outline-none data-[state=open]:animate-slide-up',
+        'inset-x-0 bottom-0 max-h-[92dvh] overflow-y-auto rounded-t-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]',
+        'sm:inset-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:p-6',
         className
       )}
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600">
-        <X className="h-4 w-4" />
-      </DialogPrimitive.Close>
+      {!hideClose && (
+        <DialogPrimitive.Close className="absolute right-3 top-3 grid size-9 place-items-center rounded-lg text-ink-3 hover:bg-subtle hover:text-ink" aria-label="Close">
+          <X className="size-[18px]" />
+        </DialogPrimitive.Close>
+      )}
     </DialogPrimitive.Content>
   </DialogPrimitive.Portal>
 ))
 DialogContent.displayName = 'DialogContent'
 
-const DialogHeader = ({ className, ...props }) => (
-  <div className={cn('flex flex-col space-y-1.5 text-left mb-4', className)} {...props} />
+// Side drawer
+const SheetContent = React.forwardRef(({ className, children, side = 'right', title, ...props }, ref) => (
+  <DialogPrimitive.Portal>
+    <Overlay />
+    <DialogPrimitive.Content
+      ref={ref}
+      aria-describedby={undefined}
+      className={cn(
+        'fixed inset-y-0 z-[81] flex w-full max-w-[420px] flex-col bg-surface shadow-pop focus:outline-none',
+        side === 'right' ? 'right-0 data-[state=open]:animate-slide-left' : 'left-0 data-[state=open]:animate-slide-right',
+        className
+      )}
+      {...props}
+    >
+      {title !== undefined && (
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5">
+          <DialogPrimitive.Title className="text-base font-semibold">{title}</DialogPrimitive.Title>
+          <DialogPrimitive.Close className="grid size-9 place-items-center rounded-lg text-ink-3 hover:bg-subtle hover:text-ink" aria-label="Close">
+            <X className="size-[18px]" />
+          </DialogPrimitive.Close>
+        </div>
+      )}
+      {children}
+    </DialogPrimitive.Content>
+  </DialogPrimitive.Portal>
+))
+SheetContent.displayName = 'SheetContent'
+
+const DialogHeader = ({ className, ...props }) => <div className={cn('mb-5 pr-8', className)} {...props} />
+const DialogFooter = ({ className, ...props }) => (
+  <div className={cn('mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)} {...props} />
 )
 const DialogTitle = React.forwardRef(({ className, ...props }, ref) => (
-  <DialogPrimitive.Title ref={ref} className={cn('text-lg font-bold text-gray-900', className)} {...props} />
+  <DialogPrimitive.Title ref={ref} className={cn('text-lg font-semibold tracking-tight', className)} {...props} />
 ))
 DialogTitle.displayName = 'DialogTitle'
 const DialogDescription = React.forwardRef(({ className, ...props }, ref) => (
-  <DialogPrimitive.Description ref={ref} className={cn('text-sm text-gray-500', className)} {...props} />
+  <DialogPrimitive.Description ref={ref} className={cn('mt-1 text-sm text-ink-2', className)} {...props} />
 ))
 DialogDescription.displayName = 'DialogDescription'
 
-export { Dialog, DialogTrigger, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogDescription }
+export {
+  Dialog, DialogTrigger, DialogClose, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription,
+  Dialog as Sheet, SheetContent,
+}

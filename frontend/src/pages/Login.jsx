@@ -1,55 +1,71 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import api from '../api'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Eye, EyeOff } from 'lucide-react'
+import api, { errMsg } from '../api'
 import { useStore } from '../context/StoreContext'
-import { useLang } from '../i18n'
+import { Button } from '../components/ui/button'
+import { Field, Input } from '../components/ui/input'
+import { AuthShell, FormError, useTitle } from '../components/store/shared'
+
+export function PasswordInput({ id = 'password', ...props }) {
+  const [show, setShow] = useState(false)
+  return (
+    <div className="relative">
+      <Input id={id} type={show ? 'text' : 'password'} className="pr-12" {...props} />
+      <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-ink-3 hover:text-ink" aria-label={show ? 'Hide password' : 'Show password'}>
+        {show ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
+      </button>
+    </div>
+  )
+}
 
 export default function Login() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
   const { login } = useStore()
-  const { t } = useLang()
   const navigate = useNavigate()
+  const { state } = useLocation()
+  const [params] = useSearchParams()
+  // Only same-site paths, never an outside URL
+  const nextParam = params.get('next')
+  const next = nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : null
+  useTitle('Log in')
+  const [form, setForm] = useState({ email: '', password: '' })
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
   const submit = async (e) => {
     e.preventDefault()
     setError('')
     setLoading(true)
     try {
-      const { data } = await api.post('/auth/login', { email, password })
+      const { data } = await api.post('/auth/login', { email: form.email.trim(), password: form.password })
       login(data.token, data.user)
-      navigate(data.user.role === 'admin' ? '/admin' : '/')
+      navigate(next || state?.from || (data.user.role === 'admin' ? '/admin' : '/account'), { replace: true })
     } catch (err) {
-      setError(err.response?.data?.message || t('auth.loginFailed'))
+      setError(errMsg(err))
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="max-w-md mx-auto px-4 py-16">
-      <div className="bg-white rounded-xl border border-gray-100 p-8 shadow-sm">
-        <h1 className="text-2xl font-extrabold text-center text-gray-900">{t('auth.login')}</h1>
-        <p className="text-center text-sm text-gray-500 mt-1">{t('auth.loginSubtitle')}</p>
-        {error && <div className="mt-4 text-sm text-gray-700 bg-gray-100 p-3 rounded">{error}</div>}
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          <input required type="text" placeholder={t('auth.emailOrPhonePlaceholder')} value={email} onChange={(e) => setEmail(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm outline-none focus:border-primary" />
-          <input required type="password" placeholder={t('auth.password')} value={password} onChange={(e) => setPassword(e.target.value)}
-            className="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm outline-none focus:border-primary" />
-          <button disabled={loading} className="w-full bg-primary hover:bg-primary-dark disabled:bg-gray-400 text-white font-bold py-3 rounded-lg">
-            {loading ? '...' : t('auth.loginBtn')}
-          </button>
-        </form>
-        <div className="flex items-center justify-between mt-3 text-sm">
-          <p className="text-gray-500">
-            {t('auth.newQuestion')} <Link to="/register" className="text-primary font-semibold">{t('auth.registerGo')}</Link>
-          </p>
-          <Link to="/forgot-password" className="text-gray-500 hover:text-gray-900 font-semibold">{t('auth.forgotPassword')}</Link>
+    <AuthShell
+      title="Log in"
+      subtitle="Welcome back. Use your email or mobile number."
+      footer={<>New here? <Link to="/register" state={state} className="font-medium text-ink underline underline-offset-4">Create an account</Link></>}
+    >
+      <form onSubmit={submit} className="space-y-4">
+        <Field label="Email or mobile number" htmlFor="email">
+          <Input id="email" autoComplete="username" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+        </Field>
+        <Field label="Password" htmlFor="password">
+          <PasswordInput autoComplete="current-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+        </Field>
+        <div className="flex justify-end">
+          <Link to="/forgot-password" className="text-sm text-ink-2 hover:text-ink">Forgot password?</Link>
         </div>
-      </div>
-    </div>
+        <FormError>{error}</FormError>
+        <Button type="submit" size="lg" className="w-full" loading={loading}>Log in</Button>
+      </form>
+    </AuthShell>
   )
 }

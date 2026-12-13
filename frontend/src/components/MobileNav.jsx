@@ -1,66 +1,63 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Home, LayoutGrid, Search, ShoppingCart, User } from 'lucide-react'
+import { Home, LayoutGrid, Search, ShoppingBag, User } from 'lucide-react'
 import { useStore } from '../context/StoreContext'
-import { useLang } from '../i18n'
-import SearchOverlay from './SearchOverlay'
+import { Dialog, DialogContent, DialogTitle } from './ui/dialog'
+import SearchBox from './SearchBox'
+import { cn } from '../lib/utils'
 
 export default function MobileNav() {
-  const { cartCount, setCartOpen } = useStore()
-  const { t } = useLang()
+  const { cartCount, setCartOpen, user } = useStore()
   const { pathname } = useLocation()
   const [searchOpen, setSearchOpen] = useState(false)
 
-  const sideItems = [
-    { to: '/products', icon: LayoutGrid, label: t('mobileNav.shop') },
-    { to: null, icon: Search, label: t('mobileNav.search'), onClick: () => setSearchOpen(true) },
-    null, // center Home slot
-    { to: null, icon: ShoppingCart, label: t('mobileNav.cart'), onClick: () => setCartOpen(true), badge: cartCount },
-    { to: '/account', icon: User, label: t('mobileNav.account') },
+  const items = [
+    { to: '/', icon: Home, label: 'Home', active: pathname === '/' },
+    { to: '/products', icon: LayoutGrid, label: 'Shop', active: pathname.startsWith('/products') || pathname.startsWith('/category') },
+    { icon: Search, label: 'Search', onClick: () => setSearchOpen(true) },
+    { icon: ShoppingBag, label: 'Cart', onClick: () => setCartOpen(true), badge: cartCount },
+    { to: user ? '/account' : '/login', icon: User, label: user ? 'Account' : 'Log in', active: ['/account', '/orders', '/login', '/register'].includes(pathname) },
   ]
 
-  const isActive = (to) => to && (to === '/' ? pathname === '/' : pathname.startsWith(to))
-
-  const renderItem = (it) => {
-    const active = isActive(it.to)
-    const inner = (
-      <>
-        <span className={`relative flex items-center justify-center w-12 h-8 rounded-full transition-colors ${active ? 'bg-primary text-white' : 'text-gray-400'}`}>
-          <it.icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.4 : 2} />
-          {it.badge > 0 && (
-            <span className="absolute -top-1 -right-1 bg-primary text-white border-2 border-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center">
-              {it.badge}
-            </span>
-          )}
-        </span>
-        <span className={`text-[11px] font-bold leading-none ${active ? 'text-primary' : 'text-gray-400'}`}>{it.label}</span>
-      </>
-    )
-    const cls = 'flex flex-col items-center justify-center gap-1 pt-1.5 pb-2'
-    return it.onClick ? (
-      <button key={it.label} onClick={it.onClick} className={cls}>{inner}</button>
-    ) : (
-      <Link key={it.label} to={it.to} className={cls}>{inner}</Link>
-    )
-  }
-
   return (
-    <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-gray-200 pb-[env(safe-area-inset-bottom)]">
-      <div className="grid grid-cols-5 h-[72px] items-end">
-        {sideItems.slice(0, 2).map(renderItem)}
-        {/* Center — big raised Home button */}
-        <div className="flex justify-center">
-          <Link
-            to="/"
-            className="-mt-8 w-[68px] h-[68px] rounded-full flex flex-col items-center justify-center gap-0.5 bg-gradient-to-br from-primary to-primary-dark text-white shadow-[0_10px_28px_rgba(253,82,4,0.45)] ring-4 ring-white transition-transform active:scale-95"
-          >
-            <Home className="h-7 w-7" strokeWidth={2.2} />
-            <span className="text-[10px] font-bold">{t('mobileNav.home')}</span>
-          </Link>
+    <>
+      <nav
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        aria-label="Main"
+      >
+        <div className="grid h-16 grid-cols-5">
+          {items.map((it) => {
+            const inner = (
+              <>
+                <span className="relative">
+                  <it.icon className="size-[22px]" strokeWidth={it.active ? 2.25 : 1.75} />
+                  {it.badge > 0 && (
+                    <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold text-white tabular-nums">
+                      {it.badge > 99 ? '99+' : it.badge}
+                    </span>
+                  )}
+                </span>
+                <span className="text-[11px] leading-none">{it.label}</span>
+              </>
+            )
+            const cls = cn('flex flex-col items-center justify-center gap-1.5', it.active ? 'text-ink font-medium' : 'text-ink-3')
+            return it.to ? (
+              <Link key={it.label} to={it.to} className={cls} aria-current={it.active ? 'page' : undefined}>{inner}</Link>
+            ) : (
+              <button key={it.label} onClick={it.onClick} className={cls}>{inner}</button>
+            )
+          })}
         </div>
-        {sideItems.slice(3).map(renderItem)}
-      </div>
-      <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
-    </nav>
+      </nav>
+
+      <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
+        <DialogContent className="top-0 bottom-auto rounded-t-none rounded-b-2xl p-4 pt-[max(1rem,env(safe-area-inset-top))] sm:top-24 sm:translate-y-0">
+          <DialogTitle className="sr-only">Search products</DialogTitle>
+          <div className="pr-10">
+            <SearchBox autoFocus size="lg" onDone={() => setSearchOpen(false)} />
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }

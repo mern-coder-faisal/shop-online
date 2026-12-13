@@ -1,111 +1,173 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import api from '../api'
-import { trackEvent } from '../components/MetaPixel'
-import { useLang } from '../i18n'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import api, { imgUrl } from '../api'
+import { trackEvent, initPixel } from '../components/MetaPixel'
 
 const StoreContext = createContext(null)
 
+// Shown until the live settings arrive (and kept if the API is unreachable)
+export const DEFAULT_SITE = {
+  siteName: 'ShopBD',
+  tagline: 'Everyday shopping, delivered across Bangladesh',
+  logoUrl: '',
+  faviconUrl: '',
+  seo: { title: 'ShopBD — Online Shopping in Bangladesh', description: '' },
+  announcement: { enabled: true, text: 'Free delivery on orders over ৳2,000', link: '/products' },
+  contact: { phone: '', email: '', whatsapp: '', address: '', hours: '' },
+  social: { facebook: '', instagram: '', youtube: '', tiktok: '' },
+  delivery: { inside: 60, outside: 100, freeThreshold: 2000, insideLabel: 'Inside Dhaka', outsideLabel: 'Outside Dhaka', insideEta: '1–2 days', outsideEta: '3–5 days' },
+  payments: { cod: true, bkash: false, nagad: false },
+  home: { sections: [], heroTitle: '', heroText: '', heroCta: 'Start shopping' },
+  promises: [],
+  footer: { about: '' },
+  pages: [],
+  metaPixelId: '',
+}
+
+const readJSON = (key, fallback) => {
+  try {
+    const v = JSON.parse(localStorage.getItem(key))
+    return v ?? fallback
+  } catch {
+    return fallback
+  }
+}
+
+export const cartKeyOf = (i) => i._id + '|' + (i.variation || '')
+export const unitPrice = (p) => (p.discountPrice > 0 ? p.discountPrice : p.price)
+
 export function StoreProvider({ children }) {
-  const { t } = useLang()
   const [user, setUser] = useState(null)
-  const [cart, setCart] = useState(() => JSON.parse(localStorage.getItem('cart')) || [])
-  const [wishlist, setWishlist] = useState(() => JSON.parse(localStorage.getItem('wishlist')) || [])
-  const [categories, setCategories] = useState([])
+  const [authReady, setAuthReady] = useState(() => !localStorage.getItem('token'))
+  const [cart, setCart] = useState(() => readJSON('cart', []))
+  const [wishlist, setWishlist] = useState(() => readJSON('wishlist', []))
+  const [categories, setCategories] = useState(() => readJSON('cache.categories', []))
   const [toasts, setToasts] = useState([])
   const [cartOpen, setCartOpen] = useState(false)
-  const [content, setContent] = useState({})
-  const [settings, setSettings] = useState({})
+  const [content, setContent] = useState(() => readJSON('cache.content', {}))
+  const [site, setSite] = useState(() => ({ ...DEFAULT_SITE, ...readJSON('cache.site', {}) }))
 
-  useEffect(() => {
-    const token = localStorage.getItem('token')
-    if (token) {
-      api.get('/auth/me').then((r) => setUser(r.data)).catch(() => logout())
-    }
-    api.get('/categories').then((r) => setCategories(r.data)).catch(() => {})
-    api.get('/content').then((r) => setContent(r.data || {})).catch(() => {})
-    api.get('/settings/public').then((r) => {
-      setSettings(r.data || {})
-      // Dynamic favicon from admin settings
-      if (r.data?.faviconUrl) {
-        let link = document.querySelector("link[rel='icon']")
-        if (!link) {
-          link = document.createElement('link')
-          link.rel = 'icon'
-          document.head.appendChild(link)
-        }
-        link.href = r.data.faviconUrl.startsWith('http') ? r.data.faviconUrl : `${import.meta.env.VITE_API_URL || ''}${r.data.faviconUrl}`
-      }
-    }).catch(() => {})
+  const logout = useCallback(() => {
+    localStorage.removeItem('token')
+    setUser(null)
   }, [])
 
-  const saveContent = async (key, value) => {
-    setContent((c) => ({ ...c, [key]: value }))
-    try { await api.put(`/content/${encodeURIComponent(key)}`, { value }) } catch {}
-  }
+  useEffect(() => {
+    if (localStorage.getItem('token')) {
+      api.get('/auth/me')
+        .then((r) => setUser(r.data))
+        .catch(() => logout())
+        .finally(() => setAuthReady(true))
+    }
+    api.get('/categories').then((r) => {
+      setCategories(r.data)
+      localStorage.setItem('cache.categories', JSON.stringify(r.data))
+    }).catch(() => {})
+    api.get('/content').then((r) => {
+      setContent(r.data || {})
+      localStorage.setItem('cache.content', JSON.stringify(r.data || {}))
+    }).catch(() => {})
+    api.get('/settings/public').then((r) => {
+      const next = { ...DEFAULT_SITE, ...(r.data || {}) }
+      setSite(next)
+      // Never cache inline images: they would bloat storage
+      const slim = { ...next, logoUrl: next.logoUrl?.startsWith('data:') ? '' : next.logoUrl, faviconUrl: next.faviconUrl?.startsWith('data:') ? '' : next.faviconUrl }
+      localStorage.setItem('cache.site', JSON.stringify(slim))
+    }).catch(() => {})
+  }, [logout])
+
+  // Favicon, title and pixel follow the settings
+  useEffect(() => {
+    if (site.faviconUrl) {
+      let link = document.querySelector("link[rel='icon']")
+      if (!link) {
+        link = document.createElement('link')
+        link.rel = 'icon'
+        document.head.appendChild(link)
+      }
+      link.href = imgUrl(site.faviconUrl)
+    }
+    if (site.metaPixelId) initPixel(site.metaPixelId)
+  }, [site.faviconUrl, site.metaPixelId])
 
   useEffect(() => localStorage.setItem('cart', JSON.stringify(cart)), [cart])
   useEffect(() => localStorage.setItem('wishlist', JSON.stringify(wishlist)), [wishlist])
 
-  const login = (token, userData) => {
+  const saveContent = useCallback(async (key, value) => {
+    setContent((c) => ({ ...c, [key]: value }))
+    try { await api.put(`/content/${encodeURIComponent(key)}`, { value }) } catch {}
+  }, [])
+
+  const login = useCallback((token, userData) => {
     localStorage.setItem('token', token)
     setUser(userData)
-  }
-  const logout = () => {
-    localStorage.removeItem('token')
-    setUser(null)
-  }
+  }, [])
 
-  const showToast = (message) => {
+  const showToast = useCallback((message, type = 'success') => {
     const id = Date.now() + Math.random()
-    setToasts((t) => [...t, { id, message }])
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3000)
-  }
+    setToasts((t) => [...t, { id, message, type }])
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3200)
+  }, [])
 
-  const addToCart = (product, qty = 1, variation = '', openDrawer = true) => {
+  const addToCart = useCallback((product, qty = 1, variation = '', openDrawer = true) => {
     const key = product._id + '|' + variation
+    // Keep only what the cart needs, not the whole product document
+    const slim = {
+      _id: product._id, name: product.name, slug: product.slug, images: (product.images || []).slice(0, 1),
+      price: product.price, discountPrice: product.discountPrice || 0, stock: product.stock, brand: product.brand || '',
+    }
     setCart((prev) => {
-      const ex = prev.find((i) => (i._id + '|' + (i.variation || '')) === key)
-      if (ex) return prev.map((i) => ((i._id + '|' + (i.variation || '')) === key ? { ...i, qty: i.qty + qty } : i))
-      return [...prev, { ...product, qty, variation }]
+      const ex = prev.find((i) => cartKeyOf(i) === key)
+      const max = Math.min(99, product.stock || 99)
+      if (ex) return prev.map((i) => (cartKeyOf(i) === key ? { ...i, qty: Math.min(max, i.qty + qty) } : i))
+      return [...prev, { ...slim, qty: Math.min(max, qty), variation }]
     })
-    showToast(t('toast.addedToCartNamed', { name: product.name }))
     if (openDrawer) setCartOpen(true)
-    trackEvent('AddToCart', { content_name: product.name, value: product.discountPrice || product.price, currency: 'BDT' })
-  }
-  const updateQty = (key, qty) =>
+    else showToast(`Added to cart`)
+    trackEvent('AddToCart', { content_name: product.name, value: unitPrice(product), currency: 'BDT' })
+  }, [showToast])
+
+  const updateQty = useCallback((key, qty) =>
     setCart((prev) =>
       qty <= 0
-        ? prev.filter((i) => i._id + '|' + (i.variation || '') !== key)
-        : prev.map((i) => (i._id + '|' + (i.variation || '') === key ? { ...i, qty } : i))
-    )
-  const removeFromCart = (key) => setCart((prev) => prev.filter((i) => i._id + '|' + (i.variation || '') !== key))
-  const clearCart = () => setCart([])
+        ? prev.filter((i) => cartKeyOf(i) !== key)
+        : prev.map((i) => (cartKeyOf(i) === key ? { ...i, qty: Math.min(99, i.stock || 99, qty) } : i))
+    ), [])
+  const removeFromCart = useCallback((key) => setCart((prev) => prev.filter((i) => cartKeyOf(i) !== key)), [])
+  const clearCart = useCallback(() => setCart([]), [])
 
-  const toggleWishlist = (product) =>
-    setWishlist((prev) =>
-      prev.some((p) => p._id === product._id)
+  const toggleWishlist = useCallback((product) => {
+    setWishlist((prev) => {
+      const has = prev.some((p) => p._id === product._id)
+      showToast(has ? 'Removed from wishlist' : 'Saved to wishlist', 'neutral')
+      return has
         ? prev.filter((p) => p._id !== product._id)
-        : [...prev, product]
-    )
-  const inWishlist = (id) => wishlist.some((p) => p._id === id)
+        : [...prev, { _id: product._id, name: product.name, slug: product.slug, images: (product.images || []).slice(0, 1), price: product.price, discountPrice: product.discountPrice || 0, stock: product.stock, brand: product.brand || '', rating: product.rating, numReviews: product.numReviews }]
+    })
+  }, [showToast])
+  const inWishlist = useCallback((id) => wishlist.some((p) => p._id === id), [wishlist])
 
-  const cartKey = (i) => i._id + '|' + (i.variation || '')
   const cartCount = cart.reduce((s, i) => s + i.qty, 0)
-  const cartTotal = cart.reduce((s, i) => {
-    const p = i.discountPrice || i.price
-    return s + p * i.qty
-  }, 0)
+  const cartTotal = cart.reduce((s, i) => s + unitPrice(i) * i.qty, 0)
+
+  // Delivery charge for a subtotal and zone, from admin settings
+  const deliveryFor = useCallback((subtotal, zone = 'inside') => {
+    const d = site.delivery || DEFAULT_SITE.delivery
+    if (d.freeThreshold > 0 && subtotal >= d.freeThreshold) return 0
+    return zone === 'outside' ? d.outside : d.inside
+  }, [site.delivery])
 
   const value = useMemo(
     () => ({
-      user, login, logout,
-      cart, addToCart, updateQty, removeFromCart, clearCart, cartCount, cartTotal, cartKey,
+      user, setUser, login, logout, authReady,
+      cart, addToCart, updateQty, removeFromCart, clearCart, cartCount, cartTotal, cartKey: cartKeyOf, deliveryFor,
       wishlist, toggleWishlist, inWishlist,
-      categories, toasts, showToast, cartOpen, setCartOpen,
+      categories, setCategories, toasts, showToast, cartOpen, setCartOpen,
       content, saveContent,
-      settings, setSettings,
+      site, setSite,
+      settings: site, setSettings: setSite, // older name
     }),
-    [user, cart, wishlist, categories, toasts, cartOpen, content, settings]
+    [user, login, logout, authReady, cart, addToCart, updateQty, removeFromCart, clearCart, cartCount, cartTotal, deliveryFor,
+      wishlist, toggleWishlist, inWishlist, categories, toasts, showToast, cartOpen, content, saveContent, site]
   )
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

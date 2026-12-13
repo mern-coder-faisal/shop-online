@@ -1,50 +1,19 @@
 const express = require('express');
-const path = require('path');
-const fs = require('fs');
-const multer = require('multer');
 const Product = require('../models/Product');
 const { Review } = require('../models/Product');
 const { protect } = require('../middleware/auth');
 
 const router = express.Router();
 
-// Public image upload (reviews, etc.)
-// Vercel e local FS ephemeral — file gulo free image host e upload hoy
-const onVercel = !!process.env.VERCEL;
-const uploadDir = onVercel ? '/tmp/uploads' : path.join(__dirname, '..', 'uploads');
-if (!onVercel && !fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-const storage = onVercel
-  ? multer.memoryStorage()
-  : multer.diskStorage({
-      destination: uploadDir,
-      filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname.replace(/\s/g, '_')),
-    });
-const upload = multer({
-  storage,
-  limits: { fileSize: (onVercel ? 3 : 5) * 1024 * 1024 }, // Vercel e base64 fallback er jonno choto limit
-  fileFilter: (req, file, cb) =>
-    /jpeg|jpg|png|webp|gif/.test(file.mimetype) ? cb(null, true) : cb(new Error('Images only')),
-});
-async function uploadToCatbox(file) {
+const { makeUpload, saveFile } = require('../lib/media');
+const upload = makeUpload({ maxMb: 4 });
+
+router.post('/upload', protect, upload.array('images', 4), async (req, res, next) => {
   try {
-    const form = new FormData();
-    form.append('reqtype', 'fileupload');
-    form.append('fileToUpload', new Blob([file.buffer], { type: file.mimetype }), file.originalname);
-    const r = await fetch('https://catbox.moe/user/api.php', { method: 'POST', body: form });
-    const url = (await r.text()).trim();
-    if (url.startsWith('http')) return url;
-  } catch {}
-  // Fallback: base64 data URL — DB te save hoye jay, kokhono haray na
-  return `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
-}
-router.post('/upload', upload.array('images', 4), async (req, res) => {
-  try {
-    const urls = onVercel
-      ? await Promise.all((req.files || []).map(uploadToCatbox))
-      : (req.files || []).map((f) => `/uploads/${f.filename}`);
+    const urls = await Promise.all((req.files || []).map((f) => saveFile(f)));
     res.json({ images: urls });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 });
 
@@ -94,13 +63,15 @@ router.get('/', async (req, res) => {
     else if (sort === 'rating') sortObj = { rating: -1, sold: -1 };
     else if (sort === 'popular') sortObj = { sold: -1 };
 
-    const skip = (Number(page) - 1) * Number(limit);
+    const lim = Math.min(60, Math.max(1, parseInt(limit) || 12));
+    const pg = Math.max(1, parseInt(page) || 1);
+    const skip = (pg - 1) * lim;
     const [products, total] = await Promise.all([
       Product.find(filter)
         .populate('category', 'name slug')
         .sort(sortObj)
         .skip(skip)
-        .limit(Number(limit))
+        .limit(lim)
         .lean(),
       Product.countDocuments(filter),
     ]);
@@ -108,9 +79,9 @@ router.get('/', async (req, res) => {
     res.json({
       products,
       total,
-      page: Number(page),
-      pages: Math.ceil(total / Number(limit)),
-      totalPages: Math.ceil(total / Number(limit)),
+      page: pg,
+      pages: Math.ceil(total / lim),
+      totalPages: Math.ceil(total / lim),
     });
   } catch (err) {
     res.status(500).json({ message: err.message });

@@ -1,88 +1,91 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { ShoppingCart, Minus, Plus, X, ArrowRight } from 'lucide-react'
+import { ShoppingBag, Trash2, Lock } from 'lucide-react'
 import { imgUrl } from '../api'
-import { useStore } from '../context/StoreContext'
-import { useLang } from '../i18n'
+import { useStore, unitPrice } from '../context/StoreContext'
+import { QtyStepper, FreeDeliveryBar } from '../components/CartDrawer'
+import { Button } from '../components/ui/button'
+import { EmptyState, Price, formatPrice } from '../components/ui/display'
+import { PageHeader, useTitle } from '../components/store/shared'
 
 export default function Cart() {
-  const { cart, updateQty, removeFromCart, cartTotal, cartKey } = useStore()
-  const { t } = useLang()
+  const { cart, updateQty, removeFromCart, cartTotal, cartCount, cartKey, clearCart, site } = useStore()
   const navigate = useNavigate()
+  useTitle('Cart')
+  const d = site.delivery || {}
+  const free = d.freeThreshold > 0 && cartTotal >= d.freeThreshold
+  const savings = cart.reduce((s, i) => s + (i.discountPrice > 0 ? (i.price - i.discountPrice) * i.qty : 0), 0)
 
   if (!cart.length)
     return (
-      <div className="max-w-3xl mx-auto px-4 py-20 text-center">
-        <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
-          <ShoppingCart className="h-10 w-10 text-primary/40" />
-        </div>
-        <h1 className="text-2xl font-bold text-gray-800">{t('cartPage.emptyTitle')}</h1>
-        <p className="text-gray-500 mt-2">{t('cartPage.emptySub')}</p>
-        <Link to="/products" className="inline-block mt-6 bg-primary text-white px-8 py-3 rounded-lg font-semibold hover:bg-primary-dark">
-          {t('cartPage.startShopping')}
-        </Link>
+      <div className="container-x">
+        <EmptyState
+          icon={ShoppingBag}
+          title="Your cart is empty"
+          text="Items you add will show up here."
+          action={<Link to="/products" className="inline-flex h-11 items-center rounded-xl bg-ink px-5 text-sm font-medium text-white hover:bg-ink/85">Start shopping</Link>}
+          className="py-24"
+        />
       </div>
     )
 
-  const shipping = cartTotal >= 2000 ? 0 : 'zone'
-  const total = cartTotal + (shipping === 'zone' ? 60 : shipping)
-
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6 pb-24 lg:pb-6">
-      <h1 className="text-2xl font-extrabold text-gray-900 mb-6">{t('cartPage.title', { count: cart.length })}</h1>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-3">
+    <div className="container-x pb-8">
+      <PageHeader
+        title="Cart"
+        subtitle={`${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}
+        action={<button onClick={clearCart} className="text-sm text-ink-3 underline-offset-4 hover:text-ink hover:underline">Remove all</button>}
+      />
+      <div className="grid gap-8 lg:grid-cols-[1fr_380px] lg:items-start">
+        <ul className="divide-y divide-line rounded-2xl border border-line bg-surface px-4 sm:px-6">
           {cart.map((item) => {
-            const price = item.discountPrice || item.price
+            const key = cartKey(item)
             return (
-              <div key={cartKey(item)} className="bg-white rounded-lg border border-gray-100 p-4 flex gap-4">
-                <Link to={`/product/${item.slug}`} className="w-24 h-24 shrink-0 rounded overflow-hidden bg-gray-50">
-                  <img src={imgUrl(item.images?.[0])} alt={item.name} className="w-full h-full object-cover" />
+              <li key={key} className="flex gap-4 py-5">
+                <Link to={`/product/${item.slug}`} className="size-24 shrink-0 overflow-hidden rounded-xl bg-subtle sm:size-28">
+                  <img src={imgUrl(item.images?.[0], 224)} alt="" width="112" height="112" className="size-full object-cover" />
                 </Link>
-                <div className="flex-1 min-w-0">
-                  <Link to={`/product/${item.slug}`} className="font-medium text-gray-800 hover:text-primary line-clamp-2">
-                    {item.name}
-                  </Link>
-                  <div className="text-sm text-gray-400 mt-0.5">{item.brand}</div>
-                  {item.variation && <div className="text-xs text-gray-500 mt-0.5">{t('cartPage.variation')} {item.variation}</div>}
-                  <div className="flex items-center justify-between mt-3">
-                    <div className="flex items-center border border-gray-300 rounded-lg">
-                      <button onClick={() => updateQty(cartKey(item), item.qty - 1)} className="px-3 py-1 hover:bg-gray-100"><Minus className="h-3.5 w-3.5" /></button>
-                      <span className="px-3 py-1 font-semibold">{item.qty}</span>
-                      <button onClick={() => updateQty(cartKey(item), item.qty + 1)} className="px-3 py-1 hover:bg-gray-100"><Plus className="h-3.5 w-3.5" /></button>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <Link to={`/product/${item.slug}`} className="line-clamp-2 text-[15px] leading-snug hover:underline">{item.name}</Link>
+                      {item.variation && <div className="mt-0.5 text-[13px] text-ink-3">{item.variation}</div>}
+                      <Price value={unitPrice(item)} compare={item.price} size="sm" className="mt-1" />
                     </div>
-                    <div className="text-right">
-                      <div className="text-lg font-bold text-primary">৳{(price * item.qty).toLocaleString()}</div>
-                      {item.discountPrice > 0 && (
-                        <div className="text-xs text-gray-400 line-through">৳{(item.price * item.qty).toLocaleString()}</div>
-                      )}
-                    </div>
+                    <button onClick={() => removeFromCart(key)} className="-mr-2 -mt-1 grid size-9 shrink-0 place-items-center rounded-lg text-ink-3 hover:bg-subtle hover:text-ink" aria-label={`Remove ${item.name}`}>
+                      <Trash2 className="size-4" />
+                    </button>
+                  </div>
+                  <div className="mt-auto flex items-center justify-between pt-3">
+                    <QtyStepper size="sm" value={item.qty} max={Math.min(99, item.stock || 99)} onChange={(q) => updateQty(key, q)} />
+                    <span className="font-semibold tabular-nums">{formatPrice(unitPrice(item) * item.qty)}</span>
                   </div>
                 </div>
-                <button onClick={() => removeFromCart(cartKey(item))} className="text-gray-400 hover:text-gray-700 self-start"><X className="h-5 w-5" /></button>
-              </div>
+              </li>
             )
           })}
-        </div>
+        </ul>
 
-        <div className="bg-white rounded-lg border border-gray-100 p-5 h-fit">
-          <h2 className="font-bold text-gray-800 mb-4">{t('cartPage.orderSummary')}</h2>
-          <div className="space-y-2 text-sm">
-            <div className="flex justify-between"><span>{t('cart.subtotal')}</span><span>৳{cartTotal.toLocaleString()}</span></div>
-            <div className="flex justify-between"><span>{t('cartPage.deliveryCharge')}</span><span>{shipping === 0 ? <span className="text-gray-900 font-semibold">{t('common.free')}</span> : t('cart.deliveryZones')}</span></div>
-            <div className="flex justify-between font-bold text-base border-t border-gray-200 pt-2 mt-2">
-              <span>{t('cart.total')}</span><span className="text-primary">৳{total.toLocaleString()}</span>
+        <aside className="space-y-4 lg:sticky lg:top-32">
+          <FreeDeliveryBar subtotal={cartTotal} />
+          <div className="rounded-2xl border border-line bg-surface p-5">
+            <h2 className="text-base font-semibold">Order summary</h2>
+            <dl className="mt-4 space-y-2.5 text-sm">
+              <div className="flex justify-between"><dt className="text-ink-2">Subtotal</dt><dd className="tabular-nums">{formatPrice(cartTotal)}</dd></div>
+              {savings > 0 && <div className="flex justify-between"><dt className="text-ink-2">You save</dt><dd className="text-success tabular-nums">−{formatPrice(savings)}</dd></div>}
+              <div className="flex justify-between">
+                <dt className="text-ink-2">Delivery</dt>
+                <dd className="text-right">{free ? <span className="text-success">Free</span> : <span className="text-ink-3">{formatPrice(d.inside)}–{formatPrice(d.outside)}, at checkout</span>}</dd>
+              </div>
+            </dl>
+            <div className="mt-4 flex items-baseline justify-between border-t border-line pt-4">
+              <span className="font-medium">Estimated total</span>
+              <span className="text-xl font-semibold tabular-nums">{formatPrice(cartTotal + (free ? 0 : d.inside || 0))}</span>
             </div>
+            <Button variant="primary" size="lg" className="mt-5 w-full" onClick={() => navigate('/checkout')}>Go to checkout</Button>
+            <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-ink-3"><Lock className="size-3.5" /> Cash on delivery available</p>
           </div>
-          <button
-            onClick={() => navigate('/checkout')}
-            className="w-full mt-5 bg-primary hover:bg-primary-dark text-white font-bold py-3 rounded-lg transition-colors"
-          >
-            {t('cart.proceed')} <ArrowRight className="inline h-4 w-4 ml-1" />
-          </button>
-          <Link to="/products" className="block text-center mt-3 text-sm text-primary hover:underline">
-            {t('cartPage.continueShopping')}
-          </Link>
-        </div>
+          <Link to="/products" className="block text-center text-sm text-ink-2 hover:text-ink">Continue shopping</Link>
+        </aside>
       </div>
     </div>
   )

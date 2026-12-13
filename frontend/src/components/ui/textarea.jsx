@@ -1,15 +1,9 @@
 import * as React from 'react'
 import { cn } from '../../lib/utils'
+import { fieldBase } from './input'
 
-const Textarea = React.forwardRef(({ className, ...props }, ref) => (
-  <textarea
-    className={cn(
-      'flex min-h-[80px] w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none transition-colors placeholder:text-gray-400 focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50',
-      className
-    )}
-    ref={ref}
-    {...props}
-  />
+const Textarea = React.forwardRef(({ className, rows = 4, ...props }, ref) => (
+  <textarea ref={ref} rows={rows} className={cn(fieldBase, 'py-2.5 leading-relaxed resize-y min-h-[88px]', className)} {...props} />
 ))
 Textarea.displayName = 'Textarea'
 

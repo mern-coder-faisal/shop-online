@@ -1,227 +1,326 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  BarChart, Bar, PieChart, Pie, Cell, Legend,
-} from 'recharts'
-import { Wallet, ShoppingCart, Package, Users, ArrowUpRight, ArrowDownRight } from 'lucide-react'
-import api from '../../api'
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card'
-import { Badge } from '../../components/ui/badge'
+import { ArrowDownRight, ArrowUpRight, ArrowRight, Clock, PhoneCall, PackageX, Plus } from 'lucide-react'
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import api, { imgUrl } from '../../api'
+import { Card } from '../../components/ui/card'
+import { buttonVariants } from '../../components/ui/button'
+import { Skeleton, formatPrice } from '../../components/ui/misc'
+import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '../../components/ui/table'
+import { ErrorState, FilterPills, StatusBadge, ORDER_STATUS, STATUS_ORDER, timeAgo } from '../../components/admin/kit'
+import { useStore } from '../../context/StoreContext'
 import { cn } from '../../lib/utils'
 
-const PIE_COLORS = ['#040845', '#150E83', '#5510D6', '#7c6ff0', '#FD5204', '#c7c9f0']
+const INK = '#0E1024'
+const PRIMARY = '#FD5204'
+const LINE = '#E6E5E1'
+const INK3 = '#8A8C99'
 
-function StatCard({ icon: Icon, label, value, sub, trend, color }) {
+const compact = (n) => {
+  n = Number(n) || 0
+  if (n >= 1e7) return (n / 1e7).toFixed(1).replace(/\.0$/, '') + 'Cr'
+  if (n >= 1e5) return (n / 1e5).toFixed(1).replace(/\.0$/, '') + 'L'
+  if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k'
+  return String(Math.round(n))
+}
+const shortDate = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+
+function Kpi({ label, value, change, loading, days }) {
+  const up = change > 0
+  const flat = !change
   return (
-    <Card>
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between">
-          <div className={cn('w-11 h-11 rounded-xl flex items-center justify-center', color)}>
-            <Icon className="h-5 w-5" />
-          </div>
-          {trend != null && (
-            <Badge variant={trend >= 0 ? 'success' : 'destructive'} className="gap-1">
-              {trend >= 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
-              {Math.abs(trend)}%
-            </Badge>
-          )}
+    <Card className="p-4 sm:p-5">
+      <div className="text-[13px] text-ink-3">{label}</div>
+      {loading ? (
+        <Skeleton className="mt-2 h-7 w-28" />
+      ) : (
+        <div className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
+      )}
+      {loading ? (
+        <Skeleton className="mt-2 h-4 w-20" />
+      ) : (
+        <div className="mt-1.5 flex items-center gap-1.5 text-xs">
+          <span className={cn('inline-flex items-center gap-0.5 font-medium tabular-nums', flat ? 'text-ink-3' : up ? 'text-success' : 'text-danger')}>
+            {!flat && (up ? <ArrowUpRight className="size-3.5" /> : <ArrowDownRight className="size-3.5" />)}
+            {flat ? '0%' : `${Math.abs(change)}%`}
+          </span>
+          <span className="text-ink-3">vs previous {days} days</span>
         </div>
-        <div className="mt-3">
-          <div className="text-sm text-gray-500">{label}</div>
-          <div className="text-2xl font-extrabold text-gray-900 mt-0.5">{value}</div>
-          {sub && <div className="text-xs text-gray-400 mt-1">{sub}</div>}
-        </div>
-      </CardContent>
+      )}
     </Card>
   )
 }
 
+function ChartTooltip({ active, payload, label }) {
+  if (!active || !payload?.length) return null
+  const p = payload[0].payload
+  return (
+    <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-pop">
+      <div className="mb-1 font-medium text-ink">{new Date(label + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</div>
+      <div className="flex justify-between gap-6 text-ink-2"><span>Revenue</span><span className="font-medium text-ink tabular-nums">{formatPrice(p.revenue)}</span></div>
+      <div className="flex justify-between gap-6 text-ink-2"><span>Orders</span><span className="font-medium text-ink tabular-nums">{p.orders}</span></div>
+    </div>
+  )
+}
+
+function Panel({ title, action, children, className }) {
+  return (
+    <Card className={cn('flex flex-col', className)}>
+      <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
+        <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
+        {action}
+      </div>
+      <div className="flex-1">{children}</div>
+    </Card>
+  )
+}
+
+const ViewAll = ({ to }) => (
+  <Link to={to} className="inline-flex items-center gap-1 text-[13px] text-ink-3 hover:text-ink">View all <ArrowRight className="size-3.5" /></Link>
+)
+
 export default function Dashboard() {
-  const [stats, setStats] = useState(null)
-  const [charts, setCharts] = useState(null)
+  const { user } = useStore()
+  const [days, setDays] = useState(30)
+  const [data, setData] = useState(null)
+  const [error, setError] = useState(false)
+  const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    api.get('/admin/stats').then((r) => setStats(r.data))
-    api.get('/admin/charts').then((r) => setCharts(r.data))
-  }, [])
+  const load = useCallback(() => {
+    setLoading(true)
+    setError(false)
+    api.get('/admin/overview', { params: { days } })
+      .then((r) => setData(r.data))
+      .catch(() => setError(true))
+      .finally(() => setLoading(false))
+  }, [days])
+  useEffect(load, [load])
 
-  if (!stats || !charts) return <div className="text-gray-400 py-10 text-center">Loading dashboard...</div>
-
-  const statusMap = Object.fromEntries(stats.orderStatus.map((s) => [s._id, s.count]))
-  const monthlyData = charts.monthly.map((m) => ({
-    month: m._id,
-    revenue: m.revenue,
-    orders: m.orders,
-  }))
-  const statusData = Object.entries(statusMap).map(([name, value]) => ({ name, value }))
+  const k = data?.kpis
+  const hour = new Date().getHours()
+  const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
+  const totalStatus = data ? STATUS_ORDER.reduce((s, st) => s + (data.status[st] || 0), 0) : 0
+  const maxCat = Math.max(1, ...(data?.categories || []).map((c) => c.revenue))
+  const att = data?.attention || {}
 
   return (
-    <div className="space-y-6">
-      {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard icon={Wallet} label="Total Revenue" value={`৳${stats.revenue.toLocaleString()}`} sub="All time sales" trend={12} color="bg-gray-100 text-gray-900" />
-        <StatCard icon={ShoppingCart} label="Total Orders" value={stats.orders} sub={`${statusMap.pending || 0} pending`} trend={8} color="bg-gray-100 text-gray-700" />
-        <StatCard icon={Package} label="Products" value={stats.products} sub={`${stats.categories} categories`} trend={-2} color="bg-gray-100 text-gray-800" />
-        <StatCard icon={Users} label="Customers" value={stats.users} sub="Registered users" trend={15} color="bg-gray-100 text-gray-700" />
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight">{greet}, {user?.name?.split(' ')[0]}</h2>
+          <p className="mt-0.5 text-sm text-ink-3">Here is how your store is doing.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <FilterPills
+            value={days}
+            onChange={setDays}
+            options={[{ value: 7, label: '7 days' }, { value: 30, label: '30 days' }, { value: 90, label: '90 days' }]}
+          />
+          <Link to="/admin/products/new" className={cn(buttonVariants({ size: 'sm' }), 'hidden sm:inline-flex')}><Plus /> Add product</Link>
+        </div>
       </div>
 
-      {/* Charts row */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        {/* Revenue + orders area chart */}
-        <Card className="xl:col-span-2">
-          <CardHeader className="flex-row items-center justify-between">
-            <CardTitle>Revenue & Orders (Last 6 Months)</CardTitle>
-            <Badge variant="secondary">Live data</Badge>
-          </CardHeader>
-          <CardContent>
-            {monthlyData.length === 0 ? (
-              <div className="h-64 flex items-center justify-center text-gray-400 text-sm">
-                No order data yet — place a test order to see charts!
-              </div>
-            ) : (
-              <ResponsiveContainer width="100%" height={260}>
-                <AreaChart data={monthlyData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="rev" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#040845" stopOpacity={0.35} />
-                      <stop offset="100%" stopColor="#040845" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                  <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#7c6ff0' }} />
-                  <YAxis yAxisId="left" tick={{ fontSize: 12, fill: '#7c6ff0' }} />
-                  <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 12, fill: '#7c6ff0' }} />
-                  <Tooltip
-                    contentStyle={{ borderRadius: 12, border: '1px solid #c7c9f0', fontSize: 13 }}
-                    formatter={(v, name) => [name === 'revenue' ? `৳${v.toLocaleString()}` : v, name === 'revenue' ? 'Revenue' : 'Orders']}
-                  />
-                  <Area yAxisId="left" type="monotone" dataKey="revenue" stroke="#040845" strokeWidth={2} fill="url(#rev)" name="revenue" />
-                  <Area yAxisId="right" type="monotone" dataKey="orders" stroke="#5510D6" strokeWidth={2} fill="none" name="orders" />
-                </AreaChart>
-              </ResponsiveContainer>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Orders by status donut */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Orders by Status</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={200}>
-              <PieChart>
-                <Pie data={statusData} dataKey="value" nameKey="name" innerRadius={55} outerRadius={80} paddingAngle={3}>
-                  {statusData.map((_, i) => (
-                    <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip contentStyle={{ borderRadius: 12, fontSize: 13 }} />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="grid grid-cols-2 gap-2 mt-2">
-              {statusData.map((s, i) => (
-                <div key={s.name} className="flex items-center gap-2 text-xs text-gray-600">
-                  <span className="w-2.5 h-2.5 rounded-full" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
-                  <span className="capitalize">{s.name}</span>
-                  <span className="ml-auto font-semibold">{s.value}</span>
-                </div>
+      {error ? (
+        <Card><ErrorState message="Could not load the overview." onRetry={load} /></Card>
+      ) : (
+        <>
+          {/* Needs attention */}
+          {data && (att.pendingOrders > 0 || att.newLeads > 0 || att.lowStock > 0) && (
+            <div className="grid gap-2 sm:grid-cols-3">
+              {[
+                { show: att.pendingOrders > 0, to: '/admin/orders?status=pending', icon: Clock, text: `${att.pendingOrders} order${att.pendingOrders === 1 ? '' : 's'} waiting for confirmation` },
+                { show: att.newLeads > 0, to: '/admin/leads', icon: PhoneCall, text: `${att.newLeads} new lead${att.newLeads === 1 ? '' : 's'} to call` },
+                { show: att.lowStock > 0, to: '/admin/products?stock=low', icon: PackageX, text: `${att.lowStock} product${att.lowStock === 1 ? '' : 's'} low on stock` },
+              ].filter((a) => a.show).map((a) => (
+                <Link key={a.to} to={a.to} className="group flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm hover:border-line-strong">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-warning-soft text-warning"><a.icon className="size-4" /></span>
+                  <span className="flex-1">{a.text}</span>
+                  <ArrowRight className="size-4 text-ink-3 transition-transform group-hover:translate-x-0.5" />
+                </Link>
               ))}
             </div>
-          </CardContent>
-        </Card>
-      </div>
+          )}
 
-      {/* Bottom row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Top products */}
-        <Card>
-          <CardHeader className="flex-row items-center justify-between">
-            <CardTitle>Top Selling Products</CardTitle>
-            <Link to="/admin/products" className="text-xs text-primary font-semibold hover:underline">View all</Link>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {charts.topProducts.map((p, i) => (
-                <div key={p._id} className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-sm font-bold text-gray-500">
-                    {i + 1}
-                  </div>
-                  <img src={p.images?.[0]} alt="" className="w-10 h-10 rounded-lg object-cover bg-gray-100" />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium text-gray-800 truncate">{p.name}</div>
-                    <div className="text-xs text-gray-400">{p.sold} sold</div>
-                  </div>
-                  <div className="text-sm font-bold text-primary">৳{(p.discountPrice || p.price || 0).toLocaleString()}</div>
-                </div>
-              ))}
-              {!charts.topProducts.length && <div className="text-sm text-gray-400 text-center py-6">No products</div>}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Category bar chart */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Products per Category</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={230}>
-              <BarChart data={charts.categoryData} layout="vertical" margin={{ left: 10, right: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 12, fill: '#7c6ff0' }} allowDecimals={false} />
-                <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11, fill: '#5510D6' }} />
-                <Tooltip contentStyle={{ borderRadius: 12, fontSize: 13 }} cursor={{ fill: '#f9fafb' }} />
-                <Bar dataKey="value" name="Products" fill="#040845" radius={[0, 6, 6, 0]} barSize={18} />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Recent orders table */}
-      <Card>
-        <CardHeader className="flex-row items-center justify-between">
-          <CardTitle>Recent Orders</CardTitle>
-          <Link to="/admin/orders" className="text-xs text-primary font-semibold hover:underline">View all</Link>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto -mx-5 px-5">
-            <table className="w-full text-sm min-w-[640px]">
-              <thead>
-                <tr className="text-left text-xs text-gray-400 uppercase border-b border-gray-100">
-                  <th className="pb-3 pr-4">Order ID</th>
-                  <th className="pb-3 pr-4">Customer</th>
-                  <th className="pb-3 pr-4">Items</th>
-                  <th className="pb-3 pr-4">Total</th>
-                  <th className="pb-3 pr-4">Payment</th>
-                  <th className="pb-3">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {stats.recentOrders.length === 0 && (
-                  <tr><td colSpan={6} className="py-8 text-center text-gray-400">No orders yet — place a test order!</td></tr>
-                )}
-                {stats.recentOrders.map((o) => (
-                  <tr key={o._id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/60">
-                    <td className="py-3 pr-4 font-semibold text-gray-800 whitespace-nowrap">{o.orderId}</td>
-                    <td className="py-3 pr-4 text-gray-600">{o.user?.name || 'Guest'}</td>
-                    <td className="py-3 pr-4 text-gray-500">{o.items?.length || 0} items</td>
-                    <td className="py-3 pr-4 font-bold text-primary whitespace-nowrap">৳{o.total?.toLocaleString()}</td>
-                    <td className="py-3 pr-4 text-xs uppercase text-gray-500">{o.paymentMethod}</td>
-                    <td className="py-3">
-                      <Badge variant={o.status === 'delivered' ? 'success' : o.status === 'cancelled' ? 'destructive' : o.status === 'pending' ? 'warning' : 'secondary'} className="capitalize">
-                        {o.status}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Kpi label="Revenue" days={days} loading={loading} value={k && formatPrice(k.revenue.value)} change={k?.revenue.change} />
+            <Kpi label="Orders" days={days} loading={loading} value={k?.orders.value.toLocaleString('en-IN')} change={k?.orders.change} />
+            <Kpi label="Average order" days={days} loading={loading} value={k && formatPrice(k.aov.value)} change={k?.aov.change} />
+            <Kpi label="New customers" days={days} loading={loading} value={k?.customers.value.toLocaleString('en-IN')} change={k?.customers.change} />
           </div>
-        </CardContent>
-      </Card>
+
+          <div className="grid gap-3 lg:grid-cols-3">
+            <Panel title="Revenue" className="lg:col-span-2" action={<span className="text-[13px] text-ink-3">Last {days} days</span>}>
+              <div className="h-[260px] px-2 pb-3">
+                {loading || !data ? (
+                  <Skeleton className="mx-3 h-full" />
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={data.series} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                      <defs>
+                        <linearGradient id="rev" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={INK} stopOpacity={0.12} />
+                          <stop offset="100%" stopColor={INK} stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid vertical={false} stroke={LINE} />
+                      <XAxis dataKey="date" tickFormatter={shortDate} tick={{ fontSize: 11, fill: INK3 }} axisLine={false} tickLine={false} minTickGap={24} />
+                      <YAxis tickFormatter={compact} tick={{ fontSize: 11, fill: INK3 }} axisLine={false} tickLine={false} width={44} />
+                      <Tooltip content={<ChartTooltip />} cursor={{ stroke: LINE }} />
+                      <Area type="monotone" dataKey="revenue" stroke={INK} strokeWidth={1.75} fill="url(#rev)" activeDot={{ r: 4, fill: PRIMARY, stroke: '#fff', strokeWidth: 2 }} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </Panel>
+
+            <Panel title="Orders by status" action={<ViewAll to="/admin/orders" />}>
+              <div className="space-y-3 px-5 pb-5">
+                {loading || !data ? (
+                  Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-6" />)
+                ) : totalStatus === 0 ? (
+                  <p className="py-8 text-center text-sm text-ink-3">No orders in this period.</p>
+                ) : (
+                  STATUS_ORDER.map((st) => {
+                    const n = data.status[st] || 0
+                    return (
+                      <Link key={st} to={`/admin/orders?status=${st}`} className="block">
+                        <div className="flex items-center justify-between text-[13px]">
+                          <span className="text-ink-2">{ORDER_STATUS[st].label}</span>
+                          <span className="font-medium tabular-nums">{n}</span>
+                        </div>
+                        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-subtle">
+                          <div className={cn('h-full rounded-full', st === 'pending' ? 'bg-primary' : st === 'cancelled' ? 'bg-line-strong' : 'bg-ink')} style={{ width: `${(n / totalStatus) * 100}%` }} />
+                        </div>
+                      </Link>
+                    )
+                  })
+                )}
+              </div>
+            </Panel>
+          </div>
+
+          <div className="grid gap-3 lg:grid-cols-3">
+            <Panel title="Recent orders" className="lg:col-span-2" action={<ViewAll to="/admin/orders" />}>
+              {loading || !data ? (
+                <div className="space-y-3 px-5 pb-5">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-8" />)}</div>
+              ) : !data.recentOrders.length ? (
+                <p className="px-5 pb-8 pt-4 text-center text-sm text-ink-3">No orders yet.</p>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead>Order</TableHead>
+                      <TableHead>Customer</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Total</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {data.recentOrders.map((o) => (
+                      <TableRow key={o._id} className="cursor-pointer">
+                        <TableCell>
+                          <Link to={`/admin/orders?open=${o._id}`} className="font-mono text-xs hover:underline">{o.orderId}</Link>
+                          <div className="text-xs text-ink-3">{timeAgo(o.createdAt)}</div>
+                        </TableCell>
+                        <TableCell className="max-w-[180px]">
+                          <div className="truncate">{o.shippingAddress?.name || 'Guest'}</div>
+                          <div className="text-xs text-ink-3">{o.shippingAddress?.phone}</div>
+                        </TableCell>
+                        <TableCell><StatusBadge status={o.status} /></TableCell>
+                        <TableCell className="text-right font-medium tabular-nums">{formatPrice(o.total)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </Panel>
+
+            <Panel title="Top products" action={<ViewAll to="/admin/products" />}>
+              <ul className="space-y-1 px-3 pb-4">
+                {loading || !data ? (
+                  Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="mx-2 my-2 h-9" />)
+                ) : !data.topProducts.length ? (
+                  <p className="py-8 text-center text-sm text-ink-3">No sales in this period.</p>
+                ) : (
+                  data.topProducts.map((p, i) => (
+                    <li key={p._id || i} className="flex items-center gap-3 rounded-lg px-2 py-1.5">
+                      <span className="w-4 text-xs text-ink-3 tabular-nums">{i + 1}</span>
+                      <img src={imgUrl(p.image, 80)} alt="" className="size-9 rounded-lg bg-subtle object-cover" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[13px] font-medium">{p.name}</div>
+                        <div className="text-xs text-ink-3 tabular-nums">{p.qty} sold</div>
+                      </div>
+                      <span className="text-[13px] font-medium tabular-nums">{formatPrice(p.revenue)}</span>
+                    </li>
+                  ))
+                )}
+              </ul>
+            </Panel>
+          </div>
+
+          <div className="grid gap-3 lg:grid-cols-3">
+            <Panel title="Daily orders" className="lg:col-span-1">
+              <div className="h-[200px] px-2 pb-3">
+                {loading || !data ? <Skeleton className="mx-3 h-full" /> : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={data.series} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+                      <CartesianGrid vertical={false} stroke={LINE} />
+                      <XAxis dataKey="date" tickFormatter={shortDate} tick={{ fontSize: 11, fill: INK3 }} axisLine={false} tickLine={false} minTickGap={24} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: INK3 }} axisLine={false} tickLine={false} width={28} />
+                      <Tooltip content={<ChartTooltip />} cursor={{ fill: '#F1F1EE' }} />
+                      <Bar dataKey="orders" fill={INK} radius={[3, 3, 0, 0]} maxBarSize={18} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </Panel>
+
+            <Panel title="Sales by category">
+              <div className="space-y-3 px-5 pb-5">
+                {loading || !data ? (
+                  Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-6" />)
+                ) : !data.categories.length ? (
+                  <p className="py-8 text-center text-sm text-ink-3">No sales in this period.</p>
+                ) : (
+                  data.categories.map((c, i) => (
+                    <div key={c.name}>
+                      <div className="flex items-center justify-between text-[13px]">
+                        <span className="truncate text-ink-2">{c.name}</span>
+                        <span className="font-medium tabular-nums">{formatPrice(c.revenue)}</span>
+                      </div>
+                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-subtle">
+                        <div className="h-full rounded-full" style={{ width: `${(c.revenue / maxCat) * 100}%`, background: i === 0 ? PRIMARY : INK }} />
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </Panel>
+
+            <Panel title="Low stock" action={<ViewAll to="/admin/products?stock=low" />}>
+              <ul className="px-3 pb-4">
+                {loading || !data ? (
+                  Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="mx-2 my-2 h-9" />)
+                ) : !data.lowStock.length ? (
+                  <p className="py-8 text-center text-sm text-ink-3">All products are well stocked.</p>
+                ) : (
+                  data.lowStock.map((p) => (
+                    <li key={p._id}>
+                      <Link to={`/admin/products/${p._id}/edit`} className="flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-subtle">
+                        <img src={imgUrl(p.images?.[0], 80)} alt="" className="size-9 rounded-lg bg-subtle object-cover" />
+                        <span className="min-w-0 flex-1 truncate text-[13px]">{p.name}</span>
+                        <span className={cn('text-xs font-medium tabular-nums', p.stock <= 0 ? 'text-danger' : 'text-warning')}>
+                          {p.stock <= 0 ? 'Out of stock' : `${p.stock} left`}
+                        </span>
+                      </Link>
+                    </li>
+                  ))
+                )}
+              </ul>
+            </Panel>
+          </div>
+        </>
+      )}
     </div>
   )
 }

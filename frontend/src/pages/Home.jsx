@@ -1,555 +1,241 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Truck, ShieldCheck, RotateCcw, BadgePercent, Zap, ArrowRight, Star, Quote, Camera, Newspaper, Send, Play, Sparkles } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, Banknote, RotateCcw, ShieldCheck, Truck } from 'lucide-react'
 import api, { imgUrl } from '../api'
 import { useStore } from '../context/StoreContext'
-import { ProductGrid } from '../components/ProductCard'
-import { CategoryIcon } from '../lib/categoryIcons'
-import { Ed, EdImg } from '../components/Editable'
-import { useLang } from '../i18n'
+import ProductCard, { ProductCardSkeleton } from '../components/ProductCard'
+import { Skeleton } from '../components/ui/display'
+import { useTitle } from '../components/store/shared'
+import { cn } from '../lib/utils'
 
-function FadeIn({ children, className = '', delay = 0 }) {
-  const ref = useRef(null)
-  const [vis, setVis] = useState(false)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const ob = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { setVis(true); ob.disconnect() }
-    }, { threshold: 0.06 })
-    ob.observe(el)
-    return () => ob.disconnect()
-  }, [])
-  return (
-    <div
-      ref={ref}
-      className={`${className} transition-all duration-700 ease-out ${vis ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}
-      style={{ transitionDelay: `${delay}ms` }}
-    >
-      {children}
-    </div>
-  )
-}
+const DEFAULT_SECTIONS = ['hero', 'categories', 'deals', 'featured', 'promise', 'new', 'popular'].map((id) => ({ id, enabled: true }))
 
-function BannerSlider({ banners }) {
+function Hero({ banners, loading }) {
+  const { site } = useStore()
   const [i, setI] = useState(0)
-  const dragX = useRef(null)
-  const swipe = (dir) => setI((x) => (x + dir + banners.length) % banners.length)
-  useEffect(() => {
-    if (banners.length < 2) return
-    const t = setInterval(() => setI((x) => (x + 1) % banners.length), 4000)
-    return () => clearInterval(t)
-  }, [banners.length])
-  if (!banners.length) return null
+  const track = useRef(null)
+  const count = banners.length
 
-  // Touch + mouse drag swipe
-  const onDown = (e) => { dragX.current = e.clientX ?? e.touches?.[0]?.clientX }
-  const onUp = (e) => {
-    const x = e.clientX ?? e.changedTouches?.[0]?.clientX
-    if (dragX.current == null || x == null) return
-    const dx = dragX.current - x
-    dragX.current = null
-    if (Math.abs(dx) > 40) swipe(dx > 0 ? 1 : -1)
+  useEffect(() => {
+    if (count < 2) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduce) return
+    const t = setInterval(() => setI((x) => (x + 1) % count), 6000)
+    return () => clearInterval(t)
+  }, [count])
+
+  useEffect(() => {
+    const el = track.current
+    if (el) el.scrollTo({ left: el.clientWidth * i, behavior: 'smooth' })
+  }, [i])
+
+  const onScroll = () => {
+    const el = track.current
+    if (!el) return
+    const n = Math.round(el.scrollLeft / el.clientWidth)
+    if (n !== i) setI(n)
+  }
+
+  if (loading) return <Skeleton className="aspect-[16/9] w-full rounded-2xl sm:aspect-[3/1]" />
+
+  if (!count) {
+    const h = site.home || {}
+    return (
+      <div className="rounded-2xl border border-line bg-surface px-6 py-14 sm:px-12 sm:py-20">
+        <p className="text-sm font-medium text-primary">{site.tagline}</p>
+        <h1 className="mt-3 max-w-2xl text-[34px] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-5xl">
+          {h.heroTitle || 'Everything you need, delivered to your door.'}
+        </h1>
+        <p className="mt-4 max-w-xl text-base text-ink-2 sm:text-lg">
+          {h.heroText || 'Genuine products from brands you trust. Pay cash when it arrives.'}
+        </p>
+        <Link to="/products" className="mt-8 inline-flex h-12 items-center gap-2 rounded-xl bg-ink px-6 text-[15px] font-medium text-white hover:bg-ink/85">
+          {h.heroCta || 'Start shopping'} <ArrowRight className="size-[18px]" />
+        </Link>
+      </div>
+    )
   }
 
   return (
-    <div
-      className="relative overflow-hidden rounded-lg select-none"
-      style={{ touchAction: 'pan-y' }}
-      onTouchStart={onDown}
-      onTouchEnd={onUp}
-      onMouseDown={onDown}
-      onMouseUp={onUp}
-      onMouseLeave={() => { dragX.current = null }}
-    >
-      {banners.map((b, idx) => {
-        const inner = (
-          <>
-            <img src={imgUrl(b.image)} alt={b.title} className="hidden sm:block w-full h-auto" />
-            <img src={imgUrl(b.imageMobile || b.image)} alt={b.title} className="sm:hidden w-full h-auto" />
-          </>
-        );
-        return (
-          <div
-            key={b._id}
-            className={`transition-opacity duration-700 ${idx === i ? 'opacity-100 relative' : 'opacity-0 absolute inset-0'}`}
-          >
-            {b.link ? (
-              b.link.startsWith('http') ? (
-                <a href={b.link} target="_blank" rel="noreferrer" className="block">{inner}</a>
+    <div className="group relative" aria-roledescription="carousel" aria-label="Featured offers">
+      <div ref={track} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-2xl bg-subtle">
+        {banners.map((b, n) => {
+          const img = (
+            <picture>
+              {b.imageMobile && <source media="(max-width: 639px)" srcSet={imgUrl(b.imageMobile, 640)} />}
+              <img
+                src={imgUrl(b.image, 1280)}
+                alt={b.title && b.title !== 'all' ? b.title : 'Offer'}
+                width="1280"
+                height="427"
+                loading={n === 0 ? 'eager' : 'lazy'}
+                fetchPriority={n === 0 ? 'high' : undefined}
+                decoding={n === 0 ? 'sync' : 'async'}
+                className="aspect-[16/9] size-full object-cover sm:aspect-[3/1]"
+              />
+            </picture>
+          )
+          return (
+            <div key={b._id} className="w-full shrink-0 snap-start" aria-roledescription="slide" aria-label={`${n + 1} of ${count}`}>
+              {b.link ? (
+                b.link.startsWith('http') ? <a href={b.link}>{img}</a> : <Link to={b.link}>{img}</Link>
               ) : (
-                <Link to={b.link} className="block">{inner}</Link>
-              )
-            ) : (
-              <div>{inner}</div>
-            )}
+                <Link to="/products">{img}</Link>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      {count > 1 && (
+        <>
+          <button onClick={() => setI((i - 1 + count) % count)} aria-label="Previous slide" className="absolute left-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-ink opacity-0 shadow-pop transition-opacity group-hover:opacity-100 sm:grid">
+            <ChevronLeft className="size-5" />
+          </button>
+          <button onClick={() => setI((i + 1) % count)} aria-label="Next slide" className="absolute right-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-ink opacity-0 shadow-pop transition-opacity group-hover:opacity-100 sm:grid">
+            <ChevronRight className="size-5" />
+          </button>
+          <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
+            {banners.map((b, n) => (
+              <button
+                key={b._id}
+                onClick={() => setI(n)}
+                aria-label={`Go to slide ${n + 1}`}
+                aria-current={n === i}
+                className={cn('h-1.5 rounded-full bg-white/90 transition-[width,opacity]', n === i ? 'w-6' : 'w-1.5 opacity-60')}
+              />
+            ))}
           </div>
-        )
-      })}
-      {banners.length > 1 && (
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
-          {banners.map((b, idx) => (
-            <button
-              key={b._id}
-              onClick={() => setI(idx)}
-              className={`h-2 rounded-full transition-all shadow ${idx === i ? 'w-6 bg-white' : 'w-2 bg-white/60'}`}
-            />
-          ))}
-        </div>
+        </>
       )}
     </div>
   )
 }
 
-function Countdown() {
-  const { t } = useLang()
-  const [t2, setT] = useState({ d: 2, h: 14, m: 32, s: 10 })
-  useEffect(() => {
-    const tick = () => {
-      setT((prev) => {
-        let { d, h, m, s } = prev
-        s--
-        if (s < 0) { s = 59; m-- }
-        if (m < 0) { m = 59; h-- }
-        if (h < 0) { h = 23; d-- }
-        if (d < 0) { d = 2; h = 23; m = 59; s = 59 }
-        return { d, h, m, s }
-      })
-    }
-    const id = setInterval(tick, 1000)
-    return () => clearInterval(id)
-  }, [])
-  const box = 'bg-white/10 backdrop-blur border border-white/20 rounded-xl px-3 py-2 text-center min-w-[52px]'
-  const num = 'text-xl sm:text-2xl font-extrabold text-white tabular-nums'
-  const lbl = 'text-[10px] uppercase tracking-wider text-gray-300'
-  const cd = t2
+function Categories() {
+  const { categories } = useStore()
+  if (!categories.length) return null
   return (
-    <div className="flex gap-2 justify-center">
-      <div className={box}><div className={num}>{String(cd.d).padStart(2, '0')}</div><div className={lbl}>{t('home.countdown.days')}</div></div>
-      <div className={box}><div className={num}>{String(cd.h).padStart(2, '0')}</div><div className={lbl}>{t('home.countdown.hours')}</div></div>
-      <div className={box}><div className={num}>{String(cd.m).padStart(2, '0')}</div><div className={lbl}>{t('home.countdown.mins')}</div></div>
-      <div className={box}><div className={num}>{String(cd.s).padStart(2, '0')}</div><div className={lbl}>{t('home.countdown.secs')}</div></div>
+    <section>
+      <Head title="Shop by category" to="/products" link="All products" />
+      <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-4 sm:px-0 lg:grid-cols-7">
+        {categories.slice(0, 14).map((c) => (
+          <Link key={c._id} to={`/category/${c.slug}`} className="group w-[104px] shrink-0 sm:w-auto">
+            <div className="aspect-square overflow-hidden rounded-2xl bg-subtle">
+              {c.image && (
+                <img src={imgUrl(c.image, 200)} alt="" loading="lazy" decoding="async" width="200" height="200" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+              )}
+            </div>
+            <div className="mt-2 line-clamp-2 text-center text-[13px] leading-snug text-ink-2 group-hover:text-ink sm:text-sm">{c.name}</div>
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function Head({ title, subtitle, to, link = 'View all' }) {
+  return (
+    <div className="mb-5 flex items-end justify-between gap-4">
+      <div>
+        <h2 className="text-xl font-semibold sm:text-2xl">{title}</h2>
+        {subtitle && <p className="mt-1 text-sm text-ink-2">{subtitle}</p>}
+      </div>
+      {to && (
+        <Link to={to} className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-ink-2 hover:text-ink">
+          {link} <ArrowRight className="size-4" />
+        </Link>
+      )}
     </div>
   )
 }
 
-function FlashSale() {
-  const { t } = useLang()
+function Rail({ title, subtitle, to, products, loading }) {
+  if (!loading && !products?.length) return null
   return (
-    <section className="mt-10 rounded-3xl overflow-hidden shadow-xl">
-      <div className="grid grid-cols-1 lg:grid-cols-3">
-        {/* Left — image bg + text */}
-        <div className="relative h-56 lg:h-auto min-h-[220px] overflow-hidden">
-          <EdImg k="home.flash.left" src="https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=800&q=80" alt="Flash deal" imgClassName="absolute inset-0 w-full h-full object-cover animate-[slowZoom_12s_ease-in-out_infinite_alternate]" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-          <div className="absolute bottom-0 left-0 p-6 text-white">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-white mb-1">
-              <Zap className="h-4 w-4" /> <Ed k="home.flash.badge1" className="text-white">{t('home.flash.badge1')}</Ed>
-            </div>
-            <h3 className="text-2xl font-extrabold text-white"><Ed k="home.flash.title1">{t('home.flash.title1')}</Ed></h3>
-            <p className="text-sm text-gray-300 mt-1"><Ed k="home.flash.sub1">{t('home.flash.sub1')}</Ed></p>
-          </div>
-        </div>
-
-        {/* Center — countdown + CTA */}
-        <div className="bg-gray-900 text-white p-8 flex flex-col items-center justify-center text-center relative overflow-hidden">
-          <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-white/5 animate-pulse" />
-          <div className="absolute -bottom-20 -left-10 w-56 h-56 rounded-full bg-white/5" />
-          <div className="relative">
-            <div className="text-xs font-bold tracking-[0.2em] text-gray-400 mb-2"><Ed k="home.flash.countdown" className="text-gray-400">{t('home.flash.countdown')}</Ed></div>
-            <Countdown />
-            <Link
-              to="/products?featured=true"
-              className="mt-6 inline-flex items-center gap-2 bg-white text-gray-900 font-extrabold px-8 py-3.5 rounded-xl hover:bg-gray-200 transition-all hover:scale-105 shadow-lg"
-            >
-              <Ed k="home.flash.shop" className="text-gray-900">{t('home.flash.shop')}</Ed> <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </div>
-
-        {/* Right — image bg + text */}
-        <div className="relative h-56 lg:h-auto min-h-[220px] overflow-hidden">
-          <EdImg k="home.flash.right" src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800&q=80" alt="Fashion sale" imgClassName="absolute inset-0 w-full h-full object-cover animate-[slowZoom_14s_ease-in-out_infinite_alternate-reverse]" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-          <div className="absolute bottom-0 left-0 p-6 text-white">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-white mb-1">
-              <BadgePercent className="h-4 w-4" /> <Ed k="home.flash.badge2" className="text-white">{t('home.flash.badge2')}</Ed>
-            </div>
-            <h3 className="text-2xl font-extrabold text-white"><Ed k="home.flash.title2">{t('home.flash.title2')}</Ed></h3>
-            <p className="text-sm text-gray-300 mt-1"><Ed k="home.flash.sub2">{t('home.flash.sub2')}</Ed></p>
-          </div>
-        </div>
-      </div>
-      <style>{`@keyframes slowZoom { from { transform: scale(1) } to { transform: scale(1.08) } }`}</style>
-    </section>
-  )
-}
-
-function CtaSection() {
-  const { t } = useLang()
-  return (
-    <section className="mt-10 rounded-3xl grad-brand text-white p-8 sm:p-12 relative overflow-hidden">
-      <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-white/5" />
-      <div className="absolute -bottom-32 -left-16 w-80 h-80 rounded-full bg-white/5" />
-      <div className="relative flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="text-center md:text-left">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-white"><Ed k="home.cta.title">{t('home.cta.title2')}</Ed></h2>
-          <p className="text-gray-300 mt-2"><Ed k="home.cta.sub">{t('home.cta.sub2')} <span className="font-bold text-white bg-white/10 px-2 py-0.5 rounded">WELCOME10</span></Ed></p>
-        </div>
-        <div className="flex gap-3 shrink-0">
-          <Link to="/register" className="bg-white text-gray-900 font-bold px-7 py-3.5 rounded-xl hover:bg-gray-200 transition-colors">
-            <Ed k="home.cta.signup">{t('home.cta.signup2')}</Ed>
-          </Link>
-          <Link to="/products" className="border border-white/30 hover:bg-white/10 font-bold px-7 py-3.5 rounded-xl transition-colors">
-            <Ed k="home.cta.shop">{t('home.cta.shop2')}</Ed>
-          </Link>
-        </div>
+    <section>
+      <Head title={title} subtitle={subtitle} to={to} />
+      <div className="no-scrollbar -mx-4 grid auto-cols-[44%] grid-flow-col gap-3 overflow-x-auto px-4 sm:mx-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-3 sm:gap-x-5 sm:gap-y-7 sm:overflow-visible sm:px-0 lg:grid-cols-4 xl:grid-cols-5">
+        {loading
+          ? Array.from({ length: 5 }).map((_, i) => <ProductCardSkeleton key={i} />)
+          : products.slice(0, 10).map((p) => <ProductCard key={p._id} product={p} />)}
       </div>
     </section>
   )
 }
 
-const SECTION_TITLE_KEYS = {
-  'Best Sellers': 'home.bestSellers',
-  'Featured Products': 'home.featured',
-  'Deals & Discounts': 'home.dealsTitle',
-  'New Arrivals': 'home.newArrivals',
-}
+const PROMISE_ICONS = [Banknote, RotateCcw, ShieldCheck, Truck]
 
-function Section({ title, link, dark, children }) {
-  const { t } = useLang()
+function Promise() {
+  const { site } = useStore()
+  const items = site.promises?.length ? site.promises : []
+  if (!items.length) return null
   return (
-    <section className={`mt-10 rounded-3xl border p-4 sm:p-6 ${dark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100 shadow-sm'}`}>
-      <div className="flex items-center justify-between mb-5">
-        <h2 className={`text-xl sm:text-2xl font-extrabold flex items-center gap-3 tracking-tight ${dark ? 'text-white' : 'text-gray-900'}`}>
-          <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${dark ? 'bg-white/10 text-white' : 'bg-gray-900 text-white'}`}>
-            <Sparkles className="h-4 w-4" />
-          </span>
-          <Ed k={`home.title.${title}`}>{t(SECTION_TITLE_KEYS[title] || 'home.featured')}</Ed>
-        </h2>
-        {link && (
-          <Link
-            to={link}
-            className={`group shrink-0 text-xs sm:text-sm font-bold px-4 py-2 rounded-full border transition-all flex items-center gap-1.5 ${
-              dark
-                ? 'border-white/25 text-white hover:bg-white hover:text-gray-900'
-                : 'border-gray-200 text-gray-500 hover:bg-gray-900 hover:text-white hover:border-gray-900'
-            }`}
-          >
-            {t('home.viewAll')} <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-          </Link>
-        )}
-      </div>
-      {children}
+    <section className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line lg:grid-cols-4">
+      {items.slice(0, 4).map((p, n) => {
+        const Icon = PROMISE_ICONS[n % 4]
+        return (
+          <div key={n} className="flex flex-col gap-3 bg-surface p-5 sm:flex-row sm:items-center sm:gap-4 sm:p-6">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-subtle">
+              <Icon className="size-5" strokeWidth={1.75} />
+            </span>
+            <div>
+              <div className="text-sm font-medium sm:text-[15px]">{p.title}</div>
+              <div className="mt-0.5 text-[13px] text-ink-3">{p.text}</div>
+            </div>
+          </div>
+        )
+      })}
     </section>
   )
 }
 
 export default function Home() {
-  const { categories } = useStore()
-  const { t, lang } = useLang()
+  const { site } = useStore()
   const [banners, setBanners] = useState([])
-  const [featured, setFeatured] = useState([])
-  const [isNew, setIsNew] = useState([])
-  const [popular, setPopular] = useState([])
-  const [deals, setDeals] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [bLoading, setBLoading] = useState(true)
+  const [data, setData] = useState(null)
+  const [error, setError] = useState(false)
+  useTitle('')
 
   useEffect(() => {
-    Promise.all([
-      api.get('/banners'),
-      api.get('/products/home'),
-    ]).then(([b, h]) => {
-      setBanners(b.data)
-      setFeatured(h.data.featured)
-      setIsNew(h.data.isNew)
-      setPopular(h.data.popular)
-      setDeals(h.data.deals)
-      setLoading(false)
-    }).catch(() => setLoading(false))
+    api.get('/banners').then((r) => setBanners(r.data || [])).catch(() => {}).finally(() => setBLoading(false))
+    api.get('/products/home').then((r) => setData(r.data)).catch(() => setError(true))
   }, [])
 
+  const loading = !data && !error
+  const sections = site.home?.sections?.length ? site.home.sections : DEFAULT_SECTIONS
+
+  const render = (id) => {
+    switch (id) {
+      case 'hero':
+        return <Hero banners={banners} loading={bLoading} />
+      case 'categories':
+        return <Categories />
+      case 'deals':
+        return <Rail title="Today's deals" subtitle="Marked down for a limited time" to="/products?deals=true" products={data?.deals} loading={loading} />
+      case 'featured':
+        return <Rail title="Featured" to="/products?featured=true" products={data?.featured} loading={loading} />
+      case 'promise':
+        return <Promise />
+      case 'new':
+        return <Rail title="New arrivals" to="/products?isNew=true" products={data?.isNew} loading={loading} />
+      case 'popular':
+        return <Rail title="Best sellers" subtitle="What other customers are buying" to="/products?sort=popular" products={data?.popular} loading={loading} />
+      default:
+        return null
+    }
+  }
+
   return (
-    <div className="max-w-7xl mx-auto px-4 py-6 pb-24 lg:pb-6 bg-[radial-gradient(circle,#e5e7eb_1px,transparent_1px)] [background-size:22px_22px]">
-      <FadeIn><BannerSlider banners={banners} /></FadeIn>
-
-      {/* Trust strip — single sleek bar */}
-      <FadeIn delay={60}>
-        <div className="mt-5 rounded-2xl border border-gray-100 bg-white px-4 sm:px-6 py-4 grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-0 sm:divide-x sm:divide-gray-100">
-          {[
-            { icon: Truck, text: t('home.trust1t'), sub: t('home.trustSub1') },
-            { icon: ShieldCheck, text: t('home.trust2t'), sub: t('home.trustSub2') },
-            { icon: RotateCcw, text: t('home.trust3t'), sub: t('home.trustSub3') },
-            { icon: BadgePercent, text: t('home.trust4t'), sub: t('home.trustSub4') },
-          ].map((t2, i) => (
-            <div key={i} className="flex items-center gap-3 justify-center sm:justify-start">
-              <t2.icon className="h-6 w-6 text-gray-900 shrink-0" />
-              <div className="min-w-0">
-                <div className="text-sm font-bold text-gray-900"><Ed k={`home.trust.${i}.text`}>{t2.text}</Ed></div>
-                <div className="text-[11px] text-gray-400 truncate"><Ed k={`home.trust.${i}.sub`}>{t2.sub}</Ed></div>
-              </div>
-            </div>
-          ))}
+    <div className="container-x space-y-12 pb-4 pt-4 sm:space-y-16 sm:pt-6">
+      {sections.filter((s) => s.enabled !== false).map((s) => (
+        <div key={s.id}>{render(s.id)}</div>
+      ))}
+      {error && (
+        <div className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-ink-2">
+          We couldn't load products right now. <button onClick={() => location.reload()} className="font-medium text-ink underline underline-offset-4">Try again</button>
         </div>
-      </FadeIn>
-
-      {/* Category circles */}
-      <FadeIn delay={100}>
-        <div className="mt-6 bg-white rounded-3xl border border-gray-100 p-4 sm:p-5 shadow-sm">
-          <div className="flex items-center justify-between mb-4 px-1">
-            <h3 className="font-extrabold text-gray-900 tracking-tight"><Ed k="home.shopByCategory">{t('home.shopByCategory')}</Ed></h3>
-            <Link to="/products" className="text-xs font-bold text-gray-400 hover:text-gray-900 transition-colors">{t('home.viewAll')} →</Link>
-          </div>
-          <div className="flex gap-3 overflow-x-auto pb-1">
-          {categories.map((c) => (
-            <Link
-              key={c._id}
-              to={`/category/${c.slug}`}
-              className="flex flex-col items-center gap-1.5 shrink-0 w-20 group"
-            >
-              <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-gray-100 group-hover:border-primary group-hover:shadow-md transition-all">
-                {c.image ? (
-                  <img src={c.image} alt={c.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" />
-                ) : (
-                  <div className="w-full h-full bg-gray-100 text-primary flex items-center justify-center">
-                    <CategoryIcon slug={c.slug} className="h-6 w-6" />
-                  </div>
-                )}
-              </div>
-              <span className="block text-xs text-gray-600 text-center leading-tight group-hover:text-primary whitespace-nowrap overflow-hidden text-ellipsis w-full">
-                {c.name}
-              </span>
-            </Link>
-          ))}
-          </div>
-        </div>
-      </FadeIn>
-
-      {/* Best sellers — dark contrast, first product section */}
-      <FadeIn><Section title={t('home.bestSellers')} link="/products?sort=popular" dark>
-        <ProductGrid products={popular} loading={loading} />
-      </Section></FadeIn>
-
-      {/* Featured */}
-      <FadeIn delay={40}><Section title={t('home.featured')} link="/products?featured=true">
-        <ProductGrid products={featured} loading={loading} />
-      </Section></FadeIn>
-
-      {/* Deals & Discounts */}
-      <FadeIn delay={80}><Section title={t('home.dealsTitle')} link="/products?deals=true">
-        <ProductGrid products={deals} loading={loading} />
-      </Section></FadeIn>
-
-      {/* Flash sale — full width 3-col with countdown */}
-      <FadeIn delay={100}><FlashSale /></FadeIn>
-
-      {/* New arrivals */}
-      <FadeIn><Section title={t('home.newArrivals')} link="/products?isNew=true">
-        <ProductGrid products={isNew} loading={loading} />
-      </Section></FadeIn>
-
-      {/* Video grid — dark section */}
-      <FadeIn>
-      <section className="mt-10 bg-gray-900 rounded-3xl border border-gray-800 p-4 sm:p-6">
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-xl sm:text-2xl font-extrabold text-white flex items-center gap-3 tracking-tight">
-            <span className="w-9 h-9 rounded-xl bg-white/10 text-white flex items-center justify-center shrink-0">
-              <Play className="h-4 w-4" fill="currentColor" />
-            </span>
-            <Ed k="home.videos.title">{t('home.videos')}</Ed>
-          </h2>
-          <span className="text-sm text-gray-500 font-medium"><Ed k="home.videos.sub">{t('home.ourCollection')}</Ed></span>
-        </div>
-        <div className="grid grid-cols-12 gap-3">
-          {/* Row 1 — 3 videos */}
-          {['ForBiggerBlazes', 'ForBiggerEscapes', 'ForBiggerFun'].map((v, i) => (
-            <div key={v} className="col-span-12 sm:col-span-6 lg:col-span-4 relative aspect-video rounded-2xl overflow-hidden bg-gray-900 group">
-              <img src={`https://picsum.photos/seed/vid${i}/640/360`} alt="" className="absolute inset-0 w-full h-full object-cover" />
-              <video src={`https://storage.googleapis.com/gtv-videos-bucket/sample/${v}.mp4`} poster={`https://picsum.photos/seed/vid${i}/640/360`} autoPlay muted loop playsInline className="relative w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className="relative">
-                  <span className="absolute inset-0 rounded-full bg-white/30 animate-ping" style={{ animationDuration: '2s' }} />
-                  <span className="relative w-14 h-14 rounded-full bg-white/90 backdrop-blur flex items-center justify-center shadow-xl">
-                    <Play className="h-6 w-6 text-gray-900 ml-0.5" fill="currentColor" />
-                  </span>
-                </div>
-              </div>
-              <div className="absolute bottom-2.5 left-3 text-white text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity">{t('home.collection')} 0{i + 1}</div>
-            </div>
-          ))}
-          {/* Row 2 — 2 videos, bigger */}
-          {['ForBiggerJoyrides', 'ForBiggerMeltdowns'].map((v, i) => (
-            <div key={v} className="col-span-12 md:col-span-6 relative aspect-[16/9] rounded-2xl overflow-hidden bg-gray-900 group">
-              <img src={`https://picsum.photos/seed/vid${i + 3}/800/450`} alt="" className="absolute inset-0 w-full h-full object-cover" />
-              <video src={`https://storage.googleapis.com/gtv-videos-bucket/sample/${v}.mp4`} poster={`https://picsum.photos/seed/vid${i + 3}/800/450`} autoPlay muted loop playsInline className="relative w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className="relative">
-                  <span className="absolute inset-0 rounded-full bg-white/30 animate-ping" style={{ animationDuration: '2.2s' }} />
-                  <span className="relative w-16 h-16 rounded-full bg-white/90 backdrop-blur flex items-center justify-center shadow-xl">
-                    <Play className="h-7 w-7 text-gray-900 ml-0.5" fill="currentColor" />
-                  </span>
-                </div>
-              </div>
-              <div className="absolute bottom-2.5 left-3 text-white text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity">{t('home.feature')} 0{i + 4}</div>
-            </div>
-          ))}
-          {/* Row 3 — 4 videos, smaller */}
-          {['SubaruOutbackOnStreetAndDirt', 'ElephantsDream', 'Sintel', 'TearsOfSteel'].map((v, i) => (
-            <div key={v} className="col-span-6 sm:col-span-3 relative aspect-[4/3] rounded-2xl overflow-hidden bg-gray-900 group">
-              <img src={`https://picsum.photos/seed/vid${i + 5}/400/300`} alt="" className="absolute inset-0 w-full h-full object-cover" />
-              <video src={`https://storage.googleapis.com/gtv-videos-bucket/sample/${v}.mp4`} poster={`https://picsum.photos/seed/vid${i + 5}/400/300`} autoPlay muted loop playsInline className="relative w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className="relative">
-                  <span className="absolute inset-0 rounded-full bg-white/30 animate-ping" style={{ animationDuration: '1.8s' }} />
-                  <span className="relative w-11 h-11 rounded-full bg-white/90 backdrop-blur flex items-center justify-center shadow-xl">
-                    <Play className="h-5 w-5 text-gray-900 ml-0.5" fill="currentColor" />
-                  </span>
-                </div>
-              </div>
-              <div className="absolute bottom-2 left-2.5 text-white text-[10px] font-bold opacity-0 group-hover:opacity-100 transition-opacity">{t('home.newBadge')} 0{i + 6}</div>
-            </div>
-          ))}
-        </div>
-        <style>{`@keyframes vidIn { from { opacity: 0; transform: translateY(16px) } to { opacity: 1; transform: none } } .vid-grid > div { animation: vidIn .5s ease-out both }`}</style>
-      </section>
-      </FadeIn>
-
-      {/* Testimonials */}
-      <FadeIn>
-      <section className="mt-10 bg-white rounded-3xl border border-gray-100 shadow-sm p-4 sm:p-6">
-        <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 flex items-center gap-3 tracking-tight mb-5">
-          <span className="w-9 h-9 rounded-xl bg-gray-900 text-white flex items-center justify-center shrink-0">
-            <Quote className="h-4 w-4" />
-          </span>
-          <Ed k="home.reviews.title">{t('home.reviewsTitle')}</Ed>
-        </h2>
-        {/* Infinite auto-slide — cards of mixed sizes */}
-        <div className="overflow-hidden">
-          <div className="flex gap-4 w-max animate-[marquee_30s_linear_infinite] hover:[animation-play-state:paused]">
-            {[...Array(2)].map((_, dup) =>
-              [
-                { name: 'Rahim Uddin', city: 'Dhaka', img: 'https://i.pravatar.cc/100?img=12', text: 'অসাধারণ সার্ভিস! অর্ডারের ২ দিনে পণ্য পেয়ে গেছি। প্যাকেজিং খুব ভালো ছিল, courier ও cooperation করেছে।', textEn: 'Amazing service! Got my order in 2 days. Packaging was great and the courier was very cooperative.', rating: 5, wide: true },
-                { name: 'Fatema', city: 'CTG', img: 'https://i.pravatar.cc/100?img=45', text: 'দাম সবার চেয়ে কম, quality দারুণ!', textEn: 'Lowest price anywhere, amazing quality!', rating: 5, wide: false },
-                { name: 'Tanvir Hasan', city: 'Sylhet', img: 'https://i.pravatar.cc/100?img=33', text: 'Customer support দারুণ, যেকোনো সমস্যা হলে সাথে সাথে সমাধান দিয়ে দেয়।recommend to everyone!', textEn: 'Great customer support — they solve any issue instantly. Highly recommended!', rating: 4, wide: true },
-                { name: 'Nusrat Jahan', city: 'Rajshahi', img: 'https://i.pravatar.cc/100?img=5', text: 'ভালো জিনিস, আবার আসবো!', textEn: 'Great products, will order again!', rating: 5, wide: false },
-                { name: 'Arif Chowdhury', city: 'Khulna', img: 'https://i.pravatar.cc/100?img=68', text: 'Delivery fast, product authentic. ৫ স্টার দিতেছি!', textEn: 'Fast delivery, authentic product. 5 stars!', rating: 5, wide: false },
-                { name: 'Mehjabin Ara', city: 'Barisal', img: 'https://i.pravatar.cc/100?img=24', text: 'একদম premium shopping experience — easy return policy ও bls.', textEn: 'Truly premium shopping experience — easy returns and fast delivery.', rating: 4, wide: true },
-              ].map((t, i) => (
-                <div
-                  key={`${dup}-${i}`}
-                  className={`bg-white rounded-2xl border border-gray-200/80 p-5 shrink-0 hover:shadow-lg transition-shadow ${t.wide ? 'w-[340px] sm:w-[420px]' : 'w-[260px] sm:w-[300px]'}`}
-                >
-                  <Quote className="h-6 w-6 text-gray-300 mb-2" />
-                  <div className="flex text-gray-900 mb-2">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star key={s} className={`h-3.5 w-3.5 ${s <= t.rating ? 'fill-current' : 'text-gray-200'}`} />
-                    ))}
-                  </div>
-                  <p className="text-sm text-gray-600 leading-relaxed line-clamp-3">"{lang === 'bn' ? t.text : (t.textEn || t.text)}"</p>
-                  <div className="mt-3 flex items-center gap-2.5">
-                    <img src={t.img} alt={t.name} className="w-9 h-9 rounded-full object-cover border border-gray-200" />
-                    <div>
-                      <div className="text-sm font-bold text-gray-900">{t.name}</div>
-                      <div className="text-[11px] text-gray-400">{t.city}</div>
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-        <style>{`@keyframes marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }`}</style>
-      </section>
-      </FadeIn>
-
-      {/* Brand strip */}
-      <FadeIn>
-      <section className="mt-10 bg-white rounded-3xl border border-gray-100 shadow-sm px-4 py-8 sm:py-10">
-        <div className="text-center text-xs font-bold text-gray-400 uppercase tracking-[0.2em] mb-4"><Ed k="home.brands">{t('home.brands')}</Ed></div>
-        <div className="flex items-center justify-center gap-8 sm:gap-14 flex-wrap px-4">
-          {['Apple', 'Samsung', 'Sony', 'HP', 'Xiaomi', 'Philips', 'RFL', 'Singer'].map((b) => (
-            <span key={b} className="text-lg sm:text-xl font-extrabold text-gray-300 hover:text-gray-700 transition-colors cursor-default tracking-tight">{b}</span>
-          ))}
-        </div>
-      </section>
-      </FadeIn>
-
-      {/* Instagram gallery */}
-      <FadeIn>
-      <section className="mt-10 bg-white rounded-3xl border border-gray-100 shadow-sm p-4 sm:p-6">
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 flex items-center gap-3 tracking-tight">
-            <span className="w-9 h-9 rounded-xl bg-gray-900 text-white flex items-center justify-center shrink-0">
-              <Camera className="h-4 w-4" />
-            </span>
-            <Ed k="home.look.title">{t('home.shopTheLook')}</Ed>
-          </h2>
-          <span className="text-sm text-gray-400 font-medium"><Ed k="home.look.handle">@shopbd</Ed></span>
-        </div>
-        <div className="space-y-2">
-          {[0, 1].map((row) => (
-            <div key={row} className="relative overflow-hidden py-1">
-              {/* edge shadows */}
-              <div className="absolute left-0 top-0 bottom-0 w-16 bg-gradient-to-r from-white to-transparent z-10 pointer-events-none" />
-              <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-l from-white to-transparent z-10 pointer-events-none" />
-              <div
-                className="flex gap-2 w-max animate-[marquee_30s_linear_infinite]"
-                style={{ animationDirection: row === 0 ? 'normal' : 'reverse' }}
-              >
-                {[...Array(2)].map((_, dup) =>
-                  Array.from({ length: 6 }).map((_, i) => {
-                    const idx = (i + row * 3) % 12
-                    return (
-                      <Link
-                        key={`${dup}-${i}`}
-                        to="/products"
-                        className={`relative aspect-[4/3] w-40 sm:w-52 shrink-0 rounded-xl overflow-hidden bg-gray-100 group ${i % 3 === 1 ? 'mt-4' : ''}`}
-                      >
-                        <img
-                          src={`https://picsum.photos/seed/look${idx}/400/300`}
-                          alt=""
-                          loading="lazy"
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                        />
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                          <Camera className="h-6 w-6 text-white" />
-                        </div>
-                      </Link>
-                    )
-                  })
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-      </FadeIn>
-
-      {/* Newsletter */}
-      <FadeIn>
-      <section className="mt-10 rounded-3xl grad-brand-2 text-white p-8 sm:p-12 text-center relative overflow-hidden">
-        <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full bg-white/5" />
-        <div className="absolute -bottom-24 -right-16 w-72 h-72 rounded-full bg-white/5" />
-        <div className="relative">
-          <Newspaper className="h-10 w-10 mx-auto mb-3 text-gray-400" />
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-white"><Ed k="home.newsletter.title">{t('home.newsletter')}</Ed></h2>
-          <p className="text-gray-400 mt-2 text-sm"><Ed k="home.newsletter.sub">{t('home.newsletterSub')}</Ed></p>
-          <form
-            onSubmit={(e) => { e.preventDefault(); e.target.reset(); alert(t('home.subscribed')) }}
-            className="mt-6 flex max-w-md mx-auto gap-2"
-          >
-            <input
-              type="email" required placeholder={t('home.emailPlaceholder')}
-              className="flex-1 px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-gray-500 outline-none focus:border-white/50 text-sm"
-            />
-            <button className="bg-white text-gray-900 font-bold px-5 py-3 rounded-xl hover:bg-gray-200 transition-colors flex items-center gap-1.5">
-              <Send className="h-4 w-4" /> {t('home.subscribe')}
-            </button>
-          </form>
-        </div>
-      </section>
-      </FadeIn>
-
+      )}
     </div>
   )
 }

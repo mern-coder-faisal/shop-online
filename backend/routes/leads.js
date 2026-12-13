@@ -1,7 +1,4 @@
 const express = require('express');
-const path = require('path');
-const fs = require('fs');
-const multer = require('multer');
 const Lead = require('../models/Lead');
 const { protect, admin } = require('../middleware/auth');
 
@@ -16,57 +13,35 @@ const normPhone = (p) => {
   return d;
 };
 
-// Vercel e local FS read-only — tai okhane file host e upload hoy
-const onVercel = !!process.env.VERCEL;
-const uploadDir = onVercel ? '/tmp/uploads' : path.join(__dirname, '..', 'uploads');
-if (!onVercel && !fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-const storage = onVercel
-  ? multer.memoryStorage()
-  : multer.diskStorage({
-      destination: uploadDir,
-      filename: (req, file, cb) => cb(null, 'doc-' + Date.now() + '-' + file.originalname.replace(/\s/g, '_')),
-    });
-const upload = multer({
-  storage,
-  limits: { fileSize: (onVercel ? 3 : 8) * 1024 * 1024 }, // Vercel e base64 fallback er jonno choto limit
-  fileFilter: (req, file, cb) =>
-    /jpeg|jpg|png|webp|pdf/.test(file.mimetype) ? cb(null, true) : cb(new Error('Images/PDF only')),
-});
-async function uploadToCatbox(file) {
-  try {
-    const form = new FormData();
-    form.append('reqtype', 'fileupload');
-    form.append('fileToUpload', new Blob([file.buffer], { type: file.mimetype }), file.originalname);
-    const r = await fetch('https://catbox.moe/user/api.php', { method: 'POST', body: form });
-    const url = (await r.text()).trim();
-    if (url.startsWith('http')) return url;
-  } catch {}
-  // Fallback: base64 data URL — DB te save hoye jay, kokhono haray na
-  return `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
-}
+const { makeUpload, saveFile } = require('../lib/media');
+const upload = makeUpload({ docs: true, maxMb: 4 });
 
-// Public: upload document (NID etc.)
-router.post('/upload', upload.array('documents', 3), async (req, res) => {
+// Public: upload a customer document (NID etc.). Stored privately: only an admin can open it.
+router.post('/upload', upload.array('documents', 3), async (req, res, next) => {
   try {
-    const urls = onVercel
-      ? await Promise.all((req.files || []).map(uploadToCatbox))
-      : (req.files || []).map((f) => `/uploads/${f.filename}`);
+    const urls = await Promise.all((req.files || []).map((f) => saveFile(f, { isPrivate: true })));
     res.json({ documents: urls });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 });
 
 // Public: capture/upsert lead by phone — same number = one lead, products merge
 router.post('/', async (req, res) => {
   try {
-    const { phone, name, items, total, documents, source } = req.body;
-    if (!phone) return res.status(400).json({ message: 'Phone required' });
+    const { phone, total, source } = req.body;
+    const name = typeof req.body.name === 'string' ? req.body.name.slice(0, 80) : '';
     const digits = normPhone(phone);
-    const incoming = (items || []).map((i) => ({
-      name: i.name, slug: i.slug || '', link: i.link || '',
-      image: i.image || '', price: i.price || 0, qty: i.qty || 1, variation: i.variation || '',
+    if (!/^01[3-9]\d{8}$/.test(digits)) return res.status(400).json({ message: 'Valid phone required' });
+    const s = (v, n = 200) => (typeof v === 'string' ? v.slice(0, n) : '');
+    const incoming = (Array.isArray(req.body.items) ? req.body.items.slice(0, 30) : []).map((i) => ({
+      name: s(i?.name), slug: s(i?.slug), link: s(i?.link),
+      image: s(i?.image, 500), price: Math.max(0, Number(i?.price) || 0),
+      qty: Math.min(99, Math.max(1, parseInt(i?.qty) || 1)), variation: s(i?.variation, 80),
     }));
+    // Only documents stored through our own upload endpoint are accepted.
+    const documents = (Array.isArray(req.body.documents) ? req.body.documents : [])
+      .filter((d) => typeof d === 'string' && /^\/api\/media\/[a-f0-9]{24}$/.test(d)).slice(0, 3);
 
     const mergeItems = (target, src) => {
       let added = false;
@@ -104,8 +79,8 @@ router.post('/', async (req, res) => {
     } else {
       try {
         lead = await Lead.create({
-          phone: digits, name: name || '', items: incoming, total: total || 0,
-          documents: documents || [], source: source || 'checkout', status: 'new',
+          phone: digits, name: name || '', items: incoming, total: Math.max(0, Number(total) || 0),
+          documents, source: source === 'quick-order' ? 'quick-order' : 'checkout', status: 'new',
         });
       } catch (e) {
         // Duplicate-key race — refetch and merge
@@ -115,7 +90,7 @@ router.post('/', async (req, res) => {
         } else throw e;
       }
     }
-    res.status(201).json(lead);
+    res.status(201).json({ ok: true });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

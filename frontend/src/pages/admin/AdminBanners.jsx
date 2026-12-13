@@ -1,125 +1,148 @@
-import { useEffect, useState } from 'react'
-import { Plus, Pencil, Trash2 } from 'lucide-react'
-import api, { imgUrl } from '../../api'
-import { Card, CardContent } from '../../components/ui/card'
+import { useCallback, useEffect, useState } from 'react'
+import { Plus, Image as ImageIcon, Pencil, Trash2, ArrowUp, ArrowDown, ExternalLink } from 'lucide-react'
+import api, { imgUrl, errMsg } from '../../api'
+import { useStore } from '../../context/StoreContext'
+import { Card } from '../../components/ui/card'
 import { Button } from '../../components/ui/button'
-import { Input } from '../../components/ui/input'
-import { Textarea } from '../../components/ui/textarea'
+import { Input, Field } from '../../components/ui/input'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../../components/ui/dialog'
+import { EmptyState, Skeleton, Switch } from '../../components/ui/misc'
 import { Badge } from '../../components/ui/badge'
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
-} from '../../components/ui/dialog'
+import { PageHeader, ErrorState, useConfirm } from '../../components/admin/kit'
 import ImageUploadField from '../../components/admin/ImageUploadField'
-import { cn } from '../../lib/utils'
 
-const empty = { title: '', subtitle: '', image: '', imageMobile: '', link: '', order: 0, isActive: true }
+const EMPTY = { title: '', subtitle: '', image: '', imageMobile: '', link: '', order: 0, isActive: true }
 
 export default function AdminBanners() {
+  const { showToast } = useStore()
+  const confirm = useConfirm()
   const [banners, setBanners] = useState([])
-  const [form, setForm] = useState(empty)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
   const [editing, setEditing] = useState(null)
-  const [open, setOpen] = useState(false)
+  const [form, setForm] = useState(EMPTY)
+  const [saving, setSaving] = useState(false)
+  const [err, setErr] = useState('')
 
-  const load = () => api.get('/admin/banners').then((r) => setBanners(r.data))
-  useEffect(() => { load() }, [])
+  const load = useCallback(() => {
+    setLoading(true)
+    setError(false)
+    api.get('/admin/banners')
+      .then((r) => setBanners([...r.data].sort((a, b) => (a.order || 0) - (b.order || 0))))
+      .catch(() => setError(true))
+      .finally(() => setLoading(false))
+  }, [])
+  useEffect(load, [load])
 
-  const openNew = () => { setEditing(null); setForm(empty); setOpen(true) }
-  const openEdit = (b) => { setEditing(b._id); setForm({ ...empty, ...b }); setOpen(true) }
-
-  const submit = async (e) => {
-    e.preventDefault()
-    if (editing) await api.put(`/admin/banners/${editing}`, form)
-    else await api.post('/admin/banners', form)
-    setOpen(false)
-    load()
+  const open = (b) => {
+    setErr('')
+    setForm(b ? { ...EMPTY, ...b } : { ...EMPTY, order: banners.length })
+    setEditing(b ? b._id : 'new')
   }
 
-  const remove = async (id) => {
-    if (!confirm('Delete banner?')) return
-    await api.delete(`/admin/banners/${id}`)
-    load()
+  const save = async (e) => {
+    e.preventDefault()
+    if (!form.image) return setErr('Add a desktop image')
+    setSaving(true)
+    try {
+      const body = { title: form.title.trim() || 'Banner', subtitle: form.subtitle, image: form.image, imageMobile: form.imageMobile, link: form.link.trim(), order: Number(form.order) || 0, isActive: form.isActive }
+      if (editing === 'new') await api.post('/admin/banners', body)
+      else await api.put(`/admin/banners/${editing}`, body)
+      showToast('Banner saved')
+      setEditing(null)
+      load()
+    } catch (e2) {
+      setErr(errMsg(e2, 'Could not save'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const update = async (b, body) => {
+    try { await api.put(`/admin/banners/${b._id}`, body) } catch (e) { showToast(errMsg(e), 'error') }
+  }
+
+  const move = async (i, dir) => {
+    const list = [...banners]
+    const j = i + dir
+    if (j < 0 || j >= list.length) return
+    ;[list[i], list[j]] = [list[j], list[i]]
+    const ordered = list.map((b, k) => ({ ...b, order: k }))
+    setBanners(ordered)
+    await Promise.all(ordered.filter((b, k) => b.order !== banners[k]?.order || b._id !== banners[k]?._id).map((b) => update(b, { order: b.order })))
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-end">
-        <Button onClick={openNew}><Plus className="h-4 w-4" /> Add Banner</Button>
-      </div>
+    <div>
+      <PageHeader title="Banners" description="Large images in the home page slider. Use 1600×600 for desktop and 800×800 for mobile." actions={<Button onClick={() => open(null)}><Plus /> Add banner</Button>} />
 
-      <div className="grid grid-cols-1 gap-4">
-        {banners.map((b) => (
-          <Card key={b._id}>
-            <CardContent className="p-4 flex gap-4 items-center">
-              <img src={imgUrl(b.image)} className="w-44 h-16 object-cover rounded-lg bg-gray-100" alt="" />
-              <div className="flex-1 min-w-0">
-                <div className="font-semibold text-gray-800 truncate">{b.title}</div>
-                <div className="text-xs text-gray-400 truncate">{b.subtitle}</div>
-                <div className="flex items-center gap-2 mt-1">
-                  <Badge variant="secondary">Order: {b.order}</Badge>
-                  <Badge variant={b.isActive ? 'success' : 'secondary'}>{b.isActive ? 'Active' : 'Hidden'}</Badge>
+      {error ? (
+        <Card><ErrorState message="Could not load banners." onRetry={load} /></Card>
+      ) : loading ? (
+        <div className="grid gap-3 md:grid-cols-2">{Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="aspect-[8/3] rounded-2xl" />)}</div>
+      ) : !banners.length ? (
+        <Card><EmptyState icon={ImageIcon} title="No banners yet" text="Add a banner to show at the top of the home page." action={<Button onClick={() => open(null)}><Plus /> Add banner</Button>} /></Card>
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2">
+          {banners.map((b, i) => (
+            <Card key={b._id} className="overflow-hidden">
+              <div className="relative aspect-[8/3] bg-subtle">
+                <img src={imgUrl(b.image, 800)} alt="" className="size-full object-cover" />
+                <div className="absolute left-2.5 top-2.5 flex gap-1.5">
+                  <span className="rounded-md bg-ink/80 px-1.5 py-0.5 text-[11px] font-medium text-white tabular-nums">#{i + 1}</span>
+                  {!b.isActive && <Badge variant="dark">Hidden</Badge>}
+                  {b.imageMobile && <Badge variant="neutral">+ Mobile</Badge>}
                 </div>
               </div>
-              <div className="flex gap-1">
-                <Button variant="ghost" size="icon" onClick={() => openEdit(b)}><Pencil className="h-4 w-4 text-gray-700" /></Button>
-                <Button variant="ghost" size="icon" onClick={() => remove(b._id)}><Trash2 className="h-4 w-4 text-gray-700" /></Button>
+              <div className="flex items-center gap-2 p-3">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium">{b.title}</div>
+                  <div className="flex items-center gap-1 truncate text-xs text-ink-3">{b.link ? <><ExternalLink className="size-3" /> {b.link}</> : 'No link'}</div>
+                </div>
+                <Switch checked={b.isActive} onCheckedChange={(v) => { setBanners((l) => l.map((x) => (x._id === b._id ? { ...x, isActive: v } : x))); update(b, { isActive: v }) }} aria-label="Visible" />
+                <Button variant="ghost" size="icon-sm" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up"><ArrowUp /></Button>
+                <Button variant="ghost" size="icon-sm" onClick={() => move(i, 1)} disabled={i === banners.length - 1} aria-label="Move down"><ArrowDown /></Button>
+                <Button variant="ghost" size="icon-sm" onClick={() => open(b)} aria-label="Edit"><Pencil /></Button>
+                <Button variant="ghost" size="icon-sm" className="hover:text-danger" aria-label="Delete" onClick={() => confirm.ask({
+                  title: 'Delete this banner?',
+                  description: 'It will be removed from the home page.',
+                  onConfirm: async () => { try { await api.delete(`/admin/banners/${b._id}`); showToast('Banner deleted'); load() } catch (e) { showToast(errMsg(e), 'error') } },
+                })}><Trash2 /></Button>
               </div>
-            </CardContent>
-          </Card>
-        ))}
-        {!banners.length && (
-          <Card><CardContent className="py-12 text-center text-gray-400">No banners yet</CardContent></Card>
-        )}
-      </div>
+            </Card>
+          ))}
+        </div>
+      )}
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{editing ? 'Edit Banner' : 'Add Banner'}</DialogTitle>
-            <DialogDescription>Homepage slider banner</DialogDescription>
-          </DialogHeader>
-          <form onSubmit={submit} className="space-y-3">
-            <div>
-              <label className="text-sm font-medium text-gray-700">Title *</label>
-              <Input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="mt-1" />
+      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader><DialogTitle>{editing === 'new' ? 'New banner' : 'Edit banner'}</DialogTitle></DialogHeader>
+          <form onSubmit={save} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-[1fr_160px]">
+              <ImageUploadField label="Desktop image" value={form.image} onChange={(v) => { setErr(''); setForm({ ...form, image: v }) }} aspect="aspect-[8/3]" maxPx={2000} hint="1600×600 recommended" />
+              <ImageUploadField label="Mobile image" value={form.imageMobile} onChange={(v) => setForm({ ...form, imageMobile: v })} aspect="aspect-square" maxPx={1000} hint="Optional" />
             </div>
-            <div>
-              <label className="text-sm font-medium text-gray-700">Subtitle</label>
-              <Input value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} className="mt-1" />
+            {err && <p className="text-[13px] text-danger">{err}</p>}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Title" htmlFor="b-title" hint="For screen readers and your reference">
+                <Input id="b-title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+              </Field>
+              <Field label="Link" htmlFor="b-link" hint="e.g. /category/fashion-men or /products?deals=true" optional>
+                <Input id="b-link" value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} placeholder="/products" />
+              </Field>
             </div>
-            <ImageUploadField
-              label="Desktop Image * (recommended 1200×400)"
-              value={form.image}
-              onChange={(v) => setForm({ ...form, image: v })}
-              hint="Local file upload ba URL — banner image only, kono text overlay nei"
-            />
-            <ImageUploadField
-              label="Mobile Image (optional — alada banner)"
-              value={form.imageMobile}
-              onChange={(v) => setForm({ ...form, imageMobile: v })}
-              previewClass="h-20 w-32 object-cover rounded-lg"
-              hint="Mobile e dekhabe; na dile desktop image-i use hobe"
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-sm font-medium text-gray-700">Link</label>
-                <Input value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} className="mt-1" placeholder="/products" />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-700">Order</label>
-                <Input type="number" value={form.order} onChange={(e) => setForm({ ...form, order: Number(e.target.value) })} className="mt-1" />
-              </div>
-            </div>
-            <label className="flex items-center gap-2 text-sm cursor-pointer">
-              <input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} className="accent-primary w-4 h-4" />
-              Active
+            <label className="flex items-center justify-between gap-3 rounded-xl border border-line px-3.5 h-11">
+              <span className="text-sm">Show on home page</span>
+              <Switch checked={form.isActive} onCheckedChange={(v) => setForm({ ...form, isActive: v })} />
             </label>
-            <div className="flex gap-2 pt-2">
-              <Button type="submit">{editing ? 'Update' : 'Add'}</Button>
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            </div>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
+              <Button type="submit" loading={saving}>Save banner</Button>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
+      {confirm.element}
     </div>
   )
 }

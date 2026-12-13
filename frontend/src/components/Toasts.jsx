@@ -1,20 +1,25 @@
-import { CheckCircle2 } from 'lucide-react'
+import { CheckCircle2, AlertCircle, Info } from 'lucide-react'
 import { useStore } from '../context/StoreContext'
+
+const ICON = { success: CheckCircle2, error: AlertCircle, neutral: Info }
 
 export default function Toasts() {
   const { toasts } = useStore()
   return (
-    <div className="fixed bottom-24 right-4 sm:bottom-6 z-[100] space-y-2 w-[calc(100%-2rem)] max-w-sm">
-      {toasts.map((t) => (
-        <div
-          key={t.id}
-          className="bg-gray-900 text-white rounded-xl shadow-2xl px-4 py-3 flex items-center gap-3 animate-[slideIn_.25s_ease-out]"
-        >
-          <CheckCircle2 className="h-5 w-5 text-white shrink-0" />
-          <span className="text-sm font-medium">{t.message}</span>
-        </div>
-      ))}
-      <style>{`@keyframes slideIn { from { transform: translateY(16px); opacity: 0 } to { transform: none; opacity: 1 } }`}</style>
+    <div
+      className="pointer-events-none fixed inset-x-0 bottom-20 z-[100] flex flex-col items-center gap-2 px-4 sm:bottom-6 sm:left-auto sm:right-6 sm:items-end"
+      role="status"
+      aria-live="polite"
+    >
+      {toasts.map((t) => {
+        const Icon = ICON[t.type] || CheckCircle2
+        return (
+          <div key={t.id} className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-xl bg-ink px-4 py-3 text-sm text-white shadow-pop animate-slide-up">
+            <Icon className={t.type === 'error' ? 'size-[18px] shrink-0 text-[#FF8A80]' : 'size-[18px] shrink-0 text-white/70'} />
+            <span>{t.message}</span>
+          </div>
+        )
+      })}
     </div>
   )
 }

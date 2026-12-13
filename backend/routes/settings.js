@@ -1,48 +1,46 @@
 const express = require('express');
-const Setting = require('../models/Setting');
 const { protect, admin } = require('../middleware/auth');
+const { getSite, saveSite } = require('../lib/site');
+const { fromDataUrl } = require('../lib/media');
 
 const router = express.Router();
 
-// Public: get public settings (pixel id, delivery charges, branding)
-router.get('/public', async (req, res) => {
+// Public: the whole storefront configuration
+router.get('/public', async (req, res, next) => {
   try {
-    const keys = ['metaPixelId', 'deliveryInside', 'deliveryOutside', 'logoUrl', 'faviconUrl', 'siteName'];
-    const docs = await Setting.find({ key: { $in: keys } });
-    const map = Object.fromEntries(docs.map((d) => [d.key, d.value]));
+    const site = await getSite();
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=600');
+    // Kept for older frontends that read these flat fields.
     res.json({
-      metaPixelId: map.metaPixelId || '',
-      deliveryInside: Number(map.deliveryInside) || 60,
-      deliveryOutside: Number(map.deliveryOutside) || 100,
-      logoUrl: map.logoUrl || '',
-      faviconUrl: map.faviconUrl || '',
-      siteName: map.siteName || '',
+      ...site,
+      deliveryInside: site.delivery.inside,
+      deliveryOutside: site.delivery.outside,
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 });
 
-// Admin: update settings
-router.put('/', protect, admin, async (req, res) => {
+// Admin: full settings
+router.get('/', protect, admin, async (req, res, next) => {
   try {
-    const { metaPixelId, deliveryInside, deliveryOutside, logoUrl, faviconUrl, siteName } = req.body;
-    const upserts = [
-      ['metaPixelId', metaPixelId || ''],
-      ['deliveryInside', String(deliveryInside ?? 60)],
-      ['deliveryOutside', String(deliveryOutside ?? 100)],
-      ['logoUrl', logoUrl || ''],
-      ['faviconUrl', faviconUrl || ''],
-      ['siteName', siteName || ''],
-    ];
-    await Promise.all(
-      upserts.map(([key, value]) =>
-        Setting.findOneAndUpdate({ key }, { value }, { upsert: true })
-      )
-    );
-    res.json({ message: 'Settings saved' });
+    res.json(await getSite());
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
+  }
+});
+
+// Admin: update settings (partial updates are merged)
+router.put('/', protect, admin, async (req, res, next) => {
+  try {
+    const body = { ...req.body };
+    // Never store images inline again: inline images made every page load slow.
+    if (body.logoUrl) body.logoUrl = await fromDataUrl(body.logoUrl);
+    if (body.faviconUrl) body.faviconUrl = await fromDataUrl(body.faviconUrl);
+    const site = await saveSite(body);
+    res.json(site);
+  } catch (err) {
+    next(err);
   }
 });
 

@@ -11,6 +11,8 @@ const userSchema = new mongoose.Schema(
     avatar: { type: String, default: '' },
     resetCode: { type: String, default: '' },
     resetExpires: { type: Date, default: null },
+    resetAttempts: { type: Number, default: 0 },
+    needsPassword: { type: Boolean, default: false },
     addresses: [
       {
         label: String,

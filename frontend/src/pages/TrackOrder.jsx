@@ -1,158 +1,120 @@
-import { useState } from 'react'
-import api, { imgUrl } from '../api'
-import { PackageSearch, Phone, Hash, CheckCircle2, Truck, Package, Home, XCircle, MapPin, Banknote } from 'lucide-react'
-import { useLang } from '../i18n'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { PackageSearch } from 'lucide-react'
+import api, { imgUrl, errMsg } from '../api'
+import { Button } from '../components/ui/button'
+import { Field, Input } from '../components/ui/input'
+import { Badge } from '../components/ui/badge'
+import { Tabs, TabsList, TabsTrigger } from '../components/ui/misc'
+import { formatPrice } from '../components/ui/display'
+import { FormError, OrderTimeline, PageHeader, PhoneInput, STATUS_BADGE, STATUS_LABEL, useTitle } from '../components/store/shared'
+import { cleanPhone, isValidBDPhone } from '../lib/phone'
 
-const STEP_KEYS = ['placed', 'confirmed', 'processing', 'shipped', 'delivered']
+function OrderCard({ o }) {
+  return (
+    <article className="rounded-2xl border border-line bg-surface">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-5">
+        <div>
+          <div className="font-semibold tracking-wide tabular-nums">{o.orderId}</div>
+          <div className="text-[13px] text-ink-3">
+            Placed {new Date(o.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+            {o.customer ? ` · ${o.customer}` : ''}
+          </div>
+        </div>
+        <Badge variant={STATUS_BADGE[o.status]} dot>{STATUS_LABEL[o.status] || o.status}</Badge>
+      </div>
+      <div className="grid gap-6 p-5 sm:grid-cols-[1fr_220px]">
+        <ul className="space-y-3">
+          {o.items.map((i, n) => (
+            <li key={n} className="flex items-center gap-3">
+              <img src={imgUrl(i.image, 96)} alt="" width="48" height="48" loading="lazy" className="size-12 shrink-0 rounded-lg bg-subtle object-cover" />
+              <div className="min-w-0 flex-1 text-sm">
+                <div className="line-clamp-1">{i.name}</div>
+                <div className="text-ink-3 tabular-nums">Qty {i.qty}</div>
+              </div>
+            </li>
+          ))}
+          <li className="flex justify-between border-t border-line pt-3 text-sm">
+            <span className="text-ink-2">Total</span>
+            <span className="font-semibold tabular-nums">{formatPrice(o.total)}</span>
+          </li>
+        </ul>
+        <OrderTimeline status={o.status} history={o.statusHistory} createdAt={o.createdAt} />
+      </div>
+    </article>
+  )
+}
 
 export default function TrackOrder() {
-  const { t } = useLang()
-  const STEPS = STEP_KEYS.map((key, i) => ({ key, label: t(`track.step.${key}`), icon: [Package, CheckCircle2, PackageSearch, Truck, Home][i] }))
-  const [tab, setTab] = useState('phone')
-  const [value, setValue] = useState('')
-  const [orders, setOrders] = useState([])
-  const [error, setError] = useState('')
+  const [params] = useSearchParams()
+  useTitle('Track your order')
+  const [mode, setMode] = useState(params.get('id') ? 'id' : 'phone')
+  const [orderId, setOrderId] = useState(params.get('id') || '')
+  const [phone, setPhone] = useState(cleanPhone(params.get('phone') || ''))
+  const [orders, setOrders] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
-  const track = async (e) => {
-    e.preventDefault()
+  const search = async (e) => {
+    e?.preventDefault()
     setError('')
-    setOrders([])
-    if (!value.trim()) return
+    if (!isValidBDPhone(phone)) return setError('Enter the 11-digit mobile number used for the order.')
+    if (mode === 'id' && !orderId.trim()) return setError('Enter your order ID.')
     setLoading(true)
+    setOrders(null)
     try {
-      const url = tab === 'phone' ? `/orders/track/phone/${encodeURIComponent(value.trim())}` : `/orders/track/${value.trim()}`
-      const { data } = await api.get(url)
+      const { data } =
+        mode === 'id'
+          ? await api.get(`/orders/track/${encodeURIComponent(orderId.trim().toUpperCase())}`, { params: { phone } })
+          : await api.get(`/orders/track/phone/${phone}`)
       setOrders(Array.isArray(data) ? data : [data])
-    } catch {
-      setError(tab === 'phone' ? t('track.notFoundPhone') : t('track.notFoundId'))
+    } catch (err) {
+      setError(errMsg(err, 'No order found.'))
     } finally {
       setLoading(false)
     }
   }
 
-  const statusIdx = (status) => STEPS.findIndex((s) => s.key === status)
+  useEffect(() => {
+    if (params.get('phone') && isValidBDPhone(cleanPhone(params.get('phone')))) search()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8 pb-24 lg:pb-8">
-      {/* Search card */}
-      <div className="bg-white rounded-3xl border border-gray-200/80 shadow-sm p-6 sm:p-8">
-        <div className="text-center mb-6">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-gray-900 text-white flex items-center justify-center mb-3">
-            <PackageSearch className="h-8 w-8" />
+    <div className="container-x max-w-3xl pb-8">
+      <PageHeader title="Track your order" subtitle="See where your package is. You need the phone number used at checkout." />
+      <form onSubmit={search} className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+        <Tabs value={mode} onValueChange={(v) => { setMode(v); setError('') }}>
+          <TabsList>
+            <TabsTrigger value="phone">By phone number</TabsTrigger>
+            <TabsTrigger value="id">By order ID</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          {mode === 'id' && (
+            <Field label="Order ID" htmlFor="oid">
+              <Input id="oid" value={orderId} onChange={(e) => setOrderId(e.target.value)} placeholder="e.g. SB7K2M9QA1F" className="uppercase tabular-nums" autoCapitalize="characters" />
+            </Field>
+          )}
+          <Field label="Mobile number" htmlFor="phone" className={mode === 'phone' ? 'sm:col-span-2' : ''}>
+            <PhoneInput value={phone} onChange={setPhone} />
+          </Field>
+        </div>
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <Button type="submit" loading={loading} size="lg">Track order</Button>
+          <FormError>{error}</FormError>
+        </div>
+      </form>
+
+      <div className="mt-8 space-y-4">
+        {orders === null && !loading && !error && (
+          <div className="flex flex-col items-center py-10 text-center text-sm text-ink-3">
+            <PackageSearch className="mb-3 size-8" strokeWidth={1.5} />
+            Your orders will show here.
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900">{t('track.title')}</h1>
-          <p className="text-sm text-gray-500 mt-1">{t('track.subtitle2')}</p>
-        </div>
-
-        {/* Tabs */}
-        <div className="flex bg-gray-100 rounded-xl p-1 mb-5 max-w-sm mx-auto">
-          {[
-            ['phone', t('track.phoneTab'), <Phone key="p" className="h-4 w-4" />],
-            ['id', 'Order ID', <Hash key="h" className="h-4 w-4" />],
-          ].map(([tabKey, label, icon]) => (
-            <button
-              key={tabKey}
-              onClick={() => { setTab(tabKey); setValue(''); setOrders([]); setError('') }}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-sm font-semibold transition-all ${tab === tabKey ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-            >
-              {icon}{label}
-            </button>
-          ))}
-        </div>
-
-        <form onSubmit={track} className="flex gap-2 max-w-md mx-auto">
-          <input
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            placeholder={tab === 'phone' ? '01XXXXXXXXX' : 'ORDXXXXX'}
-            className="flex-1 border border-gray-300 rounded-xl px-4 py-3 text-sm outline-none focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 transition-all"
-          />
-          <button
-            disabled={loading}
-            className="bg-primary hover:bg-primary-dark text-white px-6 rounded-xl font-bold text-sm transition-all disabled:bg-gray-400 active:scale-95"
-          >
-            {loading ? t('track.searching') : t('track.search')}
-          </button>
-        </form>
-        {error && <div className="mt-3 text-sm text-gray-800 text-center bg-gray-100 rounded-xl py-2.5 px-4">{error}</div>}
+        )}
+        {orders?.map((o) => <OrderCard key={o.orderId} o={o} />)}
       </div>
-
-      {/* Results */}
-      {orders.map((order) => {
-        const idx = statusIdx(order.status)
-        const cancelled = order.status === 'cancelled'
-        return (
-          <div key={order._id} className="bg-white rounded-3xl border border-gray-200/80 shadow-sm p-6 sm:p-8 mt-5">
-            <div className="flex flex-wrap justify-between items-start gap-3 mb-6">
-              <div>
-                <div className="font-extrabold text-gray-900 text-lg">{order.orderId}</div>
-                <div className="text-xs text-gray-400 mt-0.5">{new Date(order.createdAt).toLocaleString('en-BD')}</div>
-                <div className="flex items-center gap-1.5 text-xs text-gray-500 mt-1.5">
-                  <MapPin className="h-3.5 w-3.5" /> {order.shippingAddress?.area}, {order.shippingAddress?.city}
-                </div>
-              </div>
-              <span className={`font-bold px-4 py-1.5 rounded-full text-sm ${cancelled ? 'bg-gray-100 text-gray-600' : 'bg-gray-900 text-white'}`}>
-                {cancelled ? t('track.cancelled') : order.status.toUpperCase()}
-              </span>
-            </div>
-
-            {/* Progress */}
-            {!cancelled ? (
-              <div className="mb-6">
-                <div className="flex items-start">
-                  {STEPS.map((s, i) => {
-                    const done = i <= idx
-                    const current = i === idx
-                    return (
-                      <div key={s.key} className="flex-1 flex flex-col items-center relative">
-                        {i > 0 && (
-                          <div className={`absolute top-5 right-1/2 w-full h-1 -z-0 ${i <= idx ? 'bg-gray-900' : 'bg-gray-200'}`} />
-                        )}
-                        <div className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all ${
-                          done ? 'bg-gray-900 border-gray-900 text-white' : 'bg-white border-gray-300 text-gray-400'
-                        } ${current ? 'ring-4 ring-gray-900/10 scale-110' : ''}`}>
-                          <s.icon className="h-4.5 w-4.5 h-5 w-5" />
-                        </div>
-                        <span className={`text-[10px] mt-2 font-semibold text-center leading-tight ${done ? 'text-gray-900' : 'text-gray-400'}`}>
-                          {s.label}
-                        </span>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            ) : (
-              <div className="mb-6 flex items-center gap-2 bg-gray-100 rounded-xl p-4 text-sm text-gray-600">
-                <XCircle className="h-5 w-5 text-gray-500" /> {t('track.orderCancelled')}
-              </div>
-            )}
-
-            {/* Items */}
-            <div className="border-t border-gray-100 pt-4 space-y-3">
-              {order.items.map((it, i) => (
-                <div key={i} className="flex items-center gap-3">
-                  {it.image && (
-                    <img src={imgUrl(it.image)} alt="" className="w-12 h-12 rounded-lg object-cover bg-gray-100" />
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-semibold text-gray-800 truncate">{it.name}</div>
-                    <div className="text-xs text-gray-400">{t('track.qty')} {it.qty}</div>
-                  </div>
-                  <div className="text-sm font-bold">৳{(it.price * it.qty).toLocaleString()}</div>
-                </div>
-              ))}
-              <div className="flex justify-between items-center border-t border-gray-100 pt-3 mt-1">
-                <span className="text-sm text-gray-500 flex items-center gap-1.5"><Banknote className="h-4 w-4" /> {order.paymentMethod?.toUpperCase()}</span>
-                <div className="text-right">
-                  <div className="text-xs text-gray-400">{t('track.total')}</div>
-                  <div className="font-extrabold text-lg">৳{order.total.toLocaleString()}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )
-      })}
     </div>
   )
 }

@@ -1,365 +1,167 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
-  Phone, Mail, Clock, Heart, ShoppingCart, User, ChevronDown,
-  LayoutDashboard, ClipboardList, LogOut, UserCircle, Menu, X,
+  Heart, ShoppingBag, Menu, LogOut, Truck, ChevronRight, ArrowRight,
 } from 'lucide-react'
 import SearchBox from './SearchBox'
-import api, { imgUrl } from '../api'
+import Logo from './Logo'
 import { useStore } from '../context/StoreContext'
-import { CategoryIcon } from '../lib/categoryIcons'
-import { useLang } from '../i18n'
+import { Sheet, SheetContent } from './ui/dialog'
+import AccountMenu from './AccountMenu'
+import { cn } from '../lib/utils'
+
+const iconBtn =
+  'relative grid size-10 place-items-center rounded-xl text-ink-2 transition-colors hover:bg-subtle hover:text-ink'
+
+function CountDot({ n }) {
+  if (!n) return null
+  return (
+    <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold leading-none text-white tabular-nums ring-2 ring-surface">
+      {n > 99 ? '99+' : n}
+    </span>
+  )
+}
 
 export default function Header() {
-  const { user, logout, cartCount, wishlist, categories, setCartOpen, settings } = useStore()
-  const siteName = settings.siteName || 'ShopBD'
-  const logoUrl = settings.logoUrl ? imgUrl(settings.logoUrl) : ''
-  const { t } = useLang()
-  const [openUser, setOpenUser] = useState(false)
-  const [mobileNav, setMobileNav] = useState(false)
-  const [megaCat, setMegaCat] = useState(null)
-  const [catsOpen, setCatsOpen] = useState(false)
-  const [megaProducts, setMegaProducts] = useState([])
-  const [megaLoading, setMegaLoading] = useState(false)
-  const userRef = useRef(null)
-  const productCache = useRef({})
+  const { user, logout, cartCount, wishlist, categories, setCartOpen, site } = useStore()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const { pathname, search } = useLocation()
+  const a = site.announcement || {}
 
-  const openMega = (c) => {
-    setMegaCat(c.slug)
-    if (productCache.current[c.slug]) { setMegaProducts(productCache.current[c.slug]); return }
-    setMegaLoading(true)
-    api.get('/products', { params: { category: c.slug, limit: 12 } })
-      .then((r) => { productCache.current[c.slug] = r.data.products; setMegaProducts(r.data.products) })
-      .catch(() => setMegaProducts([]))
-      .finally(() => setMegaLoading(false))
-  }
-
-  useEffect(() => {
-    const close = (e) => {
-      if (!userRef.current?.contains(e.target)) setOpenUser(false)
-    }
-    document.addEventListener('click', close)
-    return () => document.removeEventListener('click', close)
-  }, [])
-
-  const iconBtn = 'relative p-2 rounded-lg hover:bg-gray-100 text-gray-600 hover:text-primary transition-colors shrink-0'
+  const navLink = ({ isActive }) =>
+    cn(
+      'relative inline-flex h-11 shrink-0 items-center whitespace-nowrap text-sm transition-colors',
+      isActive ? 'text-ink font-medium after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-ink' : 'text-ink-2 hover:text-ink'
+    )
 
   return (
-    <header className="sticky top-0 z-50">
-      {/* Top bar */}
-      <div className="bg-navy text-gray-300 text-xs hidden sm:block">
-        <div className="max-w-7xl mx-auto px-4 h-9 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <span className="flex items-center gap-1.5"><Phone className="h-3.5 w-3.5" /> 09678-000000</span>
-            <span className="flex items-center gap-1.5"><Mail className="h-3.5 w-3.5" /> support@shopbd.com</span>
-            <span className="hidden md:flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" /> {t('top.hours')}</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <Link to="/track-order" className="hover:text-white transition-colors">{t('nav.trackOrder')}</Link>
-            {user?.role === 'admin' && (
-              <Link to="/admin" className="hover:text-white text-gray-300 font-semibold flex items-center gap-1">
-                <LayoutDashboard className="h-3.5 w-3.5" /> {t('nav.adminPanel')}
+    <>
+      {a.enabled && a.text && (
+        <div className="bg-ink text-white">
+          <div className="container-x flex h-9 items-center justify-center text-[13px]">
+            {a.link ? (
+              <Link to={a.link} className="inline-flex items-center gap-1.5 text-white/85 hover:text-white">
+                {a.text} <ArrowRight className="size-3.5" />
               </Link>
+            ) : (
+              <span className="text-white/85">{a.text}</span>
             )}
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Main header */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-3">
-          <div className="flex items-center gap-2 sm:gap-4">
-            {/* Mobile menu button */}
-            <button
-              onClick={() => setMobileNav(!mobileNav)}
-              className="lg:hidden p-2 rounded-lg hover:bg-gray-100 text-gray-700 shrink-0"
-            >
-              {mobileNav ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+      <header className="sticky top-0 z-50 border-b border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
+        <div className="container-x">
+          <div className="flex h-16 items-center gap-3 lg:gap-8">
+            <button onClick={() => setMenuOpen(true)} className={cn(iconBtn, 'lg:hidden -ml-2')} aria-label="Open menu">
+              <Menu className="size-[22px]" />
             </button>
 
-            <Link to="/" className="flex items-center gap-2 shrink-0">
-              <img
-                src={logoUrl || '/shopbd-icon.png'}
-                alt={siteName}
-                className="h-10 sm:h-12 w-auto object-contain"
-              />
-            </Link>
+            <Logo />
 
-            {/* Search - full width on mobile second row + mobile cart icon */}
-            <div className="flex-1 min-w-0 order-3 sm:order-none w-full sm:w-auto mt-2 sm:mt-0 flex items-center gap-2 relative">
-              <div className="flex-1 min-w-0">
-                <SearchBox />
-              </div>
-              <button onClick={() => setCartOpen(true)} className="sm:hidden relative p-2.5 rounded-full bg-gray-100 text-gray-700 shrink-0 border border-gray-200">
-                <ShoppingCart className="h-5 w-5" />
-                {cartCount > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-primary text-white text-[10px] min-w-[18px] h-[18px] rounded-full flex items-center justify-center font-bold">
-                    {cartCount}
-                  </span>
-                )}
-              </button>
+            <div className="hidden flex-1 md:block md:max-w-xl">
+              <SearchBox />
             </div>
 
-            {/* Icons */}
-            <div className="flex items-center gap-0.5 sm:gap-1 shrink-0 order-2 sm:order-none ml-auto sm:ml-0">
-              <Link to="/wishlist" className={`${iconBtn} hidden sm:flex`}>
-                <Heart className="h-5 w-5 sm:h-6 sm:w-6" />
-                {wishlist.length > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 bg-gray-900 text-white text-[10px] min-w-[18px] h-[18px] rounded-full flex items-center justify-center font-bold">
-                    {wishlist.length}
-                  </span>
-                )}
+            <nav className="ml-auto flex items-center gap-1" aria-label="Account and cart">
+              <Link to="/track-order" className="mr-2 hidden items-center gap-2 rounded-xl px-3 h-10 text-sm text-ink-2 hover:bg-subtle hover:text-ink xl:inline-flex">
+                <Truck className="size-[18px]" /> Track order
               </Link>
-              <button onClick={() => setCartOpen(true)} className={`${iconBtn} hidden sm:flex`}>
-                <ShoppingCart className="h-5 w-5 sm:h-6 sm:w-6" />
-                {cartCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 bg-gray-900 text-white text-[10px] min-w-[18px] h-[18px] rounded-full flex items-center justify-center font-bold">
-                    {cartCount}
-                  </span>
-                )}
+
+              {user ? (
+                <AccountMenu user={user} logout={logout} className="hidden sm:block" />
+              ) : (
+                <Link to="/login" className="mr-1 hidden h-10 items-center rounded-xl px-3 text-sm font-medium text-ink hover:bg-subtle sm:inline-flex">
+                  Log in
+                </Link>
+              )}
+
+              <Link to="/wishlist" className={cn(iconBtn, 'hidden sm:grid')} aria-label={`Wishlist, ${wishlist.length} items`}>
+                <Heart className="size-[20px]" />
+                <CountDot n={wishlist.length} />
+              </Link>
+              <button onClick={() => setCartOpen(true)} className={iconBtn} aria-label={`Cart, ${cartCount} items`}>
+                <ShoppingBag className="size-[20px]" />
+                <CountDot n={cartCount} />
               </button>
-
-              <div className="relative hidden sm:block" ref={userRef}>
-                <button
-                  onClick={() => setOpenUser(!openUser)}
-                  className="flex items-center gap-1.5 px-2 py-2 rounded-lg hover:bg-gray-100 text-sm font-medium text-gray-700"
-                >
-                  <User className="h-5 w-5 sm:h-6 sm:w-6" />
-                  <span className="hidden lg:inline max-w-[80px] truncate">
-                    {user ? user.name.split(' ')[0] : t('nav.account')}
-                  </span>
-                  <ChevronDown className="h-3.5 w-3.5 hidden lg:block text-gray-400" />
-                </button>
-                {openUser && (
-                  <div className="absolute right-0 mt-1 w-52 bg-white rounded-xl shadow-xl border border-gray-100 py-2 text-sm z-50">
-                    {user ? (
-                      <>
-                        <div className="px-4 py-2.5 border-b border-gray-100">
-                          <div className="font-semibold text-gray-800 truncate flex items-center gap-2">
-                            <UserCircle className="h-4 w-4 text-primary" /> {user.name}
-                          </div>
-                          <div className="text-xs text-gray-400 truncate mt-0.5">{user.email}</div>
-                        </div>
-                        <Link to="/account" onClick={() => setOpenUser(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 hover:text-primary font-semibold"><UserCircle className="h-4 w-4" /> {t('nav.myDashboard')}</Link>
-                        <Link to="/orders" onClick={() => setOpenUser(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 hover:text-primary"><ClipboardList className="h-4 w-4" /> {t('nav.myOrders')}</Link>
-                        <Link to="/wishlist" onClick={() => setOpenUser(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 hover:text-primary"><Heart className="h-4 w-4" /> {t('nav.wishlist')}</Link>
-                        <button onClick={() => { logout(); setOpenUser(false) }} className="flex items-center gap-2 w-full text-left px-4 py-2 hover:bg-gray-100 text-gray-700">
-                          <LogOut className="h-4 w-4" /> {t('nav.logout')}
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <Link to="/login" onClick={() => setOpenUser(false)} className="block px-4 py-2 hover:bg-gray-100 font-medium text-primary">{t('nav.login')}</Link>
-                        <Link to="/register" onClick={() => setOpenUser(false)} className="block px-4 py-2 hover:bg-gray-100">{t('nav.register')}</Link>
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Mobile account row */}
-      {user && (
-        <div className="sm:hidden bg-white border-b border-gray-100 px-4 py-2 flex items-center justify-between text-sm">
-          <span className="text-gray-600 truncate">{t('nav.hi')} <b className="text-gray-900">{user.name.split(' ')[0]}</b></span>
-          <button onClick={logout} className="text-gray-700 text-xs font-semibold flex items-center gap-1"><LogOut className="h-3.5 w-3.5" /> {t('nav.logout')}</button>
-        </div>
-      )}
-      {!user && (
-        <div className="sm:hidden bg-white border-b border-gray-100 px-4 py-2 flex gap-3 text-sm">
-          <Link to="/login" className="text-primary font-semibold">{t('nav.login')}</Link>
-          <Link to="/register" className="text-gray-600">{t('nav.register')}</Link>
-          <Link to="/orders" className="text-gray-600 ml-auto">{t('nav.orders')}</Link>
-        </div>
-      )}
-
-      {/* Nav */}
-      <nav className="bg-primary text-white relative" onMouseLeave={() => { setMegaCat(null); setCatsOpen(false) }}>
-        <div className="max-w-7xl mx-auto px-4 flex items-center">
-          {/* All Categories button — click opens list, hover item opens mega menu */}
-          <div className="relative hidden lg:block shrink-0">
-            <button
-              onClick={() => setCatsOpen(!catsOpen)}
-              className="flex items-center gap-2 px-5 py-3 font-semibold bg-primary-dark hover:bg-accent transition-colors"
-            >
-              <Menu className="h-4 w-4" /> {t('nav.allCategories')} <ChevronDown className={`h-3.5 w-3.5 transition-transform ${catsOpen ? 'rotate-180' : ''}`} />
-            </button>
-            {catsOpen && (
-              <div className="absolute left-0 top-full w-[720px] bg-white text-gray-800 rounded-b-2xl shadow-2xl border border-gray-100 flex">
-                {/* Category list column */}
-                <div className="w-60 shrink-0 border-r border-gray-100 py-2 max-h-[460px] overflow-y-auto">
-                  {categories.map((c) => (
-                    <button
-                      key={c._id}
-                      onMouseEnter={() => openMega(c)}
-                      onClick={() => { setCatsOpen(false); setMegaCat(null) }}
-                      className={`w-full text-left px-4 py-2.5 text-sm font-medium transition-colors flex items-center justify-between ${
-                        megaCat === c.slug ? 'bg-gray-100 text-primary' : 'text-gray-700 hover:bg-gray-50'
-                      }`}
-                    >
-                      {c.name}
-                      <ChevronDown className="h-3.5 w-3.5 -rotate-90 text-gray-300" />
-                    </button>
-                  ))}
-                </div>
-                {/* Products panel */}
-                <div className="flex-1 p-4 max-h-[460px] overflow-y-auto">
-                  {megaCat ? (
-                    <>
-                      <div className="flex items-center justify-between mb-3">
-                        <h3 className="font-bold text-gray-900">{categories.find((c) => c.slug === megaCat)?.name}</h3>
-                        <Link to={`/category/${megaCat}`} onClick={() => setCatsOpen(false)} className="text-xs font-semibold text-primary hover:underline">{t('nav.viewAll')}</Link>
-                      </div>
-                      {megaLoading ? (
-                        <div className="grid grid-cols-3 gap-3">
-                          {Array.from({ length: 6 }).map((_, i) => <div key={i} className="aspect-square bg-gray-100 rounded-xl animate-pulse" />)}
-                        </div>
-                      ) : megaProducts.length === 0 ? (
-                        <div className="text-sm text-gray-400 py-10 text-center">{t('nav.noProducts')}</div>
-                      ) : (
-                        <div className="grid grid-cols-3 gap-3">
-                          {megaProducts.slice(0, 9).map((p) => (
-                            <Link
-                              key={p._id}
-                              to={`/product/${p.slug}`}
-                              onClick={() => { setCatsOpen(false); setMegaCat(null) }}
-                              className="group rounded-xl border border-gray-100 hover:border-gray-300 hover:shadow-md transition-all overflow-hidden"
-                            >
-                              <div className="aspect-square bg-gray-50 overflow-hidden">
-                                <img src={imgUrl(p.images?.[0])} alt={p.name} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                              </div>
-                              <div className="p-2">
-                                <div className="text-[11px] font-medium text-gray-700 line-clamp-2 leading-tight group-hover:text-primary">{p.name}</div>
-                                <div className="text-xs font-extrabold text-gray-900 mt-1">৳{(p.discountPrice || p.price).toLocaleString()}</div>
-                              </div>
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <div className="text-sm text-gray-400 py-16 text-center">{t('nav.hoverCategory')}</div>
-                  )}
-                </div>
-              </div>
-            )}
+            </nav>
           </div>
 
-          {/* Main links */}
-          <div className="hidden lg:flex items-center text-sm font-medium shrink-0">
-            {[
-              ['/', 'nav.home'],
-              ['/products', 'nav.shop'],
-              ['/products?featured=true', 'nav.offers'],
-              ['/products?isNew=true', 'nav.new'],
-              ['/track-order', 'nav.trackOrder'],
-            ].map(([to, key]) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={to === '/'}
-                className={({ isActive }) =>
-                  `px-4 py-3 hover:bg-primary-dark transition-colors whitespace-nowrap ${isActive ? 'bg-primary-dark' : ''}`
-                }
-              >
-                {t(key)}
-              </NavLink>
-            ))}
-          </div>
-
-          {/* Mega menu panel — products of hovered category (inline nav) */}
-          {megaCat && !catsOpen && (
-            <div className="hidden lg:block absolute right-0 top-full w-[680px] bg-white text-gray-800 rounded-b-2xl shadow-2xl border border-gray-100">
-              <div className="flex items-center justify-between px-5 pt-4 pb-2">
-                <h3 className="font-bold text-gray-900">
-                  {categories.find((c) => c.slug === megaCat)?.name}
-                </h3>
-                <Link to={`/category/${megaCat}`} className="text-xs font-semibold text-primary hover:underline">{t('nav.viewAll')}</Link>
-              </div>
-              <div className="px-5 pb-5 max-h-[440px] overflow-y-auto">
-                {megaLoading ? (
-                  <div className="grid grid-cols-4 gap-3">
-                    {Array.from({ length: 8 }).map((_, i) => <div key={i} className="aspect-square bg-gray-100 rounded-xl animate-pulse" />)}
-                  </div>
-                ) : megaProducts.length === 0 ? (
-                  <div className="text-sm text-gray-400 py-8 text-center">{t('nav.noProductsCategory')}</div>
-                ) : (
-                  <div className="grid grid-cols-4 gap-3">
-                    {megaProducts.map((p) => (
-                      <Link
-                        key={p._id}
-                        to={`/product/${p.slug}`}
-                        onClick={() => setMegaCat(null)}
-                        className="group rounded-xl border border-gray-100 hover:border-gray-300 hover:shadow-md transition-all overflow-hidden"
-                      >
-                        <div className="aspect-square bg-gray-50 overflow-hidden">
-                          <img src={imgUrl(p.images?.[0])} alt={p.name} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                        </div>
-                        <div className="p-2">
-                          <div className="text-[11px] font-medium text-gray-700 line-clamp-2 leading-tight group-hover:text-primary">{p.name}</div>
-                          <div className="text-xs font-extrabold text-gray-900 mt-1">৳{(p.discountPrice || p.price).toLocaleString()}</div>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
+          {/* Mobile search */}
+          {(pathname === '/' || pathname.startsWith('/products') || pathname.startsWith('/category')) && (
+            <div className="pb-3 md:hidden">
+              <SearchBox />
             </div>
           )}
 
-          {/* Mobile nav links */}
-          {mobileNav && (
-            <div className="lg:hidden absolute left-0 right-0 top-full bg-white text-gray-800 shadow-2xl border-t border-gray-100 max-h-[70vh] overflow-y-auto z-50">
-              <div className="p-3">
-                <div className="text-xs font-bold text-gray-400 uppercase px-3 py-2">{t('nav.categories')}</div>
-                <Link to="/products" onClick={() => setMobileNav(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 font-semibold text-primary">
-                  <ShoppingCart className="h-4 w-4" /> {t('nav.allProducts')}
+          {/* Desktop category nav */}
+          <nav className="no-scrollbar -mb-px hidden items-center gap-7 overflow-x-auto lg:flex" aria-label="Categories">
+            <NavLink to="/products" end className={() => navLink({ isActive: pathname === '/products' && !search })}>All products</NavLink>
+            <NavLink to="/products?deals=true" className={() => navLink({ isActive: pathname === '/products' && search.includes('deals') })}>Deals</NavLink>
+            <NavLink to="/products?isNew=true" className={() => navLink({ isActive: pathname === '/products' && search.includes('isNew') })}>New arrivals</NavLink>
+            <span className="h-4 w-px shrink-0 bg-line" />
+            {categories.slice(0, 9).map((c) => (
+              <NavLink key={c._id} to={`/category/${c.slug}`} className={navLink}>{c.name}</NavLink>
+            ))}
+          </nav>
+        </div>
+      </header>
+
+      {/* Mobile menu */}
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+        <SheetContent side="left" title="Menu" className="max-w-[340px]">
+          <div className="flex-1 overflow-y-auto" onClick={(e) => e.target.closest('a') && setMenuOpen(false)}>
+            <div className="border-b border-line p-4">
+              {user ? (
+                <Link to="/account" className="flex items-center gap-3 rounded-xl p-2 hover:bg-subtle">
+                  <span className="grid size-10 place-items-center rounded-full bg-ink text-sm font-semibold text-white">{(user.name || '?')[0]?.toUpperCase()}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium">{user.name}</span>
+                    <span className="block text-xs text-ink-3">View account</span>
+                  </span>
                 </Link>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <Link to="/login" className="grid h-11 place-items-center rounded-xl bg-ink text-sm font-medium text-white">Log in</Link>
+                  <Link to="/register" className="grid h-11 place-items-center rounded-xl border border-line-strong text-sm font-medium">Sign up</Link>
+                </div>
+              )}
+            </div>
+            <div className="p-2">
+              {[
+                ['/products', 'All products'],
+                ['/products?deals=true', 'Deals'],
+                ['/products?isNew=true', 'New arrivals'],
+                ['/orders', 'My orders'],
+                ['/wishlist', 'Wishlist'],
+                ['/track-order', 'Track order'],
+                ...(user?.role === 'admin' ? [['/admin', 'Admin dashboard']] : []),
+              ].map(([to, label]) => (
+                <Link key={to} to={to} className="flex h-11 items-center justify-between rounded-xl px-3 text-[15px] hover:bg-subtle">
+                  {label} <ChevronRight className="size-4 text-ink-3" />
+                </Link>
+              ))}
+            </div>
+            {categories.length > 0 && (
+              <div className="border-t border-line p-2">
+                <div className="px-3 pb-1 pt-3 text-xs font-medium uppercase tracking-wider text-ink-3">Categories</div>
                 {categories.map((c) => (
-                  <Link
-                    key={c._id}
-                    to={`/category/${c.slug}`}
-                    onClick={() => setMobileNav(false)}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100"
-                  >
-                    <div className="w-9 h-9 rounded-lg overflow-hidden bg-gray-100 shrink-0 border border-gray-200">
-                      {c.image ? (
-                        <img src={c.image} alt={c.name} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-primary">
-                          <CategoryIcon slug={c.slug} className="h-4 w-4" />
-                        </div>
-                      )}
-                    </div>
-                    <span className="text-sm font-medium">{c.name}</span>
+                  <Link key={c._id} to={`/category/${c.slug}`} className="flex h-11 items-center justify-between rounded-xl px-3 text-[15px] hover:bg-subtle">
+                    {c.name} <ChevronRight className="size-4 text-ink-3" />
                   </Link>
                 ))}
-                <div className="border-t border-gray-100 mt-2 pt-2">
-                  {[
-                    ['/', 'nav.home'],
-                    ['/products?featured=true', 'nav.offers'],
-                    ['/products?isNew=true', 'nav.newArrivals'],
-                    ['/track-order', 'nav.trackOrder'],
-                  ].map(([to, key]) => (
-                    <NavLink
-                      key={to}
-                      to={to}
-                      end={to === '/'}
-                      onClick={() => setMobileNav(false)}
-                      className="block px-3 py-2.5 rounded-lg hover:bg-gray-100 text-sm font-medium"
-                    >
-                      {t(key)}
-                    </NavLink>
-                  ))}
-                </div>
               </div>
-            </div>
-          )}
-        </div>
-      </nav>
-    </header>
+            )}
+            {user && (
+              <div className="border-t border-line p-2">
+                <button onClick={() => { logout(); setMenuOpen(false) }} className="flex h-11 w-full items-center gap-2 rounded-xl px-3 text-[15px] text-ink-2 hover:bg-subtle">
+                  <LogOut className="size-4" /> Log out
+                </button>
+              </div>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
+    </>
   )
 }

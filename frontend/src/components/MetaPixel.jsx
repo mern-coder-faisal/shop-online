@@ -1,22 +1,25 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import api from '../api'
 
 let pixelLoaded = false
 
+// Loaded only when the admin has set a Pixel ID, and after the page is idle,
+// so it never slows the first paint.
 export function initPixel(pixelId) {
   if (!pixelId || pixelLoaded) return
   pixelLoaded = true
-  const fbq = window.fbq = window.fbq || function () {
+  const fbq = (window.fbq = window.fbq || function () {
     (fbq.queue = fbq.queue || []).push(arguments)
-  }
-  if (!document.getElementById('fb-pixel')) {
+  })
+  const load = () => {
+    if (document.getElementById('fb-pixel')) return
     const s = document.createElement('script')
     s.id = 'fb-pixel'
     s.async = true
     s.src = 'https://connect.facebook.net/en_US/fbevents.js'
     document.head.appendChild(s)
   }
+  ;(window.requestIdleCallback || ((cb) => setTimeout(cb, 2000)))(load)
   fbq('init', pixelId)
   fbq('track', 'PageView')
 }
@@ -27,16 +30,8 @@ export function trackEvent(event, params = {}) {
 
 export default function MetaPixel() {
   const { pathname } = useLocation()
-
-  useEffect(() => {
-    api.get('/settings/public')
-      .then((r) => initPixel(r.data.metaPixelId))
-      .catch(() => {})
-  }, [])
-
   useEffect(() => {
     trackEvent('PageView')
   }, [pathname])
-
   return null
 }
