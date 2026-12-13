@@ -95,7 +95,7 @@ export default function SearchBox({ autoFocus = false, onDone, className, size =
           className={cn(
             'w-full pl-10 text-[15px] text-ink placeholder:text-ink-3 outline-none transition-[border-color,background-color,box-shadow] [&::-webkit-search-cancel-button]:hidden',
             size === 'lg'
-              ? 'h-12 rounded-full border-2 border-ink bg-surface pr-[132px] focus:border-primary focus:ring-4 focus:ring-primary/15'
+              ? 'h-12 rounded-full border-2 border-primary/70 bg-surface pr-[132px] hover:border-primary focus:border-primary focus:ring-4 focus:ring-primary/15'
               : 'h-11 rounded-xl border border-transparent bg-subtle pr-10 hover:bg-line/60 focus:border-line-strong focus:bg-surface focus:ring-4 focus:ring-ink/5'
           )}
         />
@@ -107,7 +107,7 @@ export default function SearchBox({ autoFocus = false, onDone, className, size =
           </button>
         ) : null}
         {size === 'lg' && (
-          <button type="submit" className="absolute right-1.5 top-1/2 inline-flex h-9 -translate-y-1/2 items-center gap-1.5 rounded-full bg-primary-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-ink">
+          <button type="submit" className="absolute right-1.5 top-1/2 inline-flex h-9 -translate-y-1/2 items-center gap-1.5 rounded-full bg-primary-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark">
             <Search className="size-4" /> Search
           </button>
         )}

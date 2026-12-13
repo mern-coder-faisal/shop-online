@@ -54,7 +54,7 @@ function ProductCard({ product, priority = false, view = 'grid', rank }) {
             {soldOut ? (
               <span className="text-sm text-ink-3">Out of stock</span>
             ) : (
-              <button onClick={onAdd} className={cn('inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold text-white', added ? 'bg-success' : 'bg-ink hover:bg-primary-ink')}>
+              <button onClick={onAdd} className={cn('inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold', added ? 'bg-success text-white' : 'bg-primary-soft text-primary-ink hover:bg-primary-ink hover:text-white')}>
                 {added ? <><Check className="size-4" /> Added</> : <><ShoppingBag className="size-4" /> Add to cart</>}
               </button>
             )}
@@ -70,7 +70,7 @@ function ProductCard({ product, priority = false, view = 'grid', rank }) {
   }
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-transparent hover:shadow-[0_2px_4px_rgba(14,16,36,.04),0_16px_40px_-12px_rgba(14,16,36,.22)]">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lift">
       <div className="relative aspect-square overflow-hidden bg-subtle">
         <Link to={href} className="absolute inset-0" aria-label={product.name} tabIndex={-1}>
           <img
@@ -170,7 +170,7 @@ function ProductCard({ product, priority = false, view = 'grid', rank }) {
                 ? 'cursor-not-allowed bg-subtle text-ink-3'
                 : added
                   ? 'bg-success text-white'
-                  : 'bg-ink text-white hover:bg-primary-ink'
+                  : 'bg-primary-soft text-primary-ink hover:bg-primary-ink hover:text-white'
             )}
           >
             {soldOut ? 'Out of stock' : added ? (

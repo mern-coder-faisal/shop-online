@@ -129,11 +129,11 @@ export default function Header() {
         {/* Desktop category bar */}
         <div className="hidden border-t border-line lg:block">
           <div className="container-x flex h-12 items-center gap-6">
-            <div className="group/cat relative h-full">
-              <button className="flex h-full items-center gap-2.5 bg-primary-ink px-4 text-sm font-semibold text-white" aria-haspopup="true">
+            <div className="group/cat relative flex h-full items-center">
+              <button className="flex h-9 items-center gap-2.5 rounded-lg bg-ink px-3.5 text-sm font-semibold text-white transition-colors group-hover/cat:bg-primary-ink" aria-haspopup="true">
                 <LayoutGrid className="size-[18px]" /> All categories <ChevronDown className="size-4 transition-transform group-hover/cat:rotate-180" />
               </button>
-              <div className="invisible absolute left-0 top-full z-[60] w-72 translate-y-1 rounded-b-xl border border-line bg-surface p-1.5 opacity-0 shadow-pop transition-[opacity,transform,visibility] group-focus-within/cat:visible group-focus-within/cat:translate-y-0 group-focus-within/cat:opacity-100 group-hover/cat:visible group-hover/cat:translate-y-0 group-hover/cat:opacity-100">
+              <div className="invisible absolute left-0 top-full z-[60] w-72 translate-y-1 rounded-xl border border-line bg-surface p-1.5 opacity-0 shadow-pop transition-[opacity,transform,visibility] group-focus-within/cat:visible group-focus-within/cat:translate-y-0 group-focus-within/cat:opacity-100 group-hover/cat:visible group-hover/cat:translate-y-0 group-hover/cat:opacity-100">
                 {categories.map((cat) => (
                   <Link key={cat._id} to={`/category/${cat.slug}`} className="flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-ink-2 hover:bg-subtle hover:text-ink">
                     <span className="size-8 shrink-0 overflow-hidden rounded-lg bg-subtle">

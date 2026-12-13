@@ -133,7 +133,7 @@ function Carousel({ banners, loading }) {
 function CategorySidebar() {
   const { categories } = useStore()
   return (
-    <aside className="relative hidden rounded-2xl bg-surface lg:block" aria-label="Categories">
+    <aside className="relative hidden rounded-2xl border border-line bg-surface shadow-card lg:block" aria-label="Categories">
       <div className="absolute inset-0 flex flex-col overflow-hidden p-2">
         <div className="flex items-center gap-2 px-2.5 pb-2 pt-1.5 text-sm font-semibold">
           <LayoutGrid className="size-4 text-primary-ink" /> Categories
@@ -178,7 +178,7 @@ function Promise() {
   const items = site.promises?.length ? site.promises : []
   if (!items.length) return null
   return (
-    <section className="grid grid-cols-2 gap-y-5 rounded-2xl bg-surface p-4 sm:p-5 lg:grid-cols-4 lg:divide-x lg:divide-line">
+    <section className="grid grid-cols-2 gap-y-5 rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5 lg:grid-cols-4 lg:divide-x lg:divide-line">
       {items.slice(0, 4).map((p, n) => {
         const [Icon, cls] = PROMISE_STYLE[n % 4]
         return (
@@ -200,7 +200,7 @@ function Promise() {
 /* ---------------------------------------------------------------- shared */
 
 function Panel({ className, children }) {
-  return <section className={cn('rounded-2xl bg-surface p-4 sm:p-6', className)}>{children}</section>
+  return <section className={cn('rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-6', className)}>{children}</section>
 }
 
 function Head({ icon: Icon, tone = 'bg-primary-soft text-primary-ink', title, subtitle, to, link = 'View all' }) {

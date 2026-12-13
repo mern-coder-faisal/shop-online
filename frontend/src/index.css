@@ -4,18 +4,18 @@
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-heading: var(--font-sans);
 
-  --color-canvas: #F2F3F5;
+  --color-canvas: #F4F5F8;
   --color-surface: #FFFFFF;
-  --color-subtle: #F1F1EE;
-  --color-line: #E6E5E1;
-  --color-line-strong: #D6D5D0;
+  --color-subtle: #F2F4F7;
+  --color-line: #E6E8EE;
+  --color-line-strong: #D0D5DD;
   --color-ink: #0E1024;
-  --color-ink-2: #4A4D5E;
-  --color-ink-3: #6B6E7D;
+  --color-ink-2: #475467;
+  --color-ink-3: #5F6779;
 
   --color-primary: #FD5204;
   --color-primary-dark: #DB4500;
-  --color-primary-soft: #FFF1EA;
+  --color-primary-soft: #FFF2EB;
   --color-primary-ink: #BF3B00; /* orange for small text and badges: 4.6:1 on white */
 
   --color-success: #157F3D;
@@ -33,8 +33,9 @@
   --color-royal: #0E1024;
   --color-sale: #FD5204;
 
-  --shadow-pop: 0 1px 2px rgba(14, 16, 36, 0.06), 0 12px 32px -8px rgba(14, 16, 36, 0.18);
-  --shadow-card: 0 1px 2px rgba(14, 16, 36, 0.04);
+  --shadow-pop: 0 1px 2px rgba(16, 24, 40, 0.05), 0 12px 32px -8px rgba(16, 24, 40, 0.16);
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.04);
+  --shadow-lift: 0 2px 4px rgba(16, 24, 40, 0.04), 0 18px 40px -14px rgba(16, 24, 40, 0.22);
 
   --animate-fade-in: fade-in 160ms ease-out;
   --animate-slide-up: slide-up 200ms cubic-bezier(0.2, 0.8, 0.2, 1);

@@ -18,16 +18,20 @@ sparkle icons, or "AI-style" hero copy.
 ## Tokens (see src/index.css `@theme`)
 | token | use |
 |---|---|
-| `canvas` #F2F3F5 | page background |
+| `canvas` #F4F5F8 | page background |
 | `surface` #FFFFFF | cards, header |
-| `subtle` #F1F1EE | image wells, hover rows, inputs |
-| `line` #E6E5E1 | borders, dividers |
+| `subtle` #F2F4F7 | image wells, hover rows, inputs |
+| `line` #E6E8EE | borders, dividers |
 | `ink` #0E1024 | primary text, dark buttons |
-| `ink-2` #4A4D5E | secondary text |
-| `ink-3` #6B6E7D | tertiary text, placeholders |
+| `ink-2` #475467 | secondary text |
+| `ink-3` #5F6779 | tertiary text, placeholders |
 | `primary` #FD5204 | main CTA, sale price |
 | `primary-dark` #DB4500 | CTA hover |
-| `primary-soft` #FFF1EA | tinted backgrounds |
+
+Neutrals are cool greys (slate family) everywhere: never mix in warm greys.
+Cards: white, 1px `line` border, `shadow-card`; on hover `shadow-lift` and lift 2px.
+Repeated buttons on cards are soft (`primary-soft` / `primary-ink`) and turn solid on hover; one solid dark or orange button per view.
+| `primary-soft` #FFF2EB | tinted backgrounds |
 | `primary-ink` #BF3B00 | sale prices, small orange text and badges (AA contrast) |
 | `success` #157F3D, `warning` #B45309, `danger` #C2261F, `info` #1D4ED8 | status (with `-soft` tints) |
 
