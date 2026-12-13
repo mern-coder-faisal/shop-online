@@ -18,7 +18,7 @@ sparkle icons, or "AI-style" hero copy.
 ## Tokens (see src/index.css `@theme`)
 | token | use |
 |---|---|
-| `canvas` #F7F7F5 | page background |
+| `canvas` #F2F3F5 | page background |
 | `surface` #FFFFFF | cards, header |
 | `subtle` #F1F1EE | image wells, hover rows, inputs |
 | `line` #E6E5E1 | borders, dividers |

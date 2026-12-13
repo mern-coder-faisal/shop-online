@@ -4,7 +4,7 @@ import { Heart, User, LayoutDashboard, Package, LogOut } from 'lucide-react'
 import { cn } from '../lib/utils'
 
 // Small dependency-free menu (keeps the first page load light)
-export default function AccountMenu({ user, logout, className }) {
+export default function AccountMenu({ user, logout, className, label }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
   const { pathname } = useLocation()
@@ -31,11 +31,17 @@ export default function AccountMenu({ user, logout, className }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Account menu"
-        className="grid size-10 place-items-center rounded-xl hover:bg-subtle"
+        className="flex items-center gap-2.5 rounded-xl px-1.5 py-1.5 hover:bg-subtle"
       >
-        <span className="grid size-8 place-items-center rounded-full bg-ink text-[13px] font-semibold text-white">
+        <span className="grid size-10 place-items-center rounded-full bg-ink text-sm font-semibold text-white">
           {(user.name || '?').trim()[0]?.toUpperCase()}
         </span>
+        {label && (
+          <span className="hidden text-left leading-tight xl:block">
+            <span className="block text-xs text-ink-3">Hello,</span>
+            <span className="block max-w-[110px] truncate text-sm font-semibold">{label}</span>
+          </span>
+        )}
       </button>
       {open && (
         <div role="menu" className="absolute right-0 top-full z-[70] mt-2 w-60 rounded-xl border border-line bg-surface p-1 shadow-pop animate-fade-in">

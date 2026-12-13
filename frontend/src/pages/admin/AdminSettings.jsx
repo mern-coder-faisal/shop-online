@@ -22,13 +22,14 @@ const TABS = [
 ]
 
 const SECTION_LABELS = {
-  hero: ['Banner slider', 'Your banners, or a simple headline when there are none'],
+  hero: ['Banner slider', 'Your banners with the category list beside them'],
   categories: ['Shop by category', 'Category tiles'],
-  deals: ['Deals', 'Products with a sale price'],
+  deals: ['Hot deals', 'Products with a sale price, on a dark panel'],
   featured: ['Featured', 'Products marked as featured'],
   promise: ['Store promises', 'Cash on delivery, returns and other reasons to buy'],
   new: ['New arrivals', 'Products marked as new'],
-  popular: ['Best sellers', 'Most sold products'],
+  popular: ['Best sellers', 'Most sold products, ranked'],
+  departments: ['Category rows', 'Best sellers from your top categories'],
 }
 
 // Deep set by "a.b.c"
@@ -103,7 +104,9 @@ export default function AdminSettings() {
     }
   }
 
-  const sections = s?.home?.sections || []
+  const savedSections = s?.home?.sections || []
+  // Sections added after the settings were saved show up at the end, switched on
+  const sections = [...savedSections, ...Object.keys(SECTION_LABELS).filter((id) => !savedSections.some((x) => x.id === id)).map((id) => ({ id, enabled: true }))]
   const moveSection = (i, d) => {
     const list = [...sections]
     const j = i + d

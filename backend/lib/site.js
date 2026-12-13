@@ -33,11 +33,12 @@ const DEFAULT_SITE = {
   home: {
     sections: [
       { id: 'hero', enabled: true },
+      { id: 'promise', enabled: true },
       { id: 'categories', enabled: true },
       { id: 'deals', enabled: true },
       { id: 'featured', enabled: true },
-      { id: 'promise', enabled: true },
       { id: 'new', enabled: true },
+      { id: 'departments', enabled: true },
       { id: 'popular', enabled: true },
     ],
     heroTitle: 'Everything you need, delivered to your door.',

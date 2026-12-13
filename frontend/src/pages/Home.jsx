@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, ChevronLeft, ChevronRight, Banknote, RotateCcw, ShieldCheck, Truck } from 'lucide-react'
+import {
+  ArrowRight, ChevronLeft, ChevronRight, Banknote, RotateCcw, ShieldCheck, Truck, Flame, Sparkles, Star, Trophy, LayoutGrid,
+} from 'lucide-react'
 import api, { imgUrl } from '../api'
 import { useStore } from '../context/StoreContext'
 import ProductCard, { ProductCardSkeleton } from '../components/ProductCard'
@@ -10,10 +12,23 @@ import { cn } from '../lib/utils'
 
 // Widths for the browser to choose from, so phones don't download desktop banners
 const srcSet = (img, widths) => widths.map((w) => `${imgUrl(img, w, 1)} ${w}w`).join(', ')
+// Keep in step with the banner preload in index.html
+const HERO_SIZES = '(min-width: 1280px) 944px, (min-width: 1024px) calc(100vw - 336px), 100vw'
 
-const DEFAULT_SECTIONS = ['hero', 'categories', 'deals', 'featured', 'promise', 'new', 'popular'].map((id) => ({ id, enabled: true }))
+const SECTION_IDS = ['hero', 'promise', 'categories', 'deals', 'featured', 'new', 'departments', 'popular']
 
-function Hero({ banners, loading }) {
+// Soft tints that rotate through category tiles and department panels
+const TINTS = ['#FFF1EA', '#E8F5EC', '#E8EFFD', '#FEF3E2', '#F3EAFD', '#E3F4F6', '#FDECEF']
+
+const scroller = (desktop) =>
+  cn(
+    'no-scrollbar -mx-4 grid auto-cols-[46%] grid-flow-col gap-3 overflow-x-auto px-4 sm:-mx-6 sm:auto-cols-[31%] sm:px-6 lg:mx-0 lg:px-0',
+    desktop
+  )
+
+/* ---------------------------------------------------------------- hero */
+
+function Carousel({ banners, loading }) {
   const { site } = useStore()
   const [i, setI] = useState(0)
   const track = useRef(null)
@@ -21,8 +36,7 @@ function Hero({ banners, loading }) {
 
   useEffect(() => {
     if (count < 2) return
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduce) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const t = setInterval(() => setI((x) => (x + 1) % count), 6000)
     return () => clearInterval(t)
   }, [count])
@@ -39,20 +53,20 @@ function Hero({ banners, loading }) {
     if (n !== i) setI(n)
   }
 
-  if (loading) return <Skeleton className="aspect-[16/9] w-full rounded-2xl sm:aspect-[3/1]" />
+  if (loading) return <Skeleton className="aspect-[3/1] w-full rounded-2xl" />
 
   if (!count) {
     const h = site.home || {}
     return (
-      <div className="rounded-2xl border border-line bg-surface px-6 py-14 sm:px-12 sm:py-20">
-        <p className="text-sm font-medium text-primary-ink">{site.tagline}</p>
-        <h1 className="mt-3 max-w-2xl text-[34px] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-5xl">
+      <div className="flex h-full flex-col justify-center rounded-2xl bg-ink px-6 py-12 text-white sm:px-12">
+        <p className="text-sm font-medium text-primary">{site.tagline}</p>
+        <h1 className="mt-3 max-w-2xl text-[32px] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-5xl">
           {h.heroTitle || 'Everything you need, delivered to your door.'}
         </h1>
-        <p className="mt-4 max-w-xl text-base text-ink-2 sm:text-lg">
+        <p className="mt-4 max-w-xl text-base text-white/70 sm:text-lg">
           {h.heroText || 'Genuine products from brands you trust. Pay cash when it arrives.'}
         </p>
-        <Link to="/products" className="mt-8 inline-flex h-12 items-center gap-2 rounded-xl bg-ink px-6 text-[15px] font-medium text-white hover:bg-ink/85">
+        <Link to="/products" className="mt-8 inline-flex h-12 w-fit items-center gap-2 rounded-full bg-primary-ink px-6 text-[15px] font-semibold text-white hover:bg-primary-dark">
           {h.heroCta || 'Start shopping'} <ArrowRight className="size-[18px]" />
         </Link>
       </div>
@@ -69,14 +83,14 @@ function Hero({ banners, loading }) {
               <img
                 src={imgUrl(b.image, 1280)}
                 srcSet={srcSet(b.image, [480, 800, 1280, 1920])}
-                sizes="(min-width: 1280px) 1216px, 100vw"
+                sizes={HERO_SIZES}
                 alt={b.title && b.title !== 'all' ? b.title : 'Offer'}
                 width="1280"
                 height="427"
                 loading={n === 0 ? 'eager' : 'lazy'}
                 fetchPriority={n === 0 ? 'high' : undefined}
                 decoding={n === 0 ? 'sync' : 'async'}
-                className="aspect-[16/9] size-full object-cover sm:aspect-[3/1]"
+                className={cn('size-full object-cover sm:aspect-[3/1]', b.imageMobile ? 'aspect-[16/9]' : 'aspect-[3/1]')}
               />
             </picture>
           )
@@ -116,82 +130,65 @@ function Hero({ banners, loading }) {
   )
 }
 
-function Categories() {
+function CategorySidebar() {
   const { categories } = useStore()
   return (
-    <section>
-      <Head title="Shop by category" to="/products" link="All products" />
-      <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-4 sm:px-0 lg:grid-cols-7">
-        {!categories.length &&
-          Array.from({ length: 7 }).map((_, i) => (
-            <div key={i} className="w-[104px] shrink-0 sm:w-auto">
-              <Skeleton className="aspect-square rounded-2xl" />
-              <Skeleton className="mx-auto mt-2 h-4 w-2/3" />
-            </div>
+    <aside className="relative hidden rounded-2xl bg-surface lg:block" aria-label="Categories">
+      <div className="absolute inset-0 flex flex-col overflow-hidden p-2">
+        <div className="flex items-center gap-2 px-2.5 pb-2 pt-1.5 text-sm font-semibold">
+          <LayoutGrid className="size-4 text-primary-ink" /> Categories
+        </div>
+        <div className="no-scrollbar flex-1 overflow-y-auto">
+          {!categories.length && Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="mx-2 my-2 h-6" />)}
+          {categories.map((c) => (
+            <Link key={c._id} to={`/category/${c.slug}`} className="group flex items-center gap-3 rounded-lg px-2.5 py-[7px] text-sm text-ink-2 hover:bg-primary-soft hover:text-primary-ink">
+              <span className="size-6 shrink-0 overflow-hidden rounded-md bg-subtle">
+                {c.image && <img src={imgUrl(c.image, 48)} alt="" width="24" height="24" className="size-full object-cover" />}
+              </span>
+              <span className="flex-1 truncate">{c.name}</span>
+              <ChevronRight className="size-3.5 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" />
+            </Link>
           ))}
-        {categories.slice(0, 14).map((c) => (
-          <Link key={c._id} to={`/category/${c.slug}`} className="group w-[104px] shrink-0 sm:w-auto">
-            <div className="aspect-square overflow-hidden rounded-2xl bg-subtle">
-              {c.image && (
-                <img src={imgUrl(c.image, 200)} alt="" loading="lazy" decoding="async" width="200" height="200" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
-              )}
-            </div>
-            <div className="mt-2 line-clamp-2 text-center text-[13px] leading-snug text-ink-2 group-hover:text-ink sm:text-sm">{c.name}</div>
-          </Link>
-        ))}
+        </div>
       </div>
-    </section>
+    </aside>
   )
 }
 
-function Head({ title, subtitle, to, link = 'View all' }) {
+function Hero({ banners, loading }) {
   return (
-    <div className="mb-5 flex items-end justify-between gap-4">
-      <div>
-        <h2 className="text-xl font-semibold sm:text-2xl">{title}</h2>
-        {subtitle && <p className="mt-1 text-sm text-ink-2">{subtitle}</p>}
-      </div>
-      {to && (
-        <Link to={to} className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-ink-2 hover:text-ink">
-          {link} <ArrowRight className="size-4" />
-        </Link>
-      )}
+    <div className="grid gap-4 lg:grid-cols-[256px_1fr]">
+      <CategorySidebar />
+      <Carousel banners={banners} loading={loading} />
     </div>
   )
 }
 
-function Rail({ title, subtitle, to, products, loading }) {
-  if (!loading && !products?.length) return null
-  return (
-    <section>
-      <Head title={title} subtitle={subtitle} to={to} />
-      <div className="no-scrollbar -mx-4 grid auto-cols-[44%] grid-flow-col gap-3 overflow-x-auto px-4 sm:mx-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-3 sm:gap-x-5 sm:gap-y-7 sm:overflow-visible sm:px-0 lg:grid-cols-4 xl:grid-cols-5">
-        {loading
-          ? Array.from({ length: 5 }).map((_, i) => <ProductCardSkeleton key={i} />)
-          : products.slice(0, 10).map((p) => <ProductCard key={p._id} product={p} />)}
-      </div>
-    </section>
-  )
-}
+/* ---------------------------------------------------------------- service strip */
 
-const PROMISE_ICONS = [Banknote, RotateCcw, ShieldCheck, Truck]
+const PROMISE_STYLE = [
+  [Banknote, 'bg-success-soft text-success'],
+  [RotateCcw, 'bg-info-soft text-info'],
+  [ShieldCheck, 'bg-primary-soft text-primary-ink'],
+  [Truck, 'bg-warning-soft text-warning'],
+]
 
 function Promise() {
   const { site } = useStore()
   const items = site.promises?.length ? site.promises : []
   if (!items.length) return null
   return (
-    <section className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line lg:grid-cols-4">
+    <section className="grid grid-cols-2 gap-y-5 rounded-2xl bg-surface p-4 sm:p-5 lg:grid-cols-4 lg:divide-x lg:divide-line">
       {items.slice(0, 4).map((p, n) => {
-        const Icon = PROMISE_ICONS[n % 4]
+        const [Icon, cls] = PROMISE_STYLE[n % 4]
         return (
-          <div key={n} className="flex flex-col gap-3 bg-surface p-5 sm:flex-row sm:items-center sm:gap-4 sm:p-6">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-subtle">
-              <Icon className="size-5" strokeWidth={1.75} />
+          <div key={n} className="flex items-center gap-3 px-1 sm:gap-4 lg:px-5">
+            <span className={cn('grid size-11 shrink-0 place-items-center rounded-full sm:size-12', cls)}>
+              <Icon className="size-5 sm:size-[22px]" strokeWidth={1.9} />
             </span>
-            <div>
-              <div className="text-sm font-medium sm:text-[15px]">{p.title}</div>
-              <div className="mt-0.5 text-[13px] text-ink-3">{p.text}</div>
+            <div className="min-w-0">
+              <div className="text-[13px] font-semibold sm:text-[15px]">{p.title}</div>
+              <div className="mt-0.5 line-clamp-2 text-xs text-ink-3 sm:text-[13px]">{p.text}</div>
             </div>
           </div>
         )
@@ -199,6 +196,197 @@ function Promise() {
     </section>
   )
 }
+
+/* ---------------------------------------------------------------- shared */
+
+function Panel({ className, children }) {
+  return <section className={cn('rounded-2xl bg-surface p-4 sm:p-6', className)}>{children}</section>
+}
+
+function Head({ icon: Icon, tone = 'bg-primary-soft text-primary-ink', title, subtitle, to, link = 'View all' }) {
+  return (
+    <div className="mb-4 flex items-center justify-between gap-4 sm:mb-5">
+      <div className="flex min-w-0 items-center gap-3">
+        {Icon && (
+          <span className={cn('hidden size-10 shrink-0 place-items-center rounded-xl sm:grid', tone)}>
+            <Icon className="size-5" />
+          </span>
+        )}
+        <div className="min-w-0">
+          <h2 className="truncate text-lg font-semibold tracking-tight sm:text-xl">{title}</h2>
+          {subtitle && <p className="truncate text-[13px] text-ink-3 sm:text-sm">{subtitle}</p>}
+        </div>
+      </div>
+      {to && (
+        <Link to={to} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-line-strong px-3 text-[13px] font-medium text-ink-2 transition-colors hover:border-ink hover:text-ink sm:h-9 sm:px-3.5">
+          <span className="sm:hidden">See all</span>
+          <span className="hidden sm:inline">{link}</span> <ArrowRight className="size-3.5" />
+        </Link>
+      )}
+    </div>
+  )
+}
+
+function Cards({ products, loading, count = 10, rank }) {
+  if (loading) return Array.from({ length: 5 }).map((_, i) => <ProductCardSkeleton key={i} />)
+  return (products || []).slice(0, count).map((p, i) => <ProductCard key={p._id} product={p} rank={rank ? i + 1 : undefined} />)
+}
+
+/* ---------------------------------------------------------------- categories */
+
+function Categories() {
+  const { categories } = useStore()
+  return (
+    <Panel>
+      <Head icon={LayoutGrid} title="Shop by category" subtitle="Find what you need, faster" to="/products" link="All products" />
+      <div className="no-scrollbar -mx-4 grid auto-cols-[76px] grid-flow-col grid-rows-2 gap-x-3 gap-y-4 overflow-x-auto px-4 sm:mx-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-5 sm:grid-rows-none sm:gap-x-2 sm:gap-y-5 sm:overflow-visible sm:px-0 lg:grid-cols-7">
+        {!categories.length &&
+          Array.from({ length: 7 }).map((_, i) => (
+            <div key={i}>
+              <Skeleton className="mx-auto aspect-square w-full max-w-[112px] rounded-full" />
+              <Skeleton className="mx-auto mt-2 h-4 w-2/3" />
+            </div>
+          ))}
+        {categories.slice(0, 14).map((c, n) => (
+          <Link key={c._id} to={`/category/${c.slug}`} className="group text-center">
+            <div
+              className="mx-auto grid aspect-square w-full max-w-[112px] place-items-center overflow-hidden rounded-full p-2 transition-transform duration-300 group-hover:-translate-y-1 sm:p-2.5"
+              style={{ background: TINTS[n % TINTS.length] }}
+            >
+              {c.image && (
+                <img src={imgUrl(c.image, 200)} alt="" loading="lazy" decoding="async" width="100" height="100" className="size-full rounded-full object-cover" />
+              )}
+            </div>
+            <div className="mt-2 line-clamp-2 text-xs font-medium leading-snug text-ink-2 group-hover:text-primary-ink sm:text-[13px]">{c.name}</div>
+          </Link>
+        ))}
+      </div>
+    </Panel>
+  )
+}
+
+/* ---------------------------------------------------------------- deals */
+
+function Deals({ products, loading }) {
+  if (!loading && !products?.length) return null
+  const maxOff = Math.max(
+    0,
+    ...(products || []).map((p) => (p.price > p.discountPrice && p.discountPrice > 0 ? Math.round(((p.price - p.discountPrice) / p.price) * 100) : 0))
+  )
+  return (
+    <section className="overflow-hidden rounded-2xl bg-ink p-4 sm:p-6">
+      <div className="grid gap-5 lg:grid-cols-[220px_1fr] lg:gap-6">
+        <div className="flex items-center justify-between gap-4 text-white lg:flex-col lg:items-start lg:justify-center">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-ink px-3 py-1 text-xs font-semibold uppercase tracking-wider">
+              <Flame className="size-3.5" /> Hot deals
+            </span>
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl lg:text-4xl">
+              {maxOff > 0 ? <>Up to <span className="text-primary">{maxOff}%</span> off</> : 'On sale now'}
+            </h2>
+            <p className="mt-2 hidden text-sm text-white/60 lg:block">Prices cut on products customers love. While stock lasts.</p>
+          </div>
+          <Link to="/products?deals=true" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-ink hover:bg-white/90 lg:mt-6 lg:h-11 lg:px-5">
+            See all <span className="hidden sm:inline">deals</span> <ArrowRight className="size-4" />
+          </Link>
+        </div>
+        <div className={scroller('lg:auto-cols-[calc((100%-36px)/4)] xl:auto-cols-[calc((100%-48px)/5)]')}>
+          <Cards products={products} loading={loading} />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* ---------------------------------------------------------------- product rails */
+
+function Rail({ icon, tone, title, subtitle, to, products, loading, rank }) {
+  if (!loading && !products?.length) return null
+  return (
+    <Panel>
+      <Head icon={icon} tone={tone} title={title} subtitle={subtitle} to={to} />
+      <div className={scroller('lg:grid-flow-row lg:grid-cols-4 lg:overflow-visible xl:grid-cols-5')}>
+        <Cards products={products} loading={loading} rank={rank} />
+      </div>
+    </Panel>
+  )
+}
+
+function SideTile({ to, bg, badge, title, text, cta, image }) {
+  return (
+    <Link to={to} className="group relative flex min-h-[150px] items-center justify-between gap-4 overflow-hidden rounded-2xl p-5 lg:min-h-0 lg:flex-col lg:items-start lg:justify-start lg:p-6" style={{ background: bg }}>
+      <div className="relative z-10">
+        {badge}
+        <h2 className="mt-2 text-xl font-semibold tracking-tight lg:mt-3 lg:text-2xl">{title}</h2>
+        {text && <p className="mt-1 max-w-[220px] text-sm text-ink-2">{text}</p>}
+        <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold">
+          {cta} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+        </span>
+      </div>
+      {image && (
+        <img
+          src={imgUrl(image, 360)}
+          alt=""
+          loading="lazy"
+          width="180"
+          height="180"
+          className="size-24 shrink-0 rounded-2xl object-cover shadow-card transition-transform duration-500 group-hover:scale-[1.03] lg:absolute lg:bottom-6 lg:left-6 lg:size-[176px] lg:rounded-3xl"
+        />
+      )}
+    </Link>
+  )
+}
+
+const sideGrid = scroller('lg:grid-flow-row lg:grid-cols-3 lg:overflow-visible xl:grid-cols-4')
+
+function NewArrivals({ products, loading }) {
+  if (!loading && !products?.length) return null
+  return (
+    <section className="grid gap-4 lg:grid-cols-[240px_1fr]">
+      <SideTile
+        to="/products?isNew=true"
+        bg="var(--color-primary-soft)"
+        badge={
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-xs font-semibold text-primary-ink">
+            <Sparkles className="size-3.5" /> Just in
+          </span>
+        }
+        title="New arrivals"
+        text="Fresh products added to the store."
+        cta="Explore new"
+        image={products?.[0]?.images?.[0]}
+      />
+      <Panel>
+        <div className={sideGrid}>
+          <Cards products={products} loading={loading} count={8} />
+        </div>
+      </Panel>
+    </section>
+  )
+}
+
+function Departments({ groups }) {
+  if (!groups?.length) return null
+  return groups.map((g, n) => (
+    <section key={g.category._id} className="grid gap-4 lg:grid-cols-[240px_1fr]">
+      <SideTile
+        to={`/category/${g.category.slug}`}
+        bg={TINTS[(n + 1) % TINTS.length]}
+        badge={<span className="text-xs font-semibold uppercase tracking-wider text-ink-3">Department</span>}
+        title={g.category.name}
+        cta="Shop now"
+        image={g.category.image}
+      />
+      <Panel>
+        <div className={sideGrid}>
+          <Cards products={g.products} count={8} />
+        </div>
+      </Panel>
+    </section>
+  ))
+}
+
+/* ---------------------------------------------------------------- page */
 
 export default function Home() {
   const { site } = useStore()
@@ -218,36 +406,55 @@ export default function Home() {
   }, [])
 
   const loading = !data && !error
-  const sections = site.home?.sections?.length ? site.home.sections : DEFAULT_SECTIONS
+  // Saved settings may predate newer sections: those are added at the end, switched on
+  const saved = site.home?.sections?.length ? site.home.sections : []
+  const sections = [...saved, ...SECTION_IDS.filter((id) => !saved.some((s) => s.id === id)).map((id) => ({ id, enabled: true }))]
 
   const render = (id) => {
     switch (id) {
       case 'hero':
         return <Hero banners={banners} loading={bLoading} />
+      case 'promise':
+        return <Promise />
       case 'categories':
         return <Categories />
       case 'deals':
-        return <Rail title="Today's deals" subtitle="Marked down for a limited time" to="/products?deals=true" products={data?.deals} loading={loading} />
+        return <Deals products={data?.deals} loading={loading} />
       case 'featured':
-        return <Rail title="Featured" to="/products?featured=true" products={data?.featured} loading={loading} />
-      case 'promise':
-        return <Promise />
+        return <Rail icon={Star} title="Featured products" subtitle="Hand-picked by our team" to="/products?featured=true" products={data?.featured} loading={loading} />
       case 'new':
-        return <Rail title="New arrivals" to="/products?isNew=true" products={data?.isNew} loading={loading} />
+        return <NewArrivals products={data?.isNew} loading={loading} />
+      case 'departments':
+        return <Departments groups={data?.byCategory} />
       case 'popular':
-        return <Rail title="Best sellers" subtitle="What other customers are buying" to="/products?sort=popular" products={data?.popular} loading={loading} />
+        return (
+          <Rail
+            icon={Trophy}
+            tone="bg-warning-soft text-warning"
+            title="Best sellers"
+            subtitle="What other customers are buying"
+            to="/products?sort=popular"
+            products={data?.popular}
+            loading={loading}
+            rank
+          />
+        )
       default:
         return null
     }
   }
 
   return (
-    <div className="container-x space-y-12 pb-4 pt-4 sm:space-y-16 sm:pt-6">
-      {sections.filter((s) => s.enabled !== false).map((s) => (
-        <div key={s.id}>{render(s.id)}</div>
-      ))}
+    <div className="container-x space-y-4 pb-4 pt-4 sm:space-y-6 sm:pt-5">
+      {sections
+        .filter((s) => s.enabled !== false)
+        .map((s) => (
+          <div key={s.id} className="space-y-4 empty:hidden sm:space-y-6">
+            {render(s.id)}
+          </div>
+        ))}
       {error && (
-        <div className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-ink-2">
+        <div className="rounded-2xl bg-surface p-8 text-center text-sm text-ink-2">
           We couldn't load products right now. <button onClick={() => location.reload()} className="font-medium text-ink underline underline-offset-4">Try again</button>
         </div>
       )}

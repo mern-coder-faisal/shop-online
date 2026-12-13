@@ -37,7 +37,7 @@
           l.imageSrcset = widths.map(function (w) {
             return 'https://wsrv.nl/?url=' + encodeURIComponent(img) + '&w=' + w + '&fit=cover&output=webp&q=78&we ' + w + 'w'
           }).join(', ')
-          l.imageSizes = mobile ? '100vw' : '(min-width: 1280px) 1216px, 100vw'
+          l.imageSizes = mobile ? '100vw' : '(min-width: 1280px) 944px, (min-width: 1024px) calc(100vw - 336px), 100vw'
           document.head.appendChild(l)
         })
       })()

@@ -93,12 +93,26 @@ router.get('/home', async (req, res) => {
   try {
     const base = { isActive: true };
     const [featured, isNew, popular, deals] = await Promise.all([
-      Product.find({ ...base, featured: true }).populate('category', 'name slug').sort({ createdAt: -1 }).limit(8).lean(),
-      Product.find({ ...base, isNew: true }).populate('category', 'name slug').sort({ createdAt: -1 }).limit(8).lean(),
-      Product.find(base).populate('category', 'name slug').sort({ sold: -1 }).limit(8).lean(),
-      Product.find({ ...base, discountPrice: { $gt: 0 } }).populate('category', 'name slug').sort({ createdAt: -1 }).limit(8).lean(),
+      Product.find({ ...base, featured: true }).populate('category', 'name slug').sort({ createdAt: -1 }).limit(10).lean(),
+      Product.find({ ...base, isNew: true }).populate('category', 'name slug').sort({ createdAt: -1 }).limit(10).lean(),
+      Product.find(base).populate('category', 'name slug').sort({ sold: -1 }).limit(10).lean(),
+      Product.find({ ...base, discountPrice: { $gt: 0 } }).populate('category', 'name slug').sort({ createdAt: -1 }).limit(10).lean(),
     ]);
-    res.json({ featured, isNew, popular, deals });
+    // Up to 4 categories with their best sellers, for the "shop by department" rows
+    const Category = require('../models/Category');
+    const cats = await Category.find({ isActive: { $ne: false }, parent: null }).sort({ order: 1, createdAt: 1 }).limit(12).lean();
+    const byCategory = (
+      await Promise.all(
+        cats.map(async (c) => ({
+          category: { _id: c._id, name: c.name, slug: c.slug, image: c.image },
+          products: await Product.find({ ...base, category: c._id }).sort({ sold: -1 }).limit(10).lean(),
+        }))
+      )
+    )
+      .filter((g) => g.products.length >= 4)
+      .slice(0, 4);
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json({ featured, isNew, popular, deals, byCategory });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

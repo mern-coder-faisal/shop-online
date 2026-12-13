@@ -74,7 +74,7 @@ export default function SearchBox({ autoFocus = false, onDone, className, size =
 
   return (
     <div ref={boxRef} className={cn('relative w-full', className)}>
-      <form onSubmit={submit} role="search">
+      <form onSubmit={submit} role="search" className="relative" style={size === 'lg' ? { '--sb-r': '124px', '--sb-r2': '116px' } : { '--sb-r': '14px', '--sb-r2': '8px' }}>
         <label htmlFor={listId + 'i'} className="sr-only">Search products</label>
         <Search className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-ink-3" />
         <input
@@ -93,17 +93,24 @@ export default function SearchBox({ autoFocus = false, onDone, className, size =
           aria-expanded={showPanel}
           aria-controls={listId}
           className={cn(
-            'w-full rounded-xl border border-transparent bg-subtle pl-10 pr-10 text-[15px] text-ink placeholder:text-ink-3 outline-none transition-[border-color,background-color,box-shadow] hover:bg-line/60 focus:border-line-strong focus:bg-surface focus:ring-4 focus:ring-ink/5 [&::-webkit-search-cancel-button]:hidden',
-            size === 'lg' ? 'h-12' : 'h-11'
+            'w-full pl-10 text-[15px] text-ink placeholder:text-ink-3 outline-none transition-[border-color,background-color,box-shadow] [&::-webkit-search-cancel-button]:hidden',
+            size === 'lg'
+              ? 'h-12 rounded-full border-2 border-ink bg-surface pr-[132px] focus:border-primary focus:ring-4 focus:ring-primary/15'
+              : 'h-11 rounded-xl border border-transparent bg-subtle pr-10 hover:bg-line/60 focus:border-line-strong focus:bg-surface focus:ring-4 focus:ring-ink/5'
           )}
         />
         {loading ? (
-          <Loader2 className="absolute right-3.5 top-1/2 size-4 -translate-y-1/2 animate-spin text-ink-3" />
+          <Loader2 className="absolute top-1/2 size-4 right-[var(--sb-r)] -translate-y-1/2 animate-spin text-ink-3" />
         ) : q ? (
-          <button type="button" onClick={() => { setQ(''); inputRef.current?.focus() }} className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-ink-3 hover:bg-line/60 hover:text-ink" aria-label="Clear search">
+          <button type="button" onClick={() => { setQ(''); inputRef.current?.focus() }} className="absolute right-[var(--sb-r2)] top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-ink-3 hover:bg-line/60 hover:text-ink" aria-label="Clear search">
             <X className="size-4" />
           </button>
         ) : null}
+        {size === 'lg' && (
+          <button type="submit" className="absolute right-1.5 top-1/2 inline-flex h-9 -translate-y-1/2 items-center gap-1.5 rounded-full bg-primary-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-ink">
+            <Search className="size-4" /> Search
+          </button>
+        )}
       </form>
 
       {showPanel && (
