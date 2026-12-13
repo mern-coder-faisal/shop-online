@@ -28,7 +28,7 @@ export default function SearchBox({ autoFocus = false, onDone, className, size =
     setLoading(true)
     const ctrl = new AbortController()
     const t = setTimeout(() => {
-      api.get('/products', { params: { search: term, limit: 6 }, signal: ctrl.signal })
+      api.get('/products', { silent: true, params: { search: term, limit: 6 }, signal: ctrl.signal })
         .then((r) => {
           setResults(r.data.products || [])
           setActive(-1)

@@ -1,5 +1,9 @@
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { lazy, Suspense, useEffect } from 'react'
+import TopProgress from './components/TopProgress'
+import { setLoading } from './api'
+import { Skeleton } from './components/ui/display'
+import { ProductCardSkeleton, gridCls } from './components/ProductCard'
 import { StoreProvider } from './context/StoreContext'
 import Header from './components/Header'
 import Footer from './components/Footer'
@@ -77,14 +81,59 @@ function FullPageLoader() {
   )
 }
 
+// Route-shaped skeleton while a page's code downloads; also drives the top bar
 function PageLoader() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    setLoading(1)
+    return () => setLoading(-1)
+  }, [])
+  if (pathname.startsWith('/product/')) return <ProductSkeleton />
+  if (pathname.startsWith('/products') || pathname.startsWith('/category')) return <GridSkeleton />
   return (
-    <div className="container-x py-10">
-      <div className="h-7 w-48 animate-pulse rounded-lg bg-subtle" />
-      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="aspect-[4/5] animate-pulse rounded-2xl bg-subtle" />
-        ))}
+    <div className="container-x max-w-3xl py-10">
+      <Skeleton className="h-4 w-40" />
+      <Skeleton className="mt-4 h-9 w-2/3" />
+      <div className="mt-8 space-y-3 rounded-2xl border border-line bg-surface p-6">
+        {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-12 rounded-xl" />)}
+      </div>
+    </div>
+  )
+}
+
+function GridSkeleton() {
+  return (
+    <div className="container-x py-6">
+      <Skeleton className="h-4 w-32" />
+      <Skeleton className="mt-4 h-9 w-56" />
+      <div className="mt-8 grid gap-6 lg:grid-cols-[240px_1fr]">
+        <div className="hidden space-y-3 lg:block">{Array.from({ length: 10 }).map((_, i) => <Skeleton key={i} className="h-8" />)}</div>
+        <div className={gridCls}>{Array.from({ length: 10 }).map((_, i) => <ProductCardSkeleton key={i} />)}</div>
+      </div>
+    </div>
+  )
+}
+
+function ProductSkeleton() {
+  return (
+    <div className="container-x py-6">
+      <Skeleton className="h-4 w-64" />
+      <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-12">
+        <div>
+          <Skeleton className="aspect-square rounded-2xl" />
+          <div className="mt-3 flex gap-2">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="size-16 rounded-xl" />)}</div>
+        </div>
+        <div>
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="mt-3 h-8 w-11/12" />
+          <Skeleton className="mt-2 h-8 w-2/3" />
+          <Skeleton className="mt-4 h-4 w-40" />
+          <Skeleton className="mt-6 h-10 w-48" />
+          <Skeleton className="mt-8 h-4 w-20" />
+          <div className="mt-3 flex gap-2">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-10 w-20 rounded-xl" />)}</div>
+          <div className="mt-8 grid grid-cols-2 gap-3"><Skeleton className="h-12 rounded-xl" /><Skeleton className="h-12 rounded-xl" /></div>
+          <Skeleton className="mt-8 h-28 rounded-2xl" />
+        </div>
       </div>
     </div>
   )
@@ -105,6 +154,7 @@ function StoreLayout() {
         Skip to content
       </a>
       <ScrollToTop />
+      <TopProgress />
       <Header />
       <main id="main" className="flex-1">
         <Suspense fallback={<PageLoader />}>

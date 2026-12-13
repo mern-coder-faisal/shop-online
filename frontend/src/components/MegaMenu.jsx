@@ -12,7 +12,7 @@ const load = (slug) => {
   if (!cache.has(slug)) {
     cache.set(
       slug,
-      api.get('/products', { params: { category: slug, limit: 8, sort: 'popular' } })
+      api.get('/products', { params: { category: slug, limit: 8, sort: 'popular' }, silent: true })
         .then((r) => r.data.products || r.data || [])
         .catch(() => { cache.delete(slug); return [] })
     )

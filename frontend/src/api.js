@@ -6,11 +6,31 @@ export const API_ORIGIN = import.meta.env.VITE_API_URL || ''
 
 const api = axios.create({ baseURL: API_ORIGIN ? `${API_ORIGIN}/api` : '/api', timeout: 20000 })
 
+// Requests in flight, for the top loading bar
+let pending = 0
+const listeners = new Set()
+export const onLoading = (fn) => (listeners.add(fn), () => listeners.delete(fn))
+export const setLoading = (delta) => {
+  pending = Math.max(0, pending + delta)
+  listeners.forEach((fn) => fn(pending))
+}
+const done = (x) => (setLoading(-1), x)
+const fail = (e) => (setLoading(-1), Promise.reject(e))
+
 api.interceptors.request.use((config) => {
+  if (config.method === 'get' && !config.silent) {
+    setLoading(1)
+    config._counted = true
+  }
   const token = localStorage.getItem('token')
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
+
+api.interceptors.response.use(
+  (r) => (r.config._counted ? done(r) : r),
+  (e) => (e.config?._counted ? fail(e) : Promise.reject(e))
+)
 
 // Friendly message from any API error
 export const errMsg = (err, fallback = 'Something went wrong. Please try again.') =>

@@ -130,3 +130,36 @@
 }
 .pr-range::-webkit-slider-runnable-track { background: transparent; }
 .pr-range::-moz-range-track { background: transparent; }
+
+/* Loading placeholders: a soft light sweep, like social feeds */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-subtle);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+  animation: shimmer 1.3s ease-in-out infinite;
+}
+@keyframes shimmer { to { transform: translateX(100%) } }
+
+/* Top loading bar */
+.top-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 200;
+  height: 3px;
+  pointer-events: none;
+  transform-origin: left;
+  background: var(--color-primary);
+  box-shadow: 0 0 10px var(--color-primary);
+  transition: transform 300ms ease-out, opacity 300ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after { animation: none; }
+}

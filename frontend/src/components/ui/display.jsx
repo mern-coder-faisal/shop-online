@@ -2,7 +2,7 @@ import { Star } from 'lucide-react'
 import { cn } from '../../lib/utils'
 
 export const Skeleton = ({ className, ...props }) => (
-  <div className={cn('animate-pulse rounded-lg bg-subtle', className)} {...props} />
+  <div className={cn('skeleton rounded-lg', className)} aria-hidden="true" {...props} />
 )
 
 export function EmptyState({ icon: Icon, title, text, action, className }) {
