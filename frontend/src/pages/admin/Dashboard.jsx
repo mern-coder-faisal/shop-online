@@ -65,7 +65,7 @@ function ChartTooltip({ active, payload, label }) {
 
 function Panel({ title, action, children, className }) {
   return (
-    <Card className={cn('flex flex-col', className)}>
+    <Card className={cn('flex min-w-0 flex-col', className)}>
       <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
         <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
         {action}
