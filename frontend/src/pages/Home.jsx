@@ -22,7 +22,7 @@ const TINTS = ['#FFF1EA', '#E8F5EC', '#E8EFFD', '#FEF3E2', '#F3EAFD', '#E3F4F6',
 
 const scroller = (desktop) =>
   cn(
-    '-mx-4 grid auto-cols-[57%] grid-flow-col gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] [scrollbar-color:#C44B15_#FFF2EB] [&::-webkit-scrollbar]:h-2 sm:-mx-6 sm:auto-cols-[31%] sm:px-6 lg:mx-0 lg:px-0 sm:[scrollbar-width:none] sm:[&::-webkit-scrollbar]:hidden [&::-webkit-scrollbar-track]:bg-[#FFF2EB] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-y-2 [&::-webkit-scrollbar-thumb]:border-[#FFF2EB] [&::-webkit-scrollbar-thumb]:bg-[#C44B15] [&::-webkit-scrollbar-thumb]:bg-clip-padding',
+    'grid auto-cols-[57%] grid-flow-col gap-3 overflow-x-auto pb-2 [scrollbar-width:thin] [scrollbar-color:#C44B15_#FFF2EB] [&::-webkit-scrollbar]:h-2 sm:auto-cols-[31%] sm:[scrollbar-width:none] sm:[&::-webkit-scrollbar]:hidden [&::-webkit-scrollbar-track]:bg-[#FFF2EB] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-y-2 [&::-webkit-scrollbar-thumb]:border-[#FFF2EB] [&::-webkit-scrollbar-thumb]:bg-[#C44B15] [&::-webkit-scrollbar-thumb]:bg-clip-padding',
     desktop
   )
 
