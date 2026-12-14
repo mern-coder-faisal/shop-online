@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  ArrowRight, ChevronLeft, ChevronRight, Banknote, RotateCcw, ShieldCheck, Truck, Flame, Sparkles, Star, Trophy, LayoutGrid,
+  ArrowRight, ChevronLeft, ChevronRight, Banknote, RotateCcw, ShieldCheck, Truck, Flame, Zap, BadgeCheck, TrendingUp, LayoutGrid,
 } from 'lucide-react'
 import api, { imgUrl } from '../api'
 import { useStore } from '../context/StoreContext'
@@ -610,7 +610,7 @@ function NewArrivals({ products, loading }) {
         bg="var(--color-primary-soft)"
         badge={
           <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-xs font-semibold text-primary-ink">
-            <Sparkles className="size-3.5" /> Just in
+            <Zap className="size-3.5" /> Just in
           </span>
         }
         title="New arrivals"
@@ -687,7 +687,7 @@ export default function Home() {
       case 'deals':
         return <Deals products={data?.deals} loading={loading} />
       case 'featured':
-        return <Rail icon={Star} title="Featured products" subtitle="Hand-picked by our team" to="/products?featured=true" products={data?.featured} loading={loading} />
+        return <Rail icon={BadgeCheck} title="Featured products" subtitle="Hand-picked by our team" to="/products?featured=true" products={data?.featured} loading={loading} />
       case 'new':
         return <NewArrivals products={data?.isNew} loading={loading} />
       case 'departments':
@@ -695,7 +695,7 @@ export default function Home() {
       case 'popular':
         return (
           <Rail
-            icon={Trophy}
+            icon={TrendingUp}
             tone="bg-warning-soft text-warning"
             title="Best sellers"
             subtitle="What other customers are buying"
