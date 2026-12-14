@@ -75,7 +75,7 @@ export default function AdminBanners() {
 
   return (
     <div>
-      <PageHeader title="Banners" description="Large images in the home page slider. Use 1600×600 for desktop and 800×800 for mobile." actions={<Button onClick={() => open(null)}><Plus /> Add banner</Button>} />
+      <PageHeader title="Banners" description="Large images in the home page slider. Desktop shows 3:1 (~1600×533), mobile shows 16:9 (~800×450) when a mobile image is set." actions={<Button onClick={() => open(null)}><Plus /> Add banner</Button>} />
 
       {error ? (
         <Card><ErrorState message="Could not load banners." onRetry={load} /></Card>
@@ -131,8 +131,8 @@ export default function AdminBanners() {
           <DialogHeader><DialogTitle>{editing === 'new' ? 'New banner' : 'Edit banner'}</DialogTitle></DialogHeader>
           <form onSubmit={save} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-[1fr_160px]">
-              <ImageUploadField label="Desktop image" value={form.image} onChange={(v) => { setErr(''); setForm({ ...form, image: v }) }} aspect="aspect-[8/3]" maxPx={2000} hint="1600×600 recommended" />
-              <ImageUploadField label="Mobile image" value={form.imageMobile} onChange={(v) => setForm({ ...form, imageMobile: v })} aspect="aspect-square" maxPx={1000} hint="Optional" />
+              <ImageUploadField label="Desktop image" value={form.image} onChange={(v) => { setErr(''); setForm({ ...form, image: v }) }} aspect="aspect-[8/3]" maxPx={2000} hint="1600×533 (3:1) recommended" />
+              <ImageUploadField label="Mobile image" value={form.imageMobile} onChange={(v) => setForm({ ...form, imageMobile: v })} aspect="aspect-[16/9]" maxPx={1000} hint="800×450 (16:9), optional" />
             </div>
             {err && <p className="text-[13px] text-danger">{err}</p>}
             <div className="grid gap-4 sm:grid-cols-2">
