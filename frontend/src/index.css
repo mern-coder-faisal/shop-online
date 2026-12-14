@@ -4,10 +4,10 @@
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-heading: var(--font-sans);
 
-  --color-canvas: #FFFDFB;
+  --color-canvas: #FAF7F4;
   --color-surface: #FFFFFF;
-  --color-subtle: #F2F4F7;
-  --color-line: #E6E8EE;
+  --color-subtle: #F5F1EC;
+  --color-line: #EBE6E0;
   --color-line-strong: #D0D5DD;
   --color-ink: #0E1024;
   --color-ink-2: #475467;
