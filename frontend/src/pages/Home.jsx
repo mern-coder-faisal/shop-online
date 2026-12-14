@@ -92,24 +92,43 @@ function Carousel({ banners, loading }) {
   const { site } = useStore()
   const [i, setI] = useState(0)
   const track = useRef(null)
+  const auto = useRef(false)
   const count = banners.length
+  // Slides rendered = banners + a clone of the first, so the loop is seamless
+  const total = count + 1
+  const active = i === count ? 0 : i
 
   useEffect(() => {
     if (count < 2) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const t = setInterval(() => setI((x) => (x + 1) % count), 6000)
+    const t = setInterval(() => setI((x) => (x + 1) % total), 6000)
     return () => clearInterval(t)
-  }, [count])
+  }, [count, total])
 
   useEffect(() => {
     const el = track.current
-    if (el) el.scrollTo({ left: el.clientWidth * i, behavior: 'smooth' })
-  }, [i])
+    if (!el) return
+    auto.current = true
+    if (i === count) {
+      // On the clone of slide 1: glide to it, then jump back to the real first slide
+      el.scrollTo({ left: el.clientWidth * i, behavior: 'smooth' })
+      const t = setTimeout(() => {
+        el.scrollTo({ left: 0, behavior: 'auto' })
+        setI(0)
+        auto.current = false
+      }, 700)
+      return () => clearTimeout(t)
+    }
+    el.scrollTo({ left: el.clientWidth * i, behavior: 'smooth' })
+    const t = setTimeout(() => { auto.current = false }, 700)
+    return () => clearTimeout(t)
+  }, [i, count])
 
   const onScroll = () => {
+    if (auto.current) return
     const el = track.current
     if (!el) return
-    const n = Math.round(el.scrollLeft / el.clientWidth)
+    const n = Math.min(count, Math.round(el.scrollLeft / el.clientWidth))
     if (n !== i) setI(n)
   }
 
@@ -133,10 +152,13 @@ function Carousel({ banners, loading }) {
     )
   }
 
+  const slides = [...banners, banners[0]]
+
   return (
     <div className="group relative" aria-roledescription="carousel" aria-label="Featured offers">
       <div ref={track} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-2xl bg-subtle">
-        {banners.map((b, n) => {
+        {slides.map((b, n) => {
+          const isClone = n === count
           const mediaCls = cn('size-full object-cover sm:aspect-[3/1]', b.imageMobile && !b.video ? 'aspect-[16/9]' : 'aspect-[3/1]')
           const img = b.video ? (
             <video
@@ -166,7 +188,7 @@ function Carousel({ banners, loading }) {
             </picture>
           )
           return (
-            <div key={b._id} className="w-full shrink-0 snap-start" aria-roledescription="slide" aria-label={`${n + 1} of ${count}`}>
+            <div key={isClone ? `clone-${b._id}` : b._id} className="w-full shrink-0 snap-start" aria-roledescription="slide" aria-label={`${(n % count) + 1} of ${count}`}>
               {b.link ? (
                 b.link.startsWith('http') ? <a href={b.link}>{img}</a> : <Link to={b.link}>{img}</Link>
               ) : (
@@ -178,10 +200,10 @@ function Carousel({ banners, loading }) {
       </div>
       {count > 1 && (
         <>
-          <button onClick={() => setI((i - 1 + count) % count)} aria-label="Previous slide" className="absolute left-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-ink opacity-0 shadow-pop transition-opacity group-hover:opacity-100 sm:grid">
+          <button onClick={() => setI((i - 1 + total) % total)} aria-label="Previous slide" className="absolute left-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-ink opacity-0 shadow-pop transition-opacity group-hover:opacity-100 sm:grid">
             <ChevronLeft className="size-5" />
           </button>
-          <button onClick={() => setI((i + 1) % count)} aria-label="Next slide" className="absolute right-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-ink opacity-0 shadow-pop transition-opacity group-hover:opacity-100 sm:grid">
+          <button onClick={() => setI((i + 1) % total)} aria-label="Next slide" className="absolute right-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-ink opacity-0 shadow-pop transition-opacity group-hover:opacity-100 sm:grid">
             <ChevronRight className="size-5" />
           </button>
           <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
@@ -190,7 +212,7 @@ function Carousel({ banners, loading }) {
                 key={b._id}
                 onClick={() => setI(n)}
                 aria-label={`Go to slide ${n + 1}`}
-                aria-current={n === i}
+                aria-current={n === active}
                 className={cn('h-1.5 rounded-full bg-white/90 transition-[width,opacity]', n === i ? 'w-6' : 'w-1.5 opacity-60')}
               />
             ))}
