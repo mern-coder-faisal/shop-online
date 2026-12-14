@@ -13,8 +13,8 @@ export default function MobileNav() {
 
   const items = [
     { to: '/', icon: Home, label: 'Home', active: pathname === '/' },
-    { to: '/products', icon: LayoutGrid, label: 'Shop', active: pathname.startsWith('/products') || pathname.startsWith('/category') },
     { icon: Search, label: 'Search', onClick: () => setSearchOpen(true) },
+    { to: '/products', icon: LayoutGrid, label: 'Shop', active: pathname.startsWith('/products') || pathname.startsWith('/category'), center: true },
     { icon: ShoppingBag, label: 'Cart', onClick: () => setCartOpen(true), badge: cartCount },
     { to: user ? '/account' : '/login', icon: User, label: user ? 'Account' : 'Log in', active: ['/account', '/orders', '/login', '/register'].includes(pathname) },
   ]
@@ -27,6 +27,21 @@ export default function MobileNav() {
       >
         <div className="grid h-16 grid-cols-5">
           {items.map((it) => {
+            if (it.center) {
+              return (
+                <Link
+                  key={it.label}
+                  to={it.to}
+                  className="relative flex flex-col items-center justify-end gap-1"
+                  aria-current={it.active ? 'page' : undefined}
+                >
+                  <span className="-mt-7 grid size-14 place-items-center rounded-full bg-[#FA5A09] text-white shadow-[0_8px_20px_rgba(250,90,9,0.4)] ring-4 ring-surface">
+                    <it.icon className="size-6" strokeWidth={2} />
+                  </span>
+                  <span className={cn('pb-0.5 text-[11px] leading-none', it.active ? 'font-medium text-ink' : 'text-ink-3')}>{it.label}</span>
+                </Link>
+              )
+            }
             const inner = (
               <>
                 <span className="relative">
