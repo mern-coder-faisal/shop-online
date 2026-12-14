@@ -10,6 +10,7 @@ import { EmptyState, Skeleton, Switch } from '../../components/ui/misc'
 import { Badge } from '../../components/ui/badge'
 import { PageHeader, ErrorState, useConfirm } from '../../components/admin/kit'
 import ImageUploadField from '../../components/admin/ImageUploadField'
+import { videoEmbedUrl } from '../../lib/utils'
 
 const EMPTY = { title: '', subtitle: '', image: '', imageMobile: '', video: '', link: '', order: 0, isActive: true }
 
@@ -88,7 +89,11 @@ export default function AdminBanners() {
             <Card key={b._id} className="overflow-hidden">
               <div className="relative aspect-[8/3] bg-subtle">
                 {b.video ? (
-                  <video src={b.video} muted playsInline preload="metadata" className="size-full object-cover" />
+                  videoEmbedUrl(b.video) ? (
+                    <iframe src={videoEmbedUrl(b.video)} title="" className="size-full border-0" allow="autoplay" />
+                  ) : (
+                    <video src={b.video} muted playsInline preload="metadata" className="size-full object-cover" />
+                  )
                 ) : (
                   <img src={imgUrl(b.image, 800)} alt="" className="size-full object-cover" />
                 )}
@@ -136,7 +141,7 @@ export default function AdminBanners() {
                 <Input id="b-link" value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} placeholder="/products" />
               </Field>
             </div>
-            <Field label="Video URL" htmlFor="b-video" hint="Optional — direct .mp4/.webm link. Plays instead of the image." optional>
+            <Field label="Video URL" htmlFor="b-video" hint="Optional — Vimeo / YouTube link or direct .mp4/.webm file. Plays instead of the image." optional>
               <Input id="b-video" value={form.video || ''} onChange={(e) => setForm({ ...form, video: e.target.value })} placeholder="https://…/banner.mp4" />
             </Field>
             <label className="flex items-center justify-between gap-3 rounded-xl border border-line px-3.5 h-11">

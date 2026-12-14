@@ -8,7 +8,7 @@ import { useStore } from '../context/StoreContext'
 import ProductCard, { ProductCardSkeleton } from '../components/ProductCard'
 import { Skeleton } from '../components/ui/display'
 import { useTitle } from '../components/store/shared'
-import { cn } from '../lib/utils'
+import { cn, videoEmbedUrl } from '../lib/utils'
 
 // Widths for the browser to choose from, so phones don't download desktop banners
 const srcSet = (img, widths) => widths.map((w) => `${imgUrl(img, w, 1)} ${w}w`).join(', ')
@@ -210,16 +210,27 @@ function Carousel({ banners, loading }) {
         {slides.map((b, n) => {
           const isClone = n === count
           const mediaCls = cn('size-full object-cover sm:aspect-[3/1]', b.imageMobile && !b.video ? 'aspect-[16/9]' : 'aspect-[3/1]')
+          const embed = b.video ? videoEmbedUrl(b.video) : null
           const img = b.video ? (
-            <video
-              src={b.video}
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload={n === 0 ? 'auto' : 'metadata'}
-              className={mediaCls}
-            />
+            embed ? (
+              <iframe
+                src={embed}
+                title={b.title && b.title !== 'all' ? b.title : 'Video'}
+                className={cn(mediaCls, 'border-0')}
+                allow="autoplay; fullscreen"
+                allowFullScreen
+              />
+            ) : (
+              <video
+                src={b.video}
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload={n === 0 ? 'auto' : 'metadata'}
+                className={mediaCls}
+              />
+            )
           ) : (
             <picture>
               {b.imageMobile && <source media="(max-width: 639px)" srcSet={srcSet(b.imageMobile, [400, 640, 960])} sizes="100vw" />}
