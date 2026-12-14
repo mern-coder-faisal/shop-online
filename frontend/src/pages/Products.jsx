@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { SlidersHorizontal, LayoutGrid, List, SearchX, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { SlidersHorizontal, LayoutGrid, List, SearchX, ChevronLeft, ChevronRight, X, Check, Star } from 'lucide-react'
 import api from '../api'
 import { useStore } from '../context/StoreContext'
 import ProductCard, { ProductGrid, gridCls } from '../components/ProductCard'
@@ -90,6 +90,150 @@ function Filters({ params, setParam, categorySlug, onPick }) {
   )
 }
 
+function DesktopFilters({ params, setParam, categorySlug }) {
+  const { categories } = useStore()
+  const [min, setMin] = useState(params.get('min') || '')
+  const [max, setMax] = useState(params.get('max') || '')
+  useEffect(() => {
+    setMin(params.get('min') || '')
+    setMax(params.get('max') || '')
+  }, [params])
+
+  const toggles = [
+    ['deals', 'On sale'],
+    ['isNew', 'New arrivals'],
+    ['featured', 'Featured'],
+  ]
+  const ratings = ['4', '4.5']
+  const minRating = params.get('minRating') || ''
+
+  const pill = (active) =>
+    cn(
+      'flex h-9 w-full items-center justify-between rounded-full px-3.5 text-left text-[13px] transition-colors',
+      active ? 'bg-ink font-semibold text-white' : 'text-ink-2 hover:bg-subtle hover:text-ink'
+    )
+  const heading = 'mb-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-2'
+  const section = 'mx-5 border-t border-[#E3E6F3] py-5 first:border-0'
+  const input =
+    'h-9 w-full min-w-0 rounded-full border border-[#C9D3F2] bg-info-soft px-3.5 text-xs tabular-nums text-ink outline-none transition-colors placeholder:text-ink-3 focus:border-ink/40 focus:bg-surface focus:ring-2 focus:ring-ink/15'
+
+  return (
+    <div className="overflow-hidden rounded-[24px] border border-[#D9DDF0] bg-surface">
+      <div className={section}>
+        <h3 className={heading}>Category</h3>
+        <div className="-mx-2 space-y-0.5">
+          <Link
+            to={{ pathname: '/products', search: keepSearch(params, ['category']) }}
+            aria-current={!categorySlug ? 'page' : undefined}
+            className={pill(!categorySlug)}
+          >
+            All products
+          </Link>
+          {categories.map((c) => {
+            const on = categorySlug === c.slug
+            return (
+              <Link
+                key={c._id}
+                to={{ pathname: `/category/${c.slug}`, search: keepSearch(params, ['category']) }}
+                aria-current={on ? 'page' : undefined}
+                className={pill(on)}
+              >
+                <span className="truncate">{c.name}</span>
+              </Link>
+            )
+          })}
+        </div>
+      </div>
+
+      <div className={section}>
+        <h3 className={heading}>Show</h3>
+        <div className="-mx-2 space-y-0.5">
+          {toggles.map(([k, label]) => {
+            const on = params.get(k) === 'true'
+            return (
+              <button key={k} onClick={() => setParam(k, on ? '' : 'true')} aria-pressed={on} className={pill(on)}>
+                {label}
+                {on && <X className="size-3.5" />}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <form
+        className={section}
+        onSubmit={(e) => {
+          e.preventDefault()
+          setParam({ min: min || '', max: max || '' })
+        }}
+      >
+        <h3 className={heading}>Price (৳)</h3>
+        <div className="flex items-center gap-2">
+          <input aria-label="Minimum price" type="number" inputMode="numeric" min="0" placeholder="Min" value={min} onChange={(e) => setMin(e.target.value)} className={input} />
+          <span className="text-ink-3">–</span>
+          <input aria-label="Maximum price" type="number" inputMode="numeric" min="0" placeholder="Max" value={max} onChange={(e) => setMax(e.target.value)} className={input} />
+        </div>
+        <button
+          type="submit"
+          className="mt-3 h-10 w-full rounded-full border border-[#C9D3F2] bg-info-soft text-[13px] font-semibold text-ink transition-colors hover:bg-[#DCE6FB]"
+        >
+          Apply price
+        </button>
+      </form>
+
+      <div className={section} role="radiogroup" aria-label="Minimum rating">
+        <h3 className={heading}>Rating</h3>
+        <div className="space-y-1">
+          {ratings.map((r) => {
+            const on = minRating === r
+            return (
+              <button
+                key={r}
+                role="radio"
+                aria-checked={on}
+                onClick={() => setParam('minRating', on ? '' : r)}
+                className="flex h-9 w-full items-center gap-2.5 rounded-full text-left text-[13px] text-ink-2 transition-colors hover:text-ink"
+              >
+                <span
+                  className={cn(
+                    'grid size-5 shrink-0 place-items-center rounded-full border-2 transition-colors',
+                    on ? 'border-primary-ink bg-primary-ink text-white' : 'border-line-strong bg-surface'
+                  )}
+                >
+                  {on && <Check className="size-3" strokeWidth={3} />}
+                </span>
+                <Star className="size-3.5 fill-primary-ink text-primary-ink" strokeWidth={0} />
+                <span className={cn(on && 'font-semibold text-ink')}>{Number(r).toFixed(1)} &amp; above</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Desktop only: active filter chips shown inside the toolbar card
+function BarChips({ chips, setParam }) {
+  if (!chips.length) return null
+  return (
+    <div className="hidden items-center gap-2 lg:flex">
+      {chips.map(([k, label]) => (
+        <button
+          key={String(k)}
+          onClick={() => setParam(Array.isArray(k) ? Object.fromEntries(k.map((x) => [x, ''])) : { [k]: '' })}
+          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-ink pl-3.5 pr-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-ink/85"
+        >
+          {label} <X className="size-3.5" />
+        </button>
+      ))}
+      <Link to="/products" className="ml-1 text-[13px] font-semibold text-primary-ink underline-offset-4 hover:underline">
+        Clear all
+      </Link>
+    </div>
+  )
+}
+
 // query string without the given keys (and without page)
 function keepSearch(params, drop = []) {
   const p = new URLSearchParams(params)
@@ -164,6 +308,7 @@ export default function Products() {
           sort,
           min: params.get('min') || undefined,
           max: params.get('max') || undefined,
+          minRating: params.get('minRating') || undefined,
           featured: flags.featured === 'true' ? 'true' : undefined,
           isNew: flags.isNew === 'true' ? 'true' : undefined,
           deals: flags.deals === 'true' ? 'true' : undefined,
@@ -203,6 +348,8 @@ export default function Products() {
     if (flags.featured === 'true') c.push(['featured', 'Featured'])
     const min = params.get('min'), max = params.get('max')
     if (min || max) c.push([['min', 'max'], `৳${min || 0} – ${max ? '৳' + max : 'any'}`])
+    const mr = params.get('minRating')
+    if (mr) c.push(['minRating', `★ ${Number(mr).toFixed(1)} & above`])
     return c
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params])
@@ -216,30 +363,31 @@ export default function Products() {
         <h1 className="mt-3 text-2xl font-semibold sm:text-[32px]">{title}</h1>
       </div>
 
-      <div className="lg:grid lg:grid-cols-[220px_1fr] lg:gap-10">
+      <div className="lg:grid lg:grid-cols-[256px_1fr] lg:gap-8">
         <aside className="hidden lg:block" aria-label="Filters">
-          <div className="sticky top-32">
-            <Filters params={params} setParam={setParam} categorySlug={categorySlug} />
+          <div className="no-scrollbar sticky top-32 max-h-[calc(100vh-9rem)] overflow-y-auto overscroll-contain rounded-[24px]">
+            <DesktopFilters params={params} setParam={setParam} categorySlug={categorySlug} />
           </div>
         </aside>
 
         <div className="min-w-0">
           {/* Toolbar */}
-          <div className="sticky top-16 z-30 -mx-4 mb-5 flex items-center gap-2 border-b border-line bg-canvas/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0 lg:static lg:border-0 lg:bg-transparent lg:py-0 lg:backdrop-blur-none">
+          <div className="sticky top-16 z-30 -mx-4 mb-5 flex items-center gap-2 border-b border-line bg-canvas/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0 lg:static lg:rounded-2xl lg:border lg:border-[#D9DDF0] lg:bg-surface lg:px-4 lg:py-3 lg:shadow-card lg:backdrop-blur-none">
             <Button variant="outline" size="md" className="lg:hidden" onClick={() => setFiltersOpen(true)}>
               <SlidersHorizontal /> Filters
             </Button>
-            <span className="hidden text-sm text-ink-3 tabular-nums sm:inline lg:mr-auto">
+            <span className="hidden text-sm text-ink-3 tabular-nums sm:inline lg:text-[15px] lg:font-semibold lg:text-ink">
               {loading ? 'Loading…' : `${data.total} ${data.total === 1 ? 'product' : 'products'}`}
             </span>
-            <div className="ml-auto flex items-center gap-2 lg:ml-0">
+            <BarChips chips={chips} setParam={setParam} />
+            <div className="ml-auto flex items-center gap-2">
               <label htmlFor="sort" className="sr-only">Sort by</label>
-              <NativeSelect id="sort" value={sort} onChange={(e) => setParam('sort', e.target.value === '-createdAt' ? '' : e.target.value)} className="h-10 w-[11.5rem] text-sm">
+              <NativeSelect id="sort" value={sort} onChange={(e) => setParam('sort', e.target.value === '-createdAt' ? '' : e.target.value)} className="h-10 w-[11.5rem] text-sm lg:h-9 lg:rounded-full lg:border-[#D9DDF0] lg:bg-surface lg:pl-4">
                 {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </NativeSelect>
-              <div className="hidden rounded-xl border border-line p-0.5 sm:flex">
+              <div className="hidden rounded-xl border border-line p-0.5 sm:flex lg:rounded-full lg:border-[#D9DDF0] lg:bg-surface">
                 {[['grid', LayoutGrid, 'Grid view'], ['list', List, 'List view']].map(([v, Icon, label]) => (
-                  <button key={v} onClick={() => switchView(v)} aria-label={label} aria-pressed={view === v} className={cn('grid size-9 place-items-center rounded-[10px]', view === v ? 'bg-subtle text-ink' : 'text-ink-3 hover:text-ink')}>
+                  <button key={v} onClick={() => switchView(v)} aria-label={label} aria-pressed={view === v} className={cn('grid size-9 place-items-center rounded-[10px] lg:size-8 lg:rounded-full', view === v ? 'bg-subtle text-ink lg:bg-primary-soft lg:text-primary-ink' : 'text-ink-3 hover:text-ink')}>
                     <Icon className="size-4" />
                   </button>
                 ))}
@@ -248,7 +396,7 @@ export default function Products() {
           </div>
 
           {chips.length > 0 && (
-            <div className="mb-5 flex flex-wrap items-center gap-2">
+            <div className="mb-5 flex flex-wrap items-center gap-2 lg:hidden">
               {chips.map(([k, label]) => (
                 <button
                   key={String(k)}

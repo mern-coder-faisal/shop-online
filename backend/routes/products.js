@@ -31,6 +31,7 @@ router.get('/', async (req, res) => {
       featured,
       isNew,
       deals,
+      minRating,
       page = 1,
       limit = 12,
     } = req.query;
@@ -49,6 +50,7 @@ router.get('/', async (req, res) => {
     if (featured === 'true') filter.featured = true;
     if (isNew === 'true') filter.isNew = true;
     if (deals === 'true') filter.discountPrice = { $gt: 0 };
+    if (minRating) filter.rating = { $gte: Number(minRating) };
     const minP = min || minPrice;
     const maxP = max || maxPrice;
     if (minP || maxP) {
