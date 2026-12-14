@@ -127,42 +127,48 @@ function Reviews({ product, onChanged }) {
       ) : reviews.length === 0 ? (
         <p className="mt-4 text-sm text-ink-2">No reviews yet. Bought this? Tell others what you think.</p>
       ) : (
-        <div className="mt-6 grid gap-8 lg:grid-cols-[260px_1fr]">
-          <div>
-            <div className="text-4xl font-semibold tabular-nums">{(product.rating || 0).toFixed(1)}</div>
-            <Stars value={product.rating} size="md" className="mt-1" />
-            <div className="mt-1 text-sm text-ink-3">{reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}</div>
-            <div className="mt-4 space-y-1.5">
-              {dist.map((n, i) => (
-                <div key={i} className="flex items-center gap-2 text-xs text-ink-3">
-                  <span className="w-3 tabular-nums">{5 - i}</span>
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
-                    <div className="h-full rounded-full bg-ink" style={{ width: `${(n / reviews.length) * 100}%` }} />
-                  </div>
-                  <span className="w-5 text-right tabular-nums">{n}</span>
+        <div className="mt-6 grid gap-6 lg:grid-cols-[300px_1fr]">
+          <div className="lg:sticky lg:top-28 lg:self-start">
+            <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
+              <div className="flex items-end gap-3">
+                <span className="text-5xl font-semibold tabular-nums leading-none">{(product.rating || 0).toFixed(1)}</span>
+                <div className="pb-1">
+                  <Stars value={product.rating} size="md" />
+                  <div className="mt-1 text-xs text-ink-3">{reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}</div>
                 </div>
-              ))}
+              </div>
+              <div className="mt-5 space-y-2">
+                {dist.map((n, i) => (
+                  <div key={i} className="flex items-center gap-2 text-xs text-ink-3">
+                    <span className="w-3 tabular-nums">{5 - i}</span>
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-subtle">
+                      <div className="h-full rounded-full bg-ink" style={{ width: `${(n / reviews.length) * 100}%` }} />
+                    </div>
+                    <span className="w-5 text-right tabular-nums">{n}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
-          <ul className="divide-y divide-line">
+          <ul className="space-y-4">
             {reviews.map((r) => (
-              <li key={r._id} className="py-5 first:pt-0">
+              <li key={r._id} className="rounded-2xl border border-line bg-surface p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <span className="grid size-8 place-items-center rounded-full bg-subtle text-xs font-semibold">{(r.user?.name || 'C')[0].toUpperCase()}</span>
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#FFE3D3] to-[#FFD0B8] text-sm font-semibold text-[#A34A12]">{(r.user?.name || 'C')[0].toUpperCase()}</span>
                     <div>
-                      <div className="text-sm font-medium">{r.user?.name || 'Customer'}</div>
-                      <Stars value={r.rating} />
+                      <div className="text-sm font-semibold">{r.user?.name || 'Customer'}</div>
+                      <Stars value={r.rating} className="mt-0.5" />
                     </div>
                   </div>
-                  <time className="text-xs text-ink-3">{new Date(r.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</time>
+                  <time className="shrink-0 text-xs text-ink-3">{new Date(r.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</time>
                 </div>
-                {r.comment && <p className="mt-3 text-[15px] text-ink-2">{r.comment}</p>}
+                {r.comment && <p className="mt-3 text-[15px] leading-relaxed text-ink-2">{r.comment}</p>}
                 {r.images?.length > 0 && (
                   <div className="mt-3 flex gap-2">
                     {r.images.map((img, i) => (
-                      <a key={i} href={rawImg(img)} target="_blank" rel="noopener noreferrer" className="size-16 overflow-hidden rounded-lg bg-subtle">
-                        <img src={imgUrl(img, 128)} alt="" loading="lazy" className="size-full object-cover" />
+                      <a key={i} href={rawImg(img)} target="_blank" rel="noopener noreferrer" className="size-20 overflow-hidden rounded-xl border border-line bg-subtle transition-transform hover:scale-[1.03]">
+                        <img src={imgUrl(img, 160)} alt="" loading="lazy" className="size-full object-cover" />
                       </a>
                     ))}
                   </div>
