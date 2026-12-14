@@ -17,7 +17,7 @@ function Gallery({ images, name, active, setActive }) {
   const [zoom, setZoom] = useState(false)
   const list = images.length ? images : ['']
   return (
-    <div className="self-start lg:sticky lg:top-[140px] lg:flex lg:flex-row-reverse lg:gap-4">
+    <div className="lg:flex lg:flex-row-reverse lg:gap-4">
       <div className="relative flex-1">
         <button onClick={() => setZoom(true)} className="block w-full overflow-hidden rounded-2xl bg-subtle" aria-label="Enlarge image">
           <img
@@ -335,16 +335,19 @@ export default function ProductDetail() {
   return (
     <div className="pb-24 lg:pb-0">
       <div className="container-x pt-5 sm:pt-6">
-        <Breadcrumbs
-          items={[
-            { label: 'Home', to: '/' },
-            ...(product.category ? [{ label: product.category.name, to: `/category/${product.category.slug}` }] : []),
-            { label: product.name },
-          ]}
-        />
-
         <div className="mt-5 grid gap-8 lg:grid-cols-2 lg:gap-14">
-          <Gallery images={images} name={product.name} active={active} setActive={setActive} />
+          <div className="self-start lg:sticky lg:top-[140px]">
+            <Breadcrumbs
+              items={[
+                { label: 'Home', to: '/' },
+                ...(product.category ? [{ label: product.category.name, to: `/category/${product.category.slug}` }] : []),
+                { label: product.name },
+              ]}
+            />
+            <div className="mt-4 lg:mt-5">
+              <Gallery images={images} name={product.name} active={active} setActive={setActive} />
+            </div>
+          </div>
 
           <div>
             {product.brand && <div className="text-sm text-ink-3">{product.brand}</div>}
