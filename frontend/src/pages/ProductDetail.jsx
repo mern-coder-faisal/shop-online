@@ -17,7 +17,7 @@ function Gallery({ images, name, active, setActive }) {
   const [zoom, setZoom] = useState(false)
   const list = images.length ? images : ['']
   return (
-    <div className="self-start lg:sticky lg:top-28 lg:flex lg:flex-row-reverse lg:gap-4">
+    <div className="self-start lg:sticky lg:top-[140px] lg:flex lg:flex-row-reverse lg:gap-4">
       <div className="relative flex-1">
         <button onClick={() => setZoom(true)} className="block w-full overflow-hidden rounded-2xl bg-subtle" aria-label="Enlarge image">
           <img
@@ -128,7 +128,7 @@ function Reviews({ product, onChanged }) {
         <p className="mt-4 text-sm text-ink-2">No reviews yet. Bought this? Tell others what you think.</p>
       ) : (
         <div className="mt-6 grid gap-6 lg:grid-cols-[300px_1fr]">
-          <div className="lg:sticky lg:top-28 lg:self-start">
+          <div className="lg:sticky lg:top-[140px] lg:self-start">
             <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
               <div className="flex items-end gap-3">
                 <span className="text-5xl font-semibold tabular-nums leading-none">{(product.rating || 0).toFixed(1)}</span>
