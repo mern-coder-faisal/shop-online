@@ -231,7 +231,7 @@ function Carousel({ banners, loading }) {
                 draggable={false}
                 width="1280"
                 height="427"
-                loading={n === 0 ? 'eager' : 'lazy'}
+                loading="eager"
                 fetchPriority={n === 0 ? 'high' : undefined}
                 decoding={n === 0 ? 'sync' : 'async'}
                 className={mediaCls}
