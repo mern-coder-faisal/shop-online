@@ -17,7 +17,7 @@ function Gallery({ images, name, active, setActive }) {
   const [zoom, setZoom] = useState(false)
   const list = images.length ? images : ['']
   return (
-    <div className="lg:sticky lg:top-32 lg:flex lg:flex-row-reverse lg:gap-4">
+    <div className="self-start lg:sticky lg:top-28 lg:flex lg:flex-row-reverse lg:gap-4">
       <div className="relative flex-1">
         <button onClick={() => setZoom(true)} className="block w-full overflow-hidden rounded-2xl bg-subtle" aria-label="Enlarge image">
           <img
