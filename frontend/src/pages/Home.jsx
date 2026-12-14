@@ -15,7 +15,7 @@ const srcSet = (img, widths) => widths.map((w) => `${imgUrl(img, w, 1)} ${w}w`).
 // Keep in step with the banner preload in index.html
 const HERO_SIZES = '(min-width: 1280px) 944px, (min-width: 1024px) calc(100vw - 336px), 100vw'
 
-const SECTION_IDS = ['hero', 'promise', 'categories', 'deals', 'featured', 'new', 'departments', 'popular']
+const SECTION_IDS = ['hero', 'promise', 'deals', 'categories', 'featured', 'new', 'departments', 'popular']
 
 // Soft tints that rotate through category tiles and department panels
 const TINTS = ['#FFF1EA', '#E8F5EC', '#E8EFFD', '#FEF3E2', '#F3EAFD', '#E3F4F6', '#FDECEF']

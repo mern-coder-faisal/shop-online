@@ -34,8 +34,8 @@ const DEFAULT_SITE = {
     sections: [
       { id: 'hero', enabled: true },
       { id: 'promise', enabled: true },
-      { id: 'categories', enabled: true },
       { id: 'deals', enabled: true },
+      { id: 'categories', enabled: true },
       { id: 'featured', enabled: true },
       { id: 'new', enabled: true },
       { id: 'departments', enabled: true },
