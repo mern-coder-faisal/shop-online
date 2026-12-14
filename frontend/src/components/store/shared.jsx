@@ -52,7 +52,7 @@ export function PageHeader({ title, subtitle, crumbs, action, className }) {
 export function AuthShell({ title, subtitle, children, footer }) {
   return (
     <div className="container-x flex min-h-[calc(100dvh-14rem)] items-start justify-center py-10 sm:items-center sm:py-16">
-      <div className="w-full max-w-[420px]">
+      <div className="w-full max-w-[420px] rounded-[22px] border border-[#E9EDF2] bg-surface p-6 shadow-card sm:p-10">
         <h1 className="text-2xl font-semibold">{title}</h1>
         {subtitle && <p className="mt-1.5 text-[15px] text-ink-2">{subtitle}</p>}
         <div className="mt-7">{children}</div>

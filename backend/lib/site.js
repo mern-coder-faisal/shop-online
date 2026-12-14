@@ -55,10 +55,26 @@ const DEFAULT_SITE = {
     about: 'ShopBD is an online store for genuine everyday products, delivered across Bangladesh with cash on delivery.',
   },
   pages: [
-    { slug: 'about', title: 'About us', body: 'Tell your customers who you are. Edit this page from Admin → Site settings → Pages.' },
-    { slug: 'privacy', title: 'Privacy policy', body: 'Describe how you collect and use customer data. Edit this page from Admin → Site settings → Pages.' },
-    { slug: 'terms', title: 'Terms & conditions', body: 'Your terms of sale. Edit this page from Admin → Site settings → Pages.' },
-    { slug: 'returns', title: 'Returns & refunds', body: 'Explain your return policy. Edit this page from Admin → Site settings → Pages.' },
+    {
+      slug: 'about',
+      title: 'About us',
+      body: `ShopBD is an online store for genuine everyday products, delivered across Bangladesh.\n\n## What we do\n\nWe bring together quality products from trusted brands — electronics, fashion, home & kitchen, groceries and more — so you can shop everything you need from one place.\n\n- Genuine products sourced from official distributors\n- Cash on delivery, so you pay only when your order arrives\n- Fast delivery inside Dhaka and reliable nationwide shipping\n\n## Our promise\n\nEvery product is checked before dispatch. If something isn't right, our support team is here to help — message us through the contact details in the footer and we'll sort it out quickly.`,
+    },
+    {
+      slug: 'privacy',
+      title: 'Privacy policy',
+      body: `This policy explains what information we collect when you use ShopBD and how we use it.\n\n## Information we collect\n\n- Account details: your name, email address and mobile number when you register\n- Order details: products you buy, delivery address and phone number\n- Payment: we do not store card numbers — payments are handled on delivery or by the payment provider\n\n## How we use it\n\n- To process and deliver your orders\n- To contact you about your order, delivery updates and offers you opted into\n- To improve our store and prevent fraud\n\n## Who we share it with\n\nWe share only what's needed with delivery partners and payment providers to fulfil your order. We never sell your personal data.\n\n## Your choices\n\nYou can view and update your account details anytime from My Account, or contact us to delete your account and data.`,
+    },
+    {
+      slug: 'terms',
+      title: 'Terms & conditions',
+      body: `Please read these terms before shopping on ShopBD.\n\n## Orders\n\n- Placing an order is an offer to buy — it is confirmed once we dispatch it\n- Prices and availability may change; the price shown at checkout applies\n- We may cancel an order if an item is out of stock or pricing was wrong\n\n## Payment\n\n- Cash on delivery is available nationwide\n- Online payments are processed securely by our payment partners\n\n## Delivery\n\n- Inside Dhaka: typically 1–2 working days\n- Outside Dhaka: 2–5 working days depending on location\n\n## Returns & refunds\n\nUnused products in original condition can be returned within 7 days of delivery. See our Returns & refunds page for details.\n\n## Liability\n\nWe work hard to show accurate product information, but images and descriptions may occasionally vary slightly from the delivered item.`,
+    },
+    {
+      slug: 'returns',
+      title: 'Returns & refunds',
+      body: `Changed your mind or received a wrong item? Here's how returns work.\n\n## Eligibility\n\n- Request a return within 7 days of delivery\n- Product must be unused, in original packaging with tags attached\n- Damaged or defective items are always eligible — we'll replace or refund them\n\n## How to return\n\n1. Contact us with your order ID and reason\n2. Our team will confirm and arrange pickup or a drop-off point\n3. Once we receive and check the item, we process your refund\n\n## Refunds\n\n- Refunds go back to the original payment method, or as store credit if you prefer\n- Cash on delivery orders are refunded to your bKash/Nagad/bank account\n- Refunds are usually processed within 3–5 working days\n\n## Not returnable\n\n- Personal care and beauty products once opened\n- Customised or made-to-order items\n- Gift cards and digital products`,
+    },
   ],
   metaPixelId: '',
 };
