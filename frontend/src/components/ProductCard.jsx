@@ -23,6 +23,7 @@ function ProductCard({ product, priority = false, view = 'grid', rank }) {
   const href = `/product/${product.slug}`
 
   const save = product.price > price ? product.price - price : 0
+  const second = product.images?.[1]
   const lowStock = !soldOut && product.stock <= 5
   const free = site.delivery?.freeThreshold > 0 && price >= site.delivery.freeThreshold
 
@@ -81,10 +82,25 @@ function ProductCard({ product, priority = false, view = 'grid', rank }) {
             width="360"
             height="360"
             className={cn(
-              'size-full object-cover transition-[transform,opacity] duration-500 ease-out group-hover:scale-[1.04]',
+              'size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]',
               soldOut && 'opacity-50 grayscale'
             )}
           />
+          {second && (
+            <img
+              src={imgUrl(second, 360)}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              width="360"
+              height="360"
+              className={cn(
+                'absolute inset-0 hidden size-full object-cover transition-opacity duration-500 ease-out lg:block',
+                soldOut && 'opacity-50 grayscale',
+                'opacity-0 group-hover:opacity-100'
+              )}
+            />
+          )}
         </Link>
 
         <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1.5">
