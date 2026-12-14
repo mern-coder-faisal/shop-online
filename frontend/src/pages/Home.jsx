@@ -338,7 +338,7 @@ function Categories() {
         {!categories.length &&
           Array.from({ length: 7 }).map((_, i) => (
             <div key={i} className="flex flex-col items-center gap-3">
-              <Skeleton className="aspect-square w-full max-w-[164px] rounded-full" />
+              <Skeleton className="size-20 rounded-full sm:size-24 lg:size-[120px]" />
               <Skeleton className="h-4 w-2/3" />
             </div>
           ))}
@@ -351,7 +351,7 @@ function Categories() {
               className="group flex flex-col items-center gap-2.5 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ink/15 sm:gap-3"
             >
               <span
-                className="block aspect-square w-full max-w-[164px] rounded-full border-2 p-1 transition-[transform,box-shadow] duration-300 group-hover:-translate-y-1 group-hover:shadow-lift sm:p-1.5"
+                className="block size-20 rounded-full border-2 p-1 transition-[transform,box-shadow] duration-300 group-hover:-translate-y-1 group-hover:shadow-lift sm:size-24 sm:p-1.5 lg:size-[120px]"
                 style={{ borderColor: ring, background: `color-mix(in oklab, ${ring} 16%, white)` }}
               >
                 <span className="block size-full overflow-hidden rounded-full" style={{ background: bg }}>
