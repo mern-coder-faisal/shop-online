@@ -299,25 +299,26 @@ function Categories() {
   return (
     <Panel>
       <Head icon={LayoutGrid} title="Shop by category" subtitle="Find what you need, faster" to="/products" link="All products" />
-      <div className="no-scrollbar -mx-4 grid auto-cols-[76px] grid-flow-col grid-rows-2 gap-x-3 gap-y-4 overflow-x-auto px-4 sm:mx-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-5 sm:grid-rows-none sm:gap-x-2 sm:gap-y-5 sm:overflow-visible sm:px-0 lg:grid-cols-7">
+      <div className="no-scrollbar -mx-4 grid auto-cols-[104px] grid-flow-col grid-rows-2 gap-3 overflow-x-auto px-4 sm:mx-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-4 sm:grid-rows-none sm:gap-3 sm:overflow-visible sm:px-0 lg:grid-cols-7">
         {!categories.length &&
           Array.from({ length: 7 }).map((_, i) => (
-            <div key={i}>
-              <Skeleton className="mx-auto aspect-square w-full max-w-[112px] rounded-full" />
+            <div key={i} className="rounded-2xl border border-line p-2">
+              <Skeleton className="aspect-square w-full rounded-xl" />
               <Skeleton className="mx-auto mt-2 h-4 w-2/3" />
             </div>
           ))}
         {categories.slice(0, 14).map((c, n) => (
-          <Link key={c._id} to={`/category/${c.slug}`} className="group text-center">
-            <div
-              className="mx-auto grid aspect-square w-full max-w-[112px] place-items-center overflow-hidden rounded-full p-2 transition-transform duration-300 group-hover:-translate-y-1 sm:p-2.5"
-              style={{ background: TINTS[n % TINTS.length] }}
-            >
+          <Link
+            key={c._id}
+            to={`/category/${c.slug}`}
+            className="group rounded-2xl border border-line bg-surface p-2 transition-all duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-card"
+          >
+            <div className="relative aspect-square overflow-hidden rounded-xl" style={{ background: TINTS[n % TINTS.length] }}>
               {c.image && (
-                <img src={imgUrl(c.image, 200)} alt="" loading="lazy" decoding="async" width="100" height="100" className="size-full rounded-full object-cover" />
+                <img src={imgUrl(c.image, 200)} alt="" loading="lazy" decoding="async" width="100" height="100" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
               )}
             </div>
-            <div className="mt-2 line-clamp-2 text-xs font-medium leading-snug text-ink-2 group-hover:text-primary-ink sm:text-[13px]">{c.name}</div>
+            <div className="mt-2 line-clamp-2 px-0.5 text-center text-xs font-semibold leading-snug text-ink-2 group-hover:text-primary-ink sm:text-[13px]">{c.name}</div>
           </Link>
         ))}
       </div>
