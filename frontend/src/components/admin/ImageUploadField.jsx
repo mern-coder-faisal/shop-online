@@ -9,7 +9,7 @@ import { cn } from '../../lib/utils'
 export async function uploadImages(files, { maxPx = 1600 } = {}) {
   const fd = new FormData()
   for (const f of files) fd.append('images', await compressImage(f, maxPx))
-  const { data } = await api.post('/admin/upload', fd)
+  const { data } = await api.post('/admin/upload', fd, { timeout: 60000 })
   return data.images || []
 }
 

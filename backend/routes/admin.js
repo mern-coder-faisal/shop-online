@@ -176,7 +176,7 @@ router.get('/stats', async (req, res) => {
 // Vercel e local FS ephemeral — tai okhane file gulo free image host e upload kore URL nei.
 // Local e normally uploads/ folder e save hoy.
 const { makeUpload, saveFile } = require('../lib/media');
-const upload = makeUpload({ maxMb: 4 });
+const upload = makeUpload({ maxMb: 10 });
 
 router.post('/upload', upload.array('images', 10), async (req, res, next) => {
   try {
