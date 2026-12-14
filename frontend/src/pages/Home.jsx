@@ -20,11 +20,71 @@ const SECTION_IDS = ['hero', 'promise', 'deals', 'categories', 'featured', 'new'
 // Soft tints that rotate through category tiles and department panels
 const TINTS = ['#FFF1EA', '#E8F5EC', '#E8EFFD', '#FEF3E2', '#F3EAFD', '#E3F4F6', '#FDECEF']
 
-const scroller = (desktop) =>
-  cn(
-    'no-scrollbar grid auto-cols-[60%] grid-flow-col gap-3 overflow-x-auto pb-2 sm:auto-cols-[31%]',
-    desktop
+const SCROLLER_BASE =
+  'no-scrollbar grid auto-cols-[60%] grid-flow-col gap-3 overflow-x-auto pb-2 cursor-grab select-none active:cursor-grabbing sm:auto-cols-[31%]'
+
+// Draggable on mouse, touch-native on mobile, optional auto-advance
+function Scroller({ desktop = '', auto = false, children }) {
+  const ref = useRef(null)
+  const st = useRef({ down: false, x: 0, l: 0, moved: false, paused: false })
+
+  const down = (e) => {
+    if (e.pointerType !== 'mouse') return
+    const el = ref.current
+    if (!el) return
+    st.current.down = true
+    st.current.x = e.clientX
+    st.current.l = el.scrollLeft
+    st.current.moved = false
+  }
+  const move = (e) => {
+    const s = st.current
+    const el = ref.current
+    if (!s.down || !el || e.pointerType !== 'mouse') return
+    const dx = e.clientX - s.x
+    if (Math.abs(dx) > 4) s.moved = true
+    el.scrollLeft = s.l - dx
+  }
+  const up = () => { if (st.current.down) st.current.down = false }
+  const clickCapture = (e) => {
+    if (st.current.moved) {
+      e.preventDefault()
+      e.stopPropagation()
+      st.current.moved = false
+    }
+  }
+
+  useEffect(() => {
+    if (!auto) return
+    const el = ref.current
+    if (!el) return
+    const t = setInterval(() => {
+      const s = st.current
+      if (s.down || s.paused || document.hidden) return
+      const max = el.scrollWidth - el.clientWidth
+      if (max <= 0) return
+      if (el.scrollLeft >= max - 8) el.scrollLeft = 0
+      else el.scrollBy({ left: el.clientWidth * 0.8, behavior: 'smooth' })
+    }, 3500)
+    return () => clearInterval(t)
+  }, [auto])
+
+  return (
+    <div
+      ref={ref}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerLeave={up}
+      onClickCapture={clickCapture}
+      onMouseEnter={() => { st.current.paused = true }}
+      onMouseLeave={() => { st.current.paused = false }}
+      className={cn(SCROLLER_BASE, desktop)}
+    >
+      {children}
+    </div>
   )
+}
 
 /* ---------------------------------------------------------------- hero */
 
@@ -310,9 +370,9 @@ function Deals({ products, loading }) {
             See all <span className="hidden sm:inline">deals</span> <ArrowRight className="size-4" />
           </Link>
         </div>
-        <div className={scroller('lg:auto-cols-[calc((100%-54px)/4.5)]')}>
+        <Scroller desktop="lg:auto-cols-[calc((100%-54px)/4.5)]" auto>
           <Cards products={products} loading={loading} />
-        </div>
+        </Scroller>
       </div>
     </section>
   )
@@ -325,9 +385,9 @@ function Rail({ icon, tone, title, subtitle, to, products, loading, rank }) {
   return (
     <Panel>
       <Head icon={icon} tone={tone} title={title} subtitle={subtitle} to={to} />
-      <div className={scroller('lg:grid-flow-row lg:grid-cols-5 lg:overflow-visible')}>
+      <Scroller desktop="lg:grid-flow-row lg:grid-cols-5 lg:overflow-visible">
         <Cards products={products} loading={loading} rank={rank} />
-      </div>
+      </Scroller>
     </Panel>
   )
 }
@@ -357,7 +417,7 @@ function SideTile({ to, bg, badge, title, text, cta, image }) {
   )
 }
 
-const sideGrid = scroller('lg:grid-flow-row lg:grid-cols-5 lg:overflow-visible')
+const sideGrid = 'lg:grid-flow-row lg:grid-cols-5 lg:overflow-visible'
 
 function NewArrivals({ products, loading }) {
   if (!loading && !products?.length) return null
@@ -377,9 +437,9 @@ function NewArrivals({ products, loading }) {
         image={products?.[0]?.images?.[0]}
       />
       <Panel>
-        <div className={sideGrid}>
+        <Scroller desktop={sideGrid}>
           <Cards products={products} loading={loading} count={8} />
-        </div>
+        </Scroller>
       </Panel>
     </section>
   )
@@ -398,9 +458,9 @@ function Departments({ groups }) {
         image={g.category.image}
       />
       <Panel>
-        <div className={sideGrid}>
+        <Scroller desktop={sideGrid}>
           <Cards products={g.products} count={8} />
-        </div>
+        </Scroller>
       </Panel>
     </section>
   ))
