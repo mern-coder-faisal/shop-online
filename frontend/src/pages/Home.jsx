@@ -337,7 +337,7 @@ function SideTile({ to, bg, badge, title, text, cta, image }) {
   )
 }
 
-const sideGrid = scroller('lg:grid-flow-row lg:grid-cols-3 lg:overflow-visible xl:grid-cols-4')
+const sideGrid = scroller('lg:grid-flow-row lg:grid-cols-5 lg:overflow-visible')
 
 function NewArrivals({ products, loading }) {
   if (!loading && !products?.length) return null
