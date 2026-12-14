@@ -148,12 +148,6 @@ function ProductCard({ product, priority = false, view = 'grid', rank }) {
               <span className="tabular-nums">({product.numReviews})</span>
             </>
           )}
-          {product.sold > 0 && (
-            <>
-              {product.numReviews > 0 && <span aria-hidden>·</span>}
-              <span className="truncate font-medium text-primary-ink">{product.sold} sold</span>
-            </>
-          )}
         </div>
 
         {(save > 0 || free) && (
