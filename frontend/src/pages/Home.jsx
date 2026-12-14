@@ -91,64 +91,76 @@ function Scroller({ desktop = '', auto = false, children }) {
 function Carousel({ banners, loading }) {
   const { site } = useStore()
   const [i, setI] = useState(0)
-  const track = useRef(null)
-  const auto = useRef(false)
-  const drag = useRef({ down: false, x: 0, l: 0, moved: false })
+  const [dragX, setDragX] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const [instant, setInstant] = useState(false)
+  const wrap = useRef(null)
+  const [w, setW] = useState(0)
+  const drag = useRef({ down: false, x: 0, dx: 0, moved: false })
   const count = banners.length
+  const loop = count > 1
   // Slides rendered = banners + a clone of the first, so the loop is seamless
-  const total = count + 1
-  const active = i === count ? 0 : i
+  const total = loop ? count + 1 : count
+  const active = loop && i === count ? 0 : i
+
+  // Slide width = wrapper width; keep it updated on resize
+  useEffect(() => {
+    const el = wrap.current
+    if (!el) return
+    const measure = () => setW(el.clientWidth)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [count])
 
   useEffect(() => {
-    if (count < 2) return
+    if (!loop) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const t = setInterval(() => {
       if (drag.current.down) return
       setI((x) => (x + 1) % total)
     }, 6000)
     return () => clearInterval(t)
-  }, [count, total])
+  }, [loop, total])
 
+  // Reached the clone of slide 1: after it glides into view, jump back
+  // to the real first slide with no animation — the loop looks endless.
   useEffect(() => {
-    const el = track.current
-    if (!el) return
-    auto.current = true
-    if (i === count) {
-      // On the clone of slide 1: glide to it, then jump back to the real first slide
-      el.scrollTo({ left: el.clientWidth * i, behavior: 'smooth' })
-      const t = setTimeout(() => {
-        el.scrollTo({ left: 0, behavior: 'auto' })
-        setI(0)
-        auto.current = false
-      }, 700)
-      return () => clearTimeout(t)
-    }
-    el.scrollTo({ left: el.clientWidth * i, behavior: 'smooth' })
-    const t = setTimeout(() => { auto.current = false }, 700)
+    if (!loop || i !== count) return
+    const t = setTimeout(() => {
+      setInstant(true)
+      setI(0)
+      requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false)))
+    }, 750)
     return () => clearTimeout(t)
-  }, [i, count])
+  }, [i, count, loop])
 
-  const onScroll = () => {
-    if (auto.current || drag.current.down) return
-    const el = track.current
-    if (!el) return
-    const n = Math.min(count, Math.round(el.scrollLeft / el.clientWidth))
-    if (n !== i) setI(n)
-  }
-
-  // Mouse drag-to-swipe (touch already works natively)
+  // Pointer drag for mouse AND touch (no native scroll anymore)
   const onDown = (e) => {
-    if (e.pointerType !== 'mouse' || !track.current) return
-    drag.current = { down: true, x: e.clientX, l: track.current.scrollLeft, moved: false }
+    if (!w) return
+    drag.current = { down: true, x: e.clientX, dx: 0, moved: false }
+    setDragging(true)
   }
   const onMove = (e) => {
     const d = drag.current
-    if (!d.down || e.pointerType !== 'mouse' || !track.current) return
-    const dx = e.clientX - d.x
-    if (Math.abs(dx) > 4) d.moved = true
-    track.current.scrollLeft = d.l - dx
+    if (!d.down) return
+    d.dx = e.clientX - d.x
+    if (Math.abs(d.dx) > 4) d.moved = true
+    setDragX(d.dx)
   }
-  const onUp = () => { drag.current.down = false }
+  const onUp = () => {
+    const d = drag.current
+    if (!d.down) return
+    d.down = false
+    setDragging(false)
+    const dx = d.dx
+    let next = i
+    if (dx < -w * 0.18) next = Math.min(i + 1, total - 1)
+    else if (dx > w * 0.18) next = Math.max(i - 1, 0)
+    setI(next)
+    setDragX(0)
+  }
   const onClickCapture = (e) => {
     if (drag.current.moved) {
       e.preventDefault()
@@ -177,19 +189,23 @@ function Carousel({ banners, loading }) {
     )
   }
 
-  const slides = [...banners, banners[0]]
+  const slides = loop ? [...banners, banners[0]] : banners
 
   return (
-    <div className="group relative" aria-roledescription="carousel" aria-label="Featured offers">
+    <div ref={wrap} className="group relative overflow-hidden rounded-2xl bg-subtle" aria-roledescription="carousel" aria-label="Featured offers">
       <div
-        ref={track}
-        onScroll={onScroll}
+        className="flex cursor-grab select-none active:cursor-grabbing"
+        style={{
+          transform: `translate3d(${-i * w + dragX}px,0,0)`,
+          transition: dragging || instant ? 'none' : 'transform 700ms cubic-bezier(0.22,1,0.36,1)',
+          touchAction: 'pan-y',
+        }}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerLeave={onUp}
         onClickCapture={onClickCapture}
-        className="no-scrollbar flex cursor-grab snap-x snap-mandatory select-none overflow-x-auto rounded-2xl bg-subtle active:cursor-grabbing"
+        onDragStart={(e) => e.preventDefault()}
       >
         {slides.map((b, n) => {
           const isClone = n === count
@@ -212,6 +228,7 @@ function Carousel({ banners, loading }) {
                 srcSet={srcSet(b.image, [480, 800, 1280, 1920])}
                 sizes={HERO_SIZES}
                 alt={b.title && b.title !== 'all' ? b.title : 'Offer'}
+                draggable={false}
                 width="1280"
                 height="427"
                 loading={n === 0 ? 'eager' : 'lazy'}
@@ -247,7 +264,7 @@ function Carousel({ banners, loading }) {
                 onClick={() => setI(n)}
                 aria-label={`Go to slide ${n + 1}`}
                 aria-current={n === active}
-                className={cn('h-1.5 rounded-full bg-white/90 transition-[width,opacity]', n === i ? 'w-6' : 'w-1.5 opacity-60')}
+                className={cn('h-1.5 rounded-full bg-white/90 transition-[width,opacity]', n === active ? 'w-6' : 'w-1.5 opacity-60')}
               />
             ))}
           </div>
