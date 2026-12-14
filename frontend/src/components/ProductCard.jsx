@@ -82,7 +82,7 @@ function ProductCard({ product, priority = false, view = 'grid', rank }) {
             width="360"
             height="360"
             className={cn(
-              'size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]',
+              'size-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-[1.02]',
               soldOut && 'opacity-50 grayscale'
             )}
           />
@@ -95,9 +95,9 @@ function ProductCard({ product, priority = false, view = 'grid', rank }) {
               width="360"
               height="360"
               className={cn(
-                'absolute inset-0 hidden size-full object-cover transition-opacity duration-500 ease-out lg:block',
+                'absolute inset-0 hidden size-full object-cover transition-[opacity,transform] duration-700 ease-in-out lg:block',
                 soldOut && 'opacity-50 grayscale',
-                'opacity-0 group-hover:opacity-100'
+                'scale-[1.02] opacity-0 group-hover:scale-100 group-hover:opacity-100'
               )}
             />
           )}
