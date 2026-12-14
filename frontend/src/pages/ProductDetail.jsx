@@ -474,7 +474,7 @@ export default function ProductDetail() {
         {related.length > 0 && (
           <section className="mt-16 border-t border-line pt-12">
             <h2 className="mb-5 text-xl font-semibold sm:text-2xl">You may also like</h2>
-            <div className="no-scrollbar -mx-4 grid auto-cols-[44%] grid-flow-col gap-3 overflow-x-auto px-4 sm:mx-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-3 sm:gap-x-5 sm:overflow-visible sm:px-0 lg:grid-cols-4 xl:grid-cols-5">
+            <div className="no-scrollbar -mx-4 grid auto-cols-[62%] grid-flow-col gap-3 overflow-x-auto px-4 sm:mx-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-3 sm:gap-x-5 sm:overflow-visible sm:px-0 lg:grid-cols-4 xl:grid-cols-5">
               {related.slice(0, 10).map((p) => <ProductCard key={p._id} product={p} />)}
             </div>
           </section>
