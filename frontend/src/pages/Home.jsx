@@ -93,6 +93,7 @@ function Carousel({ banners, loading }) {
   const [i, setI] = useState(0)
   const track = useRef(null)
   const auto = useRef(false)
+  const drag = useRef({ down: false, x: 0, l: 0, moved: false })
   const count = banners.length
   // Slides rendered = banners + a clone of the first, so the loop is seamless
   const total = count + 1
@@ -101,7 +102,10 @@ function Carousel({ banners, loading }) {
   useEffect(() => {
     if (count < 2) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const t = setInterval(() => setI((x) => (x + 1) % total), 6000)
+    const t = setInterval(() => {
+      if (drag.current.down) return
+      setI((x) => (x + 1) % total)
+    }, 6000)
     return () => clearInterval(t)
   }, [count, total])
 
@@ -125,11 +129,32 @@ function Carousel({ banners, loading }) {
   }, [i, count])
 
   const onScroll = () => {
-    if (auto.current) return
+    if (auto.current || drag.current.down) return
     const el = track.current
     if (!el) return
     const n = Math.min(count, Math.round(el.scrollLeft / el.clientWidth))
     if (n !== i) setI(n)
+  }
+
+  // Mouse drag-to-swipe (touch already works natively)
+  const onDown = (e) => {
+    if (e.pointerType !== 'mouse' || !track.current) return
+    drag.current = { down: true, x: e.clientX, l: track.current.scrollLeft, moved: false }
+  }
+  const onMove = (e) => {
+    const d = drag.current
+    if (!d.down || e.pointerType !== 'mouse' || !track.current) return
+    const dx = e.clientX - d.x
+    if (Math.abs(dx) > 4) d.moved = true
+    track.current.scrollLeft = d.l - dx
+  }
+  const onUp = () => { drag.current.down = false }
+  const onClickCapture = (e) => {
+    if (drag.current.moved) {
+      e.preventDefault()
+      e.stopPropagation()
+      drag.current.moved = false
+    }
   }
 
   if (loading) return <Skeleton className="aspect-[3/1] w-full rounded-2xl" />
@@ -156,7 +181,16 @@ function Carousel({ banners, loading }) {
 
   return (
     <div className="group relative" aria-roledescription="carousel" aria-label="Featured offers">
-      <div ref={track} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-2xl bg-subtle">
+      <div
+        ref={track}
+        onScroll={onScroll}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerLeave={onUp}
+        onClickCapture={onClickCapture}
+        className="no-scrollbar flex cursor-grab snap-x snap-mandatory select-none overflow-x-auto rounded-2xl bg-subtle active:cursor-grabbing"
+      >
         {slides.map((b, n) => {
           const isClone = n === count
           const mediaCls = cn('size-full object-cover sm:aspect-[3/1]', b.imageMobile && !b.video ? 'aspect-[16/9]' : 'aspect-[3/1]')
