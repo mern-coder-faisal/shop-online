@@ -314,7 +314,7 @@ function Rail({ icon, tone, title, subtitle, to, products, loading, rank }) {
 
 function SideTile({ to, bg, badge, title, text, cta, image }) {
   return (
-    <Link to={to} className="group relative flex min-h-[150px] items-center justify-between gap-4 overflow-hidden rounded-2xl p-5 lg:min-h-0 lg:flex-col lg:items-start lg:justify-start lg:p-6" style={{ background: bg }}>
+    <Link to={to} className="group relative flex min-h-[150px] items-center justify-between gap-4 overflow-hidden rounded-2xl p-5 sm:min-h-[170px] sm:p-6" style={{ background: bg }}>
       <div className="relative z-10">
         {badge}
         <h2 className="mt-2 text-xl font-semibold tracking-tight lg:mt-3 lg:text-2xl">{title}</h2>
@@ -330,7 +330,7 @@ function SideTile({ to, bg, badge, title, text, cta, image }) {
           loading="lazy"
           width="180"
           height="180"
-          className="size-24 shrink-0 rounded-2xl object-cover shadow-card transition-transform duration-500 group-hover:scale-[1.03] lg:absolute lg:bottom-6 lg:left-6 lg:size-[176px] lg:rounded-3xl"
+          className="size-28 shrink-0 rounded-2xl object-cover shadow-card transition-transform duration-500 group-hover:scale-[1.03] sm:size-36"
         />
       )}
     </Link>
@@ -342,7 +342,7 @@ const sideGrid = scroller('lg:grid-flow-row lg:grid-cols-3 lg:overflow-visible x
 function NewArrivals({ products, loading }) {
   if (!loading && !products?.length) return null
   return (
-    <section className="grid gap-4 lg:grid-cols-[240px_1fr]">
+    <section className="grid gap-4">
       <SideTile
         to="/products?isNew=true"
         bg="var(--color-primary-soft)"
@@ -368,7 +368,7 @@ function NewArrivals({ products, loading }) {
 function Departments({ groups }) {
   if (!groups?.length) return null
   return groups.map((g, n) => (
-    <section key={g.category._id} className="grid gap-4 lg:grid-cols-[240px_1fr]">
+    <section key={g.category._id} className="grid gap-4">
       <SideTile
         to={`/category/${g.category.slug}`}
         bg={TINTS[(n + 1) % TINTS.length]}
