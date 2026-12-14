@@ -268,6 +268,21 @@ function Categories() {
 /* ---------------------------------------------------------------- deals */
 
 function Deals({ products, loading }) {
+  const [left, setLeft] = useState('')
+  useEffect(() => {
+    const tick = () => {
+      const end = new Date()
+      end.setHours(23, 59, 59, 999)
+      const d = Math.max(0, end.getTime() - Date.now())
+      const h = Math.floor(d / 3600000)
+      const m = Math.floor((d % 3600000) / 60000)
+      const s = Math.floor((d % 60000) / 1000)
+      setLeft(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`)
+    }
+    tick()
+    const t = setInterval(tick, 1000)
+    return () => clearInterval(t)
+  }, [])
   if (!loading && !products?.length) return null
   const maxOff = Math.max(
     0,
@@ -285,12 +300,17 @@ function Deals({ products, loading }) {
               {maxOff > 0 ? <>Up to <span className="text-primary">{maxOff}%</span> off</> : 'On sale now'}
             </h2>
             <p className="mt-2 hidden text-sm text-white/60 lg:block">Prices cut on products customers love. While stock lasts.</p>
+            {left && (
+              <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold tabular-nums">
+                <Flame className="size-3.5 text-primary" /> Ends in {left}
+              </div>
+            )}
           </div>
           <Link to="/products?deals=true" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-ink hover:bg-white/90 lg:mt-6 lg:h-11 lg:px-5">
             See all <span className="hidden sm:inline">deals</span> <ArrowRight className="size-4" />
           </Link>
         </div>
-        <div className={scroller('lg:auto-cols-[calc((100%-36px)/4)] xl:auto-cols-[calc((100%-48px)/5)]')}>
+        <div className={scroller('lg:auto-cols-[calc((100%-54px)/4.5)]')}>
           <Cards products={products} loading={loading} />
         </div>
       </div>
