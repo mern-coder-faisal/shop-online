@@ -294,35 +294,88 @@ function Cards({ products, loading, count = 10, rank }) {
 
 /* ---------------------------------------------------------------- categories */
 
+// Ring colour + inner background, one pair per category slot (rotates after 14)
+const CATEGORY_COLORS = [
+  ['#9CC3D5', '#BEE0EC'],
+  ['#F2B3A4', '#F6C4B6'],
+  ['#8FA3B8', '#A9B9C9'],
+  ['#E6C3A3', '#F3DFC9'],
+  ['#CDBB8E', '#D8CCA3'],
+  ['#F2BCC2', '#F8D3D6'],
+  ['#9FD3B5', '#BDE3CB'],
+  ['#F2D08A', '#F9E4B3'],
+  ['#6FBDB8', '#8FD0CA'],
+  ['#9CC8E3', '#BCDDF0'],
+  ['#D88F98', '#E7A9B0'],
+  ['#A5B5C6', '#C4CFDA'],
+  ['#D6B35E', '#E9D79F'],
+  ['#EBB9BF', '#F6D6DA'],
+]
+
 function Categories() {
   const { categories } = useStore()
   return (
-    <Panel>
-      <Head icon={LayoutGrid} title="Shop by category" subtitle="Find what you need, faster" to="/products" link="All products" />
-      <div className="no-scrollbar -mx-4 grid auto-cols-[104px] grid-flow-col grid-rows-2 gap-3 overflow-x-auto px-4 sm:mx-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-4 sm:grid-rows-none sm:gap-3 sm:overflow-visible sm:px-0 lg:grid-cols-7">
+    <section className="rounded-[28px] border border-[#E9EDF2] bg-surface p-4 shadow-card sm:p-8">
+      <div className="mb-5 flex items-center justify-between gap-4 sm:mb-8">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary to-primary-dark text-white shadow-[0_8px_18px_-8px_rgba(253,82,4,0.6)] sm:size-11">
+            <LayoutGrid className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="truncate text-lg font-semibold tracking-tight sm:text-xl">Shop by category</h2>
+            <p className="truncate text-[13px] text-ink-3 sm:text-sm">Find what you need, faster</p>
+          </div>
+        </div>
+        <Link
+          to="/products"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-br from-primary to-primary-dark px-4 text-[13px] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(253,82,4,0.6)] transition-[transform,box-shadow] hover:-translate-y-0.5 sm:h-10 sm:px-5 sm:text-sm"
+        >
+          All products <ArrowRight className="size-3.5 sm:size-4" />
+        </Link>
+      </div>
+
+      <div className="no-scrollbar -mx-4 grid auto-cols-[92px] grid-flow-col grid-rows-2 gap-x-3 gap-y-5 overflow-x-auto px-4 sm:mx-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-4 sm:grid-rows-none sm:gap-x-4 sm:gap-y-8 sm:overflow-visible sm:px-0 lg:grid-cols-7">
         {!categories.length &&
           Array.from({ length: 7 }).map((_, i) => (
-            <div key={i} className="rounded-2xl border border-line p-2">
-              <Skeleton className="aspect-square w-full rounded-xl" />
-              <Skeleton className="mx-auto mt-2 h-4 w-2/3" />
+            <div key={i} className="flex flex-col items-center gap-3">
+              <Skeleton className="aspect-square w-full max-w-[164px] rounded-full" />
+              <Skeleton className="h-4 w-2/3" />
             </div>
           ))}
-        {categories.slice(0, 14).map((c, n) => (
-          <Link
-            key={c._id}
-            to={`/category/${c.slug}`}
-            className="group rounded-2xl border border-line bg-surface p-2 transition-all duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-card"
-          >
-            <div className="relative aspect-square overflow-hidden rounded-xl" style={{ background: TINTS[n % TINTS.length] }}>
-              {c.image && (
-                <img src={imgUrl(c.image, 200)} alt="" loading="lazy" decoding="async" width="100" height="100" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
-              )}
-            </div>
-            <div className="mt-2 line-clamp-2 px-0.5 text-center text-xs font-semibold leading-snug text-ink-2 group-hover:text-primary-ink sm:text-[13px]">{c.name}</div>
-          </Link>
-        ))}
+        {categories.slice(0, 14).map((c, n) => {
+          const [ring, bg] = CATEGORY_COLORS[n % CATEGORY_COLORS.length]
+          return (
+            <Link
+              key={c._id}
+              to={`/category/${c.slug}`}
+              className="group flex flex-col items-center gap-2.5 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ink/15 sm:gap-3"
+            >
+              <span
+                className="block aspect-square w-full max-w-[164px] rounded-full border-2 p-1 transition-[transform,box-shadow] duration-300 group-hover:-translate-y-1 group-hover:shadow-lift sm:p-1.5"
+                style={{ borderColor: ring, background: `color-mix(in oklab, ${ring} 16%, white)` }}
+              >
+                <span className="block size-full overflow-hidden rounded-full" style={{ background: bg }}>
+                  {c.image && (
+                    <img
+                      src={imgUrl(c.image, 320)}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      width="160"
+                      height="160"
+                      className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
+                    />
+                  )}
+                </span>
+              </span>
+              <span className="line-clamp-2 text-center text-xs font-semibold leading-snug text-ink transition-colors group-hover:text-primary-ink sm:text-[13px]">
+                {c.name}
+              </span>
+            </Link>
+          )
+        })}
       </div>
-    </Panel>
+    </section>
   )
 }
 
@@ -350,15 +403,15 @@ function Deals({ products, loading }) {
     ...(products || []).map((p) => (p.price > p.discountPrice && p.discountPrice > 0 ? Math.round(((p.price - p.discountPrice) / p.price) * 100) : 0))
   )
   return (
-    <section className="overflow-hidden rounded-2xl bg-ink p-4 sm:p-6">
+    <section className="overflow-hidden rounded-[28px] bg-[linear-gradient(115deg,#FD5204_0%,#8B2FF0_52%,#150E83_100%)] p-4 shadow-lift sm:p-6">
       <div className="grid gap-5 lg:grid-cols-[220px_1fr] lg:gap-6">
         <div className="flex items-center justify-between gap-4 text-white lg:flex-col lg:items-start lg:justify-center">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-ink px-3 py-1 text-xs font-semibold uppercase tracking-wider">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white ring-1 ring-white/25">
               <Flame className="size-3.5" /> Hot deals
             </span>
             <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl lg:text-4xl">
-              {maxOff > 0 ? <>Up to <span className="text-primary">{maxOff}%</span> off</> : 'On sale now'}
+              {maxOff > 0 ? <>Up to <span className="text-[#FFD166]">{maxOff}%</span> off</> : 'On sale now'}
             </h2>
             <p className="mt-2 hidden text-sm text-white/60 lg:block">Prices cut on products customers love. While stock lasts.</p>
             {left && (
