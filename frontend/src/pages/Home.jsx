@@ -305,7 +305,7 @@ function Rail({ icon, tone, title, subtitle, to, products, loading, rank }) {
   return (
     <Panel>
       <Head icon={icon} tone={tone} title={title} subtitle={subtitle} to={to} />
-      <div className={scroller('lg:grid-flow-row lg:grid-cols-4 lg:overflow-visible xl:grid-cols-5')}>
+      <div className={scroller('lg:grid-flow-row lg:grid-cols-5 lg:overflow-visible')}>
         <Cards products={products} loading={loading} rank={rank} />
       </div>
     </Panel>
