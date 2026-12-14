@@ -90,7 +90,9 @@ export default function AdminBanners() {
               <div className="relative aspect-[8/3] bg-subtle">
                 {b.video ? (
                   videoEmbedUrl(b.video) ? (
-                    <iframe src={videoEmbedUrl(b.video)} title="" className="size-full border-0" allow="autoplay" />
+                    <div className="absolute inset-0 overflow-hidden">
+                      <iframe src={videoEmbedUrl(b.video)} title="" className="absolute inset-x-0 top-1/2 aspect-video w-full -translate-y-1/2 border-0" allow="autoplay" />
+                    </div>
                   ) : (
                     <video src={b.video} muted playsInline preload="metadata" className="size-full object-cover" />
                   )

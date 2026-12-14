@@ -213,13 +213,16 @@ function Carousel({ banners, loading }) {
           const embed = b.video ? videoEmbedUrl(b.video) : null
           const img = b.video ? (
             embed ? (
-              <iframe
-                src={embed}
-                title={b.title && b.title !== 'all' ? b.title : 'Video'}
-                className={cn(mediaCls, 'border-0')}
-                allow="autoplay; fullscreen"
-                allowFullScreen
-              />
+              // Cover-crop the embed: video fills the banner, edges crop off
+              <div className="relative aspect-[3/1] overflow-hidden">
+                <iframe
+                  src={embed}
+                  title={b.title && b.title !== 'all' ? b.title : 'Video'}
+                  className="absolute inset-x-0 top-1/2 aspect-video w-full -translate-y-1/2 border-0"
+                  allow="autoplay; fullscreen"
+                  allowFullScreen
+                />
+              </div>
             ) : (
               <video
                 src={b.video}
