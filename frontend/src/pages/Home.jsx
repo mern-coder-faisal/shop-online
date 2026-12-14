@@ -632,6 +632,10 @@ export default function Home() {
     const get = (key, path) => (boot[key] ? boot[key].then((d) => d || api.get(path).then((r) => r.data)) : api.get(path).then((r) => r.data))
     get('banners', '/banners').then((d) => setBanners(d || [])).catch(() => {}).finally(() => setBLoading(false))
     get('home', '/products/home').then((d) => setData(d)).catch(() => setError(true))
+    // Refetch banners when the tab regains focus (e.g. after hiding one in admin)
+    const onFocus = () => api.get('/banners', { silent: true }).then((r) => setBanners(r.data || [])).catch(() => {})
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
   }, [])
 
   const loading = !data && !error
