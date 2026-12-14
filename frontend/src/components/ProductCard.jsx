@@ -136,7 +136,7 @@ function ProductCard({ product, priority = false, view = 'grid', rank }) {
 
       <div className="flex flex-1 flex-col px-3.5 pb-3.5 pt-3.5 sm:px-5 sm:pb-5 sm:pt-4">
         {product.category?.name && <div className="mb-1.5 truncate text-[10.5px] font-semibold uppercase tracking-[0.06em] text-ink-3 sm:text-[11px]">{product.category.name}</div>}
-        <Link to={href} className="line-clamp-2 min-h-[2.6em] text-[15px] font-semibold leading-[1.3] text-ink transition-colors hover:text-primary-ink sm:text-[17px]">
+        <Link to={href} className="line-clamp-2 text-[15px] font-semibold leading-[1.3] text-ink transition-colors hover:text-primary-ink sm:text-[17px]">
           {product.name}
         </Link>
 
