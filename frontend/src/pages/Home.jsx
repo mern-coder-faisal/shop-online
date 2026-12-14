@@ -334,7 +334,7 @@ function Categories() {
         </Link>
       </div>
 
-      <div className="no-scrollbar -mx-4 grid auto-cols-[92px] grid-flow-col grid-rows-2 gap-x-3 gap-y-5 overflow-x-auto px-4 sm:mx-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-4 sm:grid-rows-none sm:gap-x-4 sm:gap-y-8 sm:overflow-visible sm:px-0 lg:grid-cols-7">
+      <div className="no-scrollbar -mx-4 grid auto-cols-[92px] grid-flow-col grid-rows-2 gap-x-3 gap-y-5 overflow-x-auto px-4 sm:mx-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-4 sm:grid-rows-none sm:gap-x-4 sm:gap-y-8 sm:overflow-visible sm:px-0 lg:grid-cols-8">
         {!categories.length &&
           Array.from({ length: 7 }).map((_, i) => (
             <div key={i} className="flex flex-col items-center gap-3">
@@ -403,24 +403,24 @@ function Deals({ products, loading }) {
     ...(products || []).map((p) => (p.price > p.discountPrice && p.discountPrice > 0 ? Math.round(((p.price - p.discountPrice) / p.price) * 100) : 0))
   )
   return (
-    <section className="overflow-hidden rounded-[28px] bg-[linear-gradient(115deg,#FD5204_0%,#8B2FF0_52%,#150E83_100%)] p-4 shadow-lift sm:p-6">
+    <section className="overflow-hidden rounded-[28px] bg-[linear-gradient(120deg,#FFFFFF_0%,#FFF7F0_55%,#FFF2EB_100%)] p-4 shadow-card sm:p-6">
       <div className="grid gap-5 lg:grid-cols-[220px_1fr] lg:gap-6">
-        <div className="flex items-center justify-between gap-4 text-white lg:flex-col lg:items-start lg:justify-center">
+        <div className="flex items-center justify-between gap-4 lg:flex-col lg:items-start lg:justify-center">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white ring-1 ring-white/25">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary-ink ring-1 ring-primary/15">
               <Flame className="size-3.5" /> Hot deals
             </span>
-            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl lg:text-4xl">
-              {maxOff > 0 ? <>Up to <span className="text-[#FFD166]">{maxOff}%</span> off</> : 'On sale now'}
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-ink sm:text-3xl lg:text-4xl">
+              {maxOff > 0 ? <>Up to <span className="text-primary-ink">{maxOff}%</span> off</> : 'On sale now'}
             </h2>
-            <p className="mt-2 hidden text-sm text-white/60 lg:block">Prices cut on products customers love. While stock lasts.</p>
+            <p className="mt-2 hidden text-sm text-ink-3 lg:block">Prices cut on products customers love. While stock lasts.</p>
             {left && (
-              <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold tabular-nums">
+              <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-surface/90 px-3 py-1.5 text-xs font-semibold tabular-nums text-ink ring-1 ring-line">
                 <Flame className="size-3.5 text-primary" /> Ends in {left}
               </div>
             )}
           </div>
-          <Link to="/products?deals=true" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-ink hover:bg-white/90 lg:mt-6 lg:h-11 lg:px-5">
+          <Link to="/products?deals=true" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-white shadow-[0_8px_18px_-8px_rgba(253,82,4,0.6)] transition-[transform,box-shadow] hover:-translate-y-0.5 hover:bg-primary-dark lg:mt-6 lg:h-11 lg:px-5">
             See all <span className="hidden sm:inline">deals</span> <ArrowRight className="size-4" />
           </Link>
         </div>
