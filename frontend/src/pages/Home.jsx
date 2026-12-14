@@ -88,6 +88,46 @@ function Scroller({ desktop = '', auto = false, children }) {
 
 /* ---------------------------------------------------------------- hero */
 
+// Real aspect ratio of a Vimeo/YouTube video via oEmbed (defaults to 16:9)
+function useVideoAspect(url) {
+  const [ar, setAr] = useState(16 / 9)
+  useEffect(() => {
+    const u = String(url || '')
+    const vimeo = u.match(/vimeo\.com\/(?:video\/)?(\d+)/)
+    const yt = u.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/)
+    const endpoint = vimeo
+      ? `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(u)}`
+      : yt
+        ? `https://www.youtube.com/oembed?url=${encodeURIComponent(u)}&format=json`
+        : null
+    if (!endpoint) return
+    let alive = true
+    fetch(endpoint)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (alive && d?.width && d?.height) setAr(d.width / d.height) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [url])
+  return ar
+}
+
+// Embedded video that cover-fills the 3:1 banner whatever its real aspect is
+function VideoEmbed({ url, title }) {
+  const ar = useVideoAspect(url)
+  const embed = videoEmbedUrl(url)
+  if (!embed) return null
+  // Container is 3:1. Videos wider than that match height, others match width.
+  const style =
+    ar > 3
+      ? { aspectRatio: ar, height: '100%', position: 'absolute', left: '50%', top: 0, transform: 'translateX(-50%)' }
+      : { aspectRatio: ar, width: '100%', position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)' }
+  return (
+    <div className="relative aspect-[3/1] overflow-hidden">
+      <iframe src={embed} title={title} style={style} className="border-0" allow="autoplay; fullscreen" allowFullScreen />
+    </div>
+  )
+}
+
 function Carousel({ banners, loading }) {
   const { site } = useStore()
   const [i, setI] = useState(0)
@@ -210,19 +250,9 @@ function Carousel({ banners, loading }) {
         {slides.map((b, n) => {
           const isClone = n === count
           const mediaCls = cn('size-full object-cover sm:aspect-[3/1]', b.imageMobile && !b.video ? 'aspect-[16/9]' : 'aspect-[3/1]')
-          const embed = b.video ? videoEmbedUrl(b.video) : null
           const img = b.video ? (
-            embed ? (
-              // Cover-crop the embed: video fills the banner, edges crop off
-              <div className="relative aspect-[3/1] overflow-hidden">
-                <iframe
-                  src={embed}
-                  title={b.title && b.title !== 'all' ? b.title : 'Video'}
-                  className="absolute inset-x-0 top-1/2 aspect-video w-full -translate-y-1/2 border-0"
-                  allow="autoplay; fullscreen"
-                  allowFullScreen
-                />
-              </div>
+            videoEmbedUrl(b.video) ? (
+              <VideoEmbed url={b.video} title={b.title && b.title !== 'all' ? b.title : 'Video'} />
             ) : (
               <video
                 src={b.video}
