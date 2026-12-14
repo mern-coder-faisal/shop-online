@@ -39,9 +39,50 @@ function Filters({ params, setParam, categorySlug, onPick }) {
     ['isNew', 'New arrivals'],
     ['featured', 'Featured'],
   ]
+  const ratings = ['4', '4.5']
+  const minRating = params.get('minRating') || ''
 
   return (
     <div className="space-y-8">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          setParam({ min: min || '', max: max || '' })
+          onPick?.()
+        }}
+      >
+        <h3 className="mb-3 px-3 text-xs font-medium uppercase tracking-wider text-ink-3">Price (৳)</h3>
+        <div className="flex items-center gap-2 px-1">
+          <Input aria-label="Minimum price" type="number" inputMode="numeric" min="0" placeholder="Min" value={min} onChange={(e) => setMin(e.target.value)} className="h-10 text-sm" />
+          <span className="text-ink-3">–</span>
+          <Input aria-label="Maximum price" type="number" inputMode="numeric" min="0" placeholder="Max" value={max} onChange={(e) => setMax(e.target.value)} className="h-10 text-sm" />
+        </div>
+        <Button type="submit" variant="outline" size="sm" className="ml-1 mt-3">Apply price</Button>
+      </form>
+
+      <div>
+        <h3 className="mb-2 px-3 text-xs font-medium uppercase tracking-wider text-ink-3">Rating</h3>
+        <div className="space-y-0.5">
+          {ratings.map((r) => {
+            const on = minRating === r
+            return (
+              <button
+                key={r}
+                onClick={() => { setParam('minRating', on ? '' : r); onPick?.() }}
+                aria-pressed={on}
+                className={chip(on)}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Star className={cn('size-4', on ? 'fill-white text-white' : 'fill-primary-ink text-primary-ink')} strokeWidth={0} />
+                  {Number(r).toFixed(1)} &amp; above
+                </span>
+                {on && <X className="size-4" />}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
       <div>
         <h3 className="mb-2 px-3 text-xs font-medium uppercase tracking-wider text-ink-3">Category</h3>
         <div className="space-y-0.5">
@@ -70,22 +111,6 @@ function Filters({ params, setParam, categorySlug, onPick }) {
           })}
         </div>
       </div>
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          setParam({ min: min || '', max: max || '' })
-          onPick?.()
-        }}
-      >
-        <h3 className="mb-3 px-3 text-xs font-medium uppercase tracking-wider text-ink-3">Price (৳)</h3>
-        <div className="flex items-center gap-2 px-1">
-          <Input aria-label="Minimum price" type="number" inputMode="numeric" min="0" placeholder="Min" value={min} onChange={(e) => setMin(e.target.value)} className="h-10 text-sm" />
-          <span className="text-ink-3">–</span>
-          <Input aria-label="Maximum price" type="number" inputMode="numeric" min="0" placeholder="Max" value={max} onChange={(e) => setMax(e.target.value)} className="h-10 text-sm" />
-        </div>
-        <Button type="submit" variant="outline" size="sm" className="ml-1 mt-3">Apply price</Button>
-      </form>
     </div>
   )
 }
@@ -119,47 +144,6 @@ function DesktopFilters({ params, setParam, categorySlug }) {
 
   return (
     <div className="overflow-hidden rounded-[24px] border border-[#D9DDF0] bg-surface">
-      <div className={section}>
-        <h3 className={heading}>Category</h3>
-        <div className="-mx-2 space-y-0.5">
-          <Link
-            to={{ pathname: '/products', search: keepSearch(params, ['category']) }}
-            aria-current={!categorySlug ? 'page' : undefined}
-            className={pill(!categorySlug)}
-          >
-            All products
-          </Link>
-          {categories.map((c) => {
-            const on = categorySlug === c.slug
-            return (
-              <Link
-                key={c._id}
-                to={{ pathname: `/category/${c.slug}`, search: keepSearch(params, ['category']) }}
-                aria-current={on ? 'page' : undefined}
-                className={pill(on)}
-              >
-                <span className="truncate">{c.name}</span>
-              </Link>
-            )
-          })}
-        </div>
-      </div>
-
-      <div className={section}>
-        <h3 className={heading}>Show</h3>
-        <div className="-mx-2 space-y-0.5">
-          {toggles.map(([k, label]) => {
-            const on = params.get(k) === 'true'
-            return (
-              <button key={k} onClick={() => setParam(k, on ? '' : 'true')} aria-pressed={on} className={pill(on)}>
-                {label}
-                {on && <X className="size-3.5" />}
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
       <form
         className={section}
         onSubmit={(e) => {
@@ -204,6 +188,47 @@ function DesktopFilters({ params, setParam, categorySlug }) {
                 </span>
                 <Star className="size-3.5 fill-primary-ink text-primary-ink" strokeWidth={0} />
                 <span className={cn(on && 'font-semibold text-ink')}>{Number(r).toFixed(1)} &amp; above</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <div className={section}>
+        <h3 className={heading}>Category</h3>
+        <div className="-mx-2 space-y-0.5">
+          <Link
+            to={{ pathname: '/products', search: keepSearch(params, ['category']) }}
+            aria-current={!categorySlug ? 'page' : undefined}
+            className={pill(!categorySlug)}
+          >
+            All products
+          </Link>
+          {categories.map((c) => {
+            const on = categorySlug === c.slug
+            return (
+              <Link
+                key={c._id}
+                to={{ pathname: `/category/${c.slug}`, search: keepSearch(params, ['category']) }}
+                aria-current={on ? 'page' : undefined}
+                className={pill(on)}
+              >
+                <span className="truncate">{c.name}</span>
+              </Link>
+            )
+          })}
+        </div>
+      </div>
+
+      <div className={section}>
+        <h3 className={heading}>Show</h3>
+        <div className="-mx-2 space-y-0.5">
+          {toggles.map(([k, label]) => {
+            const on = params.get(k) === 'true'
+            return (
+              <button key={k} onClick={() => setParam(k, on ? '' : 'true')} aria-pressed={on} className={pill(on)}>
+                {label}
+                {on && <X className="size-3.5" />}
               </button>
             )
           })}
