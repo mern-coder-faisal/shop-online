@@ -11,7 +11,7 @@ import { Badge } from '../../components/ui/badge'
 import { PageHeader, ErrorState, useConfirm } from '../../components/admin/kit'
 import ImageUploadField from '../../components/admin/ImageUploadField'
 
-const EMPTY = { title: '', subtitle: '', image: '', imageMobile: '', link: '', order: 0, isActive: true }
+const EMPTY = { title: '', subtitle: '', image: '', imageMobile: '', video: '', link: '', order: 0, isActive: true }
 
 export default function AdminBanners() {
   const { showToast } = useStore()
@@ -42,10 +42,10 @@ export default function AdminBanners() {
 
   const save = async (e) => {
     e.preventDefault()
-    if (!form.image) return setErr('Add a desktop image')
+    if (!form.image && !form.video?.trim()) return setErr('Add a desktop image or a video URL')
     setSaving(true)
     try {
-      const body = { title: form.title.trim() || 'Banner', subtitle: form.subtitle, image: form.image, imageMobile: form.imageMobile, link: form.link.trim(), order: Number(form.order) || 0, isActive: form.isActive }
+      const body = { title: form.title.trim() || 'Banner', subtitle: form.subtitle, image: form.image, imageMobile: form.imageMobile, video: form.video?.trim() || '', link: form.link.trim(), order: Number(form.order) || 0, isActive: form.isActive }
       if (editing === 'new') await api.post('/admin/banners', body)
       else await api.put(`/admin/banners/${editing}`, body)
       showToast('Banner saved')
@@ -87,11 +87,16 @@ export default function AdminBanners() {
           {banners.map((b, i) => (
             <Card key={b._id} className="overflow-hidden">
               <div className="relative aspect-[8/3] bg-subtle">
-                <img src={imgUrl(b.image, 800)} alt="" className="size-full object-cover" />
+                {b.video ? (
+                  <video src={b.video} muted playsInline preload="metadata" className="size-full object-cover" />
+                ) : (
+                  <img src={imgUrl(b.image, 800)} alt="" className="size-full object-cover" />
+                )}
                 <div className="absolute left-2.5 top-2.5 flex gap-1.5">
                   <span className="rounded-md bg-ink/80 px-1.5 py-0.5 text-[11px] font-medium text-white tabular-nums">#{i + 1}</span>
                   {!b.isActive && <Badge variant="dark">Hidden</Badge>}
-                  {b.imageMobile && <Badge variant="neutral">+ Mobile</Badge>}
+                  {b.video && <Badge variant="neutral">Video</Badge>}
+                  {!b.video && b.imageMobile && <Badge variant="neutral">+ Mobile</Badge>}
                 </div>
               </div>
               <div className="flex items-center gap-2 p-3">
@@ -131,6 +136,9 @@ export default function AdminBanners() {
                 <Input id="b-link" value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} placeholder="/products" />
               </Field>
             </div>
+            <Field label="Video URL" htmlFor="b-video" hint="Optional — direct .mp4/.webm link. Plays instead of the image." optional>
+              <Input id="b-video" value={form.video || ''} onChange={(e) => setForm({ ...form, video: e.target.value })} placeholder="https://…/banner.mp4" />
+            </Field>
             <label className="flex items-center justify-between gap-3 rounded-xl border border-line px-3.5 h-11">
               <span className="text-sm">Show on home page</span>
               <Switch checked={form.isActive} onCheckedChange={(v) => setForm({ ...form, isActive: v })} />

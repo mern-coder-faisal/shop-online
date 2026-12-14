@@ -137,7 +137,18 @@ function Carousel({ banners, loading }) {
     <div className="group relative" aria-roledescription="carousel" aria-label="Featured offers">
       <div ref={track} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-2xl bg-subtle">
         {banners.map((b, n) => {
-          const img = (
+          const mediaCls = cn('size-full object-cover sm:aspect-[3/1]', b.imageMobile && !b.video ? 'aspect-[16/9]' : 'aspect-[3/1]')
+          const img = b.video ? (
+            <video
+              src={b.video}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload={n === 0 ? 'auto' : 'metadata'}
+              className={mediaCls}
+            />
+          ) : (
             <picture>
               {b.imageMobile && <source media="(max-width: 639px)" srcSet={srcSet(b.imageMobile, [400, 640, 960])} sizes="100vw" />}
               <img
@@ -150,7 +161,7 @@ function Carousel({ banners, loading }) {
                 loading={n === 0 ? 'eager' : 'lazy'}
                 fetchPriority={n === 0 ? 'high' : undefined}
                 decoding={n === 0 ? 'sync' : 'async'}
-                className={cn('size-full object-cover sm:aspect-[3/1]', b.imageMobile ? 'aspect-[16/9]' : 'aspect-[3/1]')}
+                className={mediaCls}
               />
             </picture>
           )
