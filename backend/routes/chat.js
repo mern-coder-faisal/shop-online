@@ -6,7 +6,7 @@ const SupportLead = require('../models/SupportLead');
 const Product = require('../models/Product');
 const Category = require('../models/Category');
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const MAX_HISTORY = 12;
 
 const price = (p) => (p.discountPrice > 0 && p.discountPrice < p.price ? p.discountPrice : p.price);

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  MessageCircle, X, Send, Mic, MicOff, Volume2, VolumeX, Headset, Loader2, Sparkles,
+  MessageCircle, X, Send, Mic, Volume2, VolumeX, Headset, Loader2, Sparkles, AudioLines,
 } from 'lucide-react'
 import api, { errMsg, imgUrl } from '../api'
 import { formatPrice } from './ui/display'
@@ -75,11 +75,21 @@ export default function ChatWidget() {
   const [handoff, setHandoff] = useState({ name: '', phone: '' })
   const [speaking, setSpeaking] = useState(false)
   const [listening, setListening] = useState(false)
+  const [voiceMode, setVoiceMode] = useState(false)
   const [micError, setMicError] = useState('')
   const listRef = useRef(null)
   const recRef = useRef(null)
+  const transcriptRef = useRef('')
   const sessionId = useRef(getSessionId())
   const lastSpoken = useRef('')
+  const openRef = useRef(false)
+  const busyRef = useRef(false)
+  const voiceModeRef = useRef(false)
+  const startRecRef = useRef(null)
+
+  openRef.current = open
+  busyRef.current = busy
+  voiceModeRef.current = voiceMode
 
   const scrollDown = () => requestAnimationFrame(() => { if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight })
 
@@ -88,12 +98,11 @@ export default function ChatWidget() {
       const seen = new Set(prev.map((m) => m._id))
       const fresh = incoming.filter((m) => !seen.has(m._id))
       if (!fresh.length) return prev
-      // Drop optimistic tmp bubbles once the server history catches up
       return [...prev.filter((m) => !String(m._id).startsWith('tmp-')), ...fresh]
     })
   }
 
-  const loadSession = async (silent = false) => {
+  const loadSession = async () => {
     try {
       const { data } = await api.get(`/chat/session/${sessionId.current}`, { silent: true })
       setStatus(data.status || 'bot')
@@ -103,40 +112,41 @@ export default function ChatWidget() {
     return null
   }
 
-  // Open → load history; poll while an agent thread is active
+  // Open → load history; poll for agent replies / new messages
   useEffect(() => {
     if (!open) return
     loadSession()
-    const t = setInterval(() => {
-      setStatus((s) => { loadSession(true); return s })
-    }, 5000)
+    const t = setInterval(loadSession, 5000)
     return () => clearInterval(t)
   }, [open])
 
-  // Read bot replies aloud when speaker is on (latest bot message only)
+  // Read the latest bot reply aloud when speaker is on
   useEffect(() => {
-    if (!speaking || !('speechSynthesis' in window)) return
+    if (!speaking || !open || !('speechSynthesis' in window)) return
     const last = [...messages].reverse().find((m) => m.sender === 'bot')
     if (!last || last._id === lastSpoken.current) return
     lastSpoken.current = last._id
+    speechSynthesis.cancel()
     const u = new SpeechSynthesisUtterance(last.text)
     u.lang = /[\u0980-\u09FF]/.test(last.text) ? 'bn-BD' : 'en-US'
+    u.onend = () => { if (voiceModeRef.current && openRef.current) startRecRef.current?.() }
     speechSynthesis.speak(u)
-  }, [messages, speaking])
+  }, [messages, speaking, open])
 
   useEffect(() => () => { recRef.current?.stop?.(); speechSynthesis?.cancel?.() }, [])
 
   const send = async (text) => {
     const msg = (text ?? input).trim()
-    if (!msg || busy) return
+    if (!msg || busyRef.current) return
     setInput('')
+    transcriptRef.current = ''
     setBusy(true)
     setMessages((p) => [...p, { _id: 'tmp-' + Date.now(), sender: 'user', text: msg, createdAt: new Date().toISOString() }])
     scrollDown()
     try {
       const { data } = await api.post('/chat/message', { sessionId: sessionId.current, text: msg }, { silent: true, timeout: 90000 })
       setStatus(data.status)
-      await loadSession(true)
+      await loadSession()
       if (/agent/i.test(msg) && data.status === 'bot') setShowHandoff(true)
     } catch (e) {
       setMessages((p) => [...p.filter((m) => !String(m._id).startsWith('tmp-')), { _id: 'err-' + Date.now(), sender: 'system', text: errMsg(e, 'Message pathano jay ni. Abar try korun.') }])
@@ -154,7 +164,7 @@ export default function ChatWidget() {
       setStatus(data.status)
       setShowHandoff(false)
       setMessages((p) => [...p, { _id: 'sys-' + Date.now(), sender: 'system', text: '✅ Agent er request peyechi — shighri-i apnar sathe connect hobo. Ei window ta open rekhe din.' }])
-      loadSession(true)
+      loadSession()
     } catch (e) {
       setMessages((p) => [...p, { _id: 'err-' + Date.now(), sender: 'system', text: errMsg(e, 'Details save hoy ni. Phone number thik ache kina check korun.') }])
     } finally {
@@ -163,15 +173,15 @@ export default function ChatWidget() {
     }
   }
 
-  const toggleMic = () => {
+  const startListening = () => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition
-    if (!SR) return setMicError('Ei browser e voice input support kore na — type kore likhun.')
-    if (listening) {
-      recRef.current?.stop()
-      setListening(false)
+    if (!SR) {
+      setMicError('Ei browser e voice input support kore na — type kore likhun.')
       return
     }
+    if (listening || recRef.current) return
     setMicError('')
+    transcriptRef.current = ''
     const rec = new SR()
     rec.lang = 'bn-BD'
     rec.interimResults = true
@@ -179,17 +189,63 @@ export default function ChatWidget() {
     rec.onresult = (e) => {
       let txt = ''
       for (const r of e.results) txt += r[0].transcript
+      transcriptRef.current = txt
       setInput(txt)
     }
-    rec.onend = () => setListening(false)
+    rec.onend = () => {
+      setListening(false)
+      recRef.current = null
+      const txt = transcriptRef.current.trim()
+      transcriptRef.current = ''
+      // Voice input auto-sends once speech ends
+      if (txt) send(txt)
+    }
     rec.onerror = (e) => {
       setListening(false)
-      setMicError(e.error === 'not-allowed' ? 'Mic permission lagbe — browser e allow korun.' : 'Voice bujha jay ni, abar try korun.')
+      recRef.current = null
+      if (e.error !== 'aborted')
+        setMicError(e.error === 'not-allowed' ? 'Mic permission lagbe — browser e allow korun.' : 'Voice bujha jay ni, abar try korun.')
     }
     recRef.current = rec
-    rec.start()
-    setListening(true)
+    try {
+      rec.start()
+      setListening(true)
+    } catch {
+      recRef.current = null
+    }
   }
+  startRecRef.current = startListening
+
+  const stopListening = () => {
+    recRef.current?.stop()
+  }
+
+  const toggleVoiceMode = () => {
+    const next = !voiceMode
+    setVoiceMode(next)
+    if (next) {
+      setSpeaking(true)
+      setMicError('')
+      if (open) startListening()
+    } else {
+      speechSynthesis?.cancel()
+      stopListening()
+    }
+  }
+
+  // Voice mode: after the bot finishes speaking, open the mic again automatically
+  useEffect(() => {
+    if (!voiceMode || !open || busy || listening || showHandoff) return
+    const last = messages[messages.length - 1]
+    if (!last || last.sender !== 'bot') return
+    const t = setInterval(() => {
+      if (!speechSynthesis.speaking && !busyRef.current) {
+        clearInterval(t)
+        startRecRef.current?.()
+      }
+    }, 600)
+    return () => clearInterval(t)
+  }, [voiceMode, open, busy, listening, messages, showHandoff])
 
   const waiting = status === 'waiting_for_agent' || status === 'live_agent'
   const canChips = messages.filter((m) => m.sender !== 'system').length <= 1
@@ -200,15 +256,24 @@ export default function ChatWidget() {
         <div className="fixed inset-x-3 bottom-20 z-[70] flex h-[min(600px,72dvh)] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl sm:inset-x-auto sm:bottom-24 sm:right-5 sm:w-[400px]">
           {/* header */}
           <div className="flex items-center gap-3 border-b border-line bg-gradient-to-r from-primary to-primary-dark px-4 py-3 text-white">
-            <span className="grid size-9 place-items-center rounded-full bg-white/20">
+            <span className="relative grid size-9 place-items-center rounded-full bg-white/20">
               {busy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+              {listening && <span className="absolute inset-0 animate-ping rounded-full bg-white/30" />}
             </span>
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-semibold">ShopBD Assistant</div>
               <div className="truncate text-[11px] text-white/80">
-                {status === 'live_agent' ? 'Agent ekhon live' : status === 'waiting_for_agent' ? 'Agent er reply er jonne wait korchen' : 'AI — Bangla, English, Banglish'}
+                {listening ? 'Shunteschi… bolun' : status === 'live_agent' ? 'Agent ekhon live' : status === 'waiting_for_agent' ? 'Agent er reply er jonne wait korchen' : voiceMode ? 'Voice mode — kotha bollei hobe' : 'AI — Bangla, English, Banglish'}
               </div>
             </div>
+            <button
+              onClick={toggleVoiceMode}
+              aria-label="Voice conversation mode"
+              title="Voice conversation — speak and hear replies"
+              className={cn('grid size-8 place-items-center rounded-full transition-colors', voiceMode ? 'bg-white text-primary-dark' : 'bg-white/15 hover:bg-white/25')}
+            >
+              <AudioLines className="size-4" />
+            </button>
             <button
               onClick={() => setSpeaking((s) => !s)}
               aria-label="Read replies aloud"
@@ -228,11 +293,23 @@ export default function ChatWidget() {
               <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
                 <span className="grid size-12 place-items-center rounded-full bg-primary-soft text-primary-ink"><MessageCircle className="size-5" /></span>
                 <p className="text-sm font-semibold">Hi! Ami ShopBD er assistant.</p>
-                <p className="max-w-[260px] text-xs text-ink-2">Price janen, product khuzen — Bangla, English ba Banglish e lekhun. Ba agent er sathe kotha bolun.</p>
+                <p className="max-w-[260px] text-xs text-ink-2">Price janen, product khuzen — likhun ba <b>voice e bolun</b>. Ba agent er sathe kotha bolun.</p>
+                <button
+                  onClick={toggleVoiceMode}
+                  className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-white transition-transform hover:scale-105"
+                >
+                  <AudioLines className="size-3.5" /> Try voice mode
+                </button>
               </div>
             )}
             {messages.map((m) => <Bubble key={m._id} m={m} />)}
-            {busy && <div className="flex justify-start"><div className="rounded-2xl rounded-bl-md border border-line bg-subtle px-3.5 py-2"><Loader2 className="size-4 animate-spin text-ink-2" /></div></div>}
+            {busy && (
+              <div className="flex justify-start">
+                <div className="flex items-center gap-1 rounded-2xl rounded-bl-md border border-line bg-subtle px-3.5 py-3">
+                  {[0, 1, 2].map((i) => <span key={i} className="size-1.5 animate-bounce rounded-full bg-ink-3" style={{ animationDelay: `${i * 0.15}s` }} />)}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* handoff form */}
@@ -265,7 +342,7 @@ export default function ChatWidget() {
           )}
 
           {/* chips */}
-          {canChips && !showHandoff && !waiting && (
+          {canChips && !showHandoff && !waiting && !voiceMode && (
             <div className="no-scrollbar flex gap-2 overflow-x-auto border-t border-line px-3 py-2">
               {CHIPS.map((c) => (
                 <button
@@ -290,17 +367,22 @@ export default function ChatWidget() {
               {micError && <div className="mb-1.5 text-[11px] text-red-500">{micError}</div>}
               <div className="flex items-center gap-2">
                 <button
-                  onClick={toggleMic}
-                  aria-label={listening ? 'Stop voice input' : 'Voice input'}
-                  className={cn('grid size-10 shrink-0 place-items-center rounded-full border transition-colors', listening ? 'border-primary bg-primary-soft text-primary-ink animate-pulse' : 'border-line text-ink-2 hover:border-primary')}
+                  onClick={listening ? stopListening : startListening}
+                  aria-label={listening ? 'Stop voice input' : 'Voice input — speaks and auto-sends'}
+                  title="Kotha bolun — ses hole nijei pathiye dibe"
+                  className={cn('grid size-10 shrink-0 place-items-center rounded-full border transition-colors', listening ? 'border-primary bg-primary-soft text-primary-ink' : 'border-line text-ink-2 hover:border-primary')}
                 >
-                  {listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}
+                  {listening ? (
+                    <span className="voice-eq"><span /><span /><span /><span /></span>
+                  ) : (
+                    <Mic className="size-4" />
+                  )}
                 </button>
                 <input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && send()}
-                  placeholder={listening ? 'Shunteschi…' : waiting ? 'Agent ke message likhun…' : 'Message likhun…'}
+                  placeholder={listening ? 'Shunteschi… (ses hole auto-send)' : waiting ? 'Agent ke message likhun…' : 'Message likhun ba bolun…'}
                   className="h-10 min-w-0 flex-1 rounded-full border border-line bg-canvas px-4 text-sm outline-none focus:border-primary"
                 />
                 <button
