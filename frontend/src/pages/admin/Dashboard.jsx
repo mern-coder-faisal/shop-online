@@ -355,9 +355,10 @@ export default function Dashboard() {
               </Panel>
             </div>
 
-            {/* Recent orders */}
-            <Panel title="Recent orders" sub="Latest customers" action={<ViewAll to="/admin/orders" />} className="xl:col-span-4">
-              <ul className="space-y-2.5 px-4 pb-4 sm:px-5 sm:pb-5">
+            {/* Right column: recent orders + top products */}
+            <div className="flex min-w-0 flex-col gap-4 xl:col-span-4">
+              <Panel title="Recent orders" sub="Latest customers" action={<ViewAll to="/admin/orders" />} className="flex-1">
+                <ul className="h-full space-y-2.5 overflow-y-auto px-4 pb-4 sm:px-5 sm:pb-5">
                 {!ready
                   ? Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-2xl" />)
                   : recentOrders.length === 0
@@ -383,35 +384,36 @@ export default function Dashboard() {
                           </li>
                         )
                       })}
-              </ul>
-            </Panel>
-          </div>
+                </ul>
+              </Panel>
 
-          {/* Top products */}
-          <Panel title="Top products" sub="by revenue" action={<ViewAll to="/admin/products" />}>
-            <div className="grid grid-cols-2 gap-3 px-4 pb-4 sm:grid-cols-3 sm:px-5 sm:pb-5 lg:grid-cols-6">
-              {!ready
-                ? Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-44 rounded-[20px]" />)
-                : topProducts.length === 0
-                  ? <p className="col-span-full py-10 text-center text-sm text-ink-3">No sales in this period.</p>
-                  : topProducts.map((p, i) => (
-                      <Link
-                        key={p._id || i}
-                        to={p._id ? `/admin/products/${p._id}/edit` : '/admin/products'}
-                        className={cn('tone-' + (i < 2 ? 'amber' : 'slate'), 'flex min-w-0 flex-col rounded-[20px] border border-[var(--tone-bd)] bg-[var(--tone-bg)] p-3.5 transition-[filter] hover:brightness-110')}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="rounded-full bg-[var(--tone-icbg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--tone-icfg)]">#{i + 1}</span>
-                          <img src={imgUrl(p.image, 80)} alt="" className="size-9 rounded-full bg-subtle object-cover" />
-                        </div>
-                        <div className="mt-3 line-clamp-2 min-h-[2.5em] text-[13px] font-semibold leading-snug">{p.name}</div>
-                        <div className="mt-auto pt-4 text-xl font-bold tracking-tight tabular-nums">{formatPrice(p.revenue)}</div>
-                        <div className="text-xs text-ink-2 tabular-nums">{p.qty} sold</div>
-                        <Ticks value={p.qty / maxQty} count={26} className="mt-3 h-4" />
-                      </Link>
-                    ))}
+              {/* Top products */}
+              <Panel title="Top products" sub="by revenue" action={<ViewAll to="/admin/products" />}>
+                <div className="grid grid-cols-2 gap-3 px-4 pb-4 sm:px-5 sm:pb-5">
+                  {!ready
+                    ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-[20px]" />)
+                    : topProducts.length === 0
+                      ? <p className="col-span-2 py-10 text-center text-sm text-ink-3">No sales in this period.</p>
+                      : topProducts.map((p, i) => (
+                          <Link
+                            key={p._id || i}
+                            to={p._id ? `/admin/products/${p._id}/edit` : '/admin/products'}
+                            className={cn('tone-' + (i < 2 ? 'amber' : 'slate'), 'flex min-w-0 flex-col rounded-[20px] border border-[var(--tone-bd)] bg-[var(--tone-bg)] p-3 transition-[filter] hover:brightness-110')}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="rounded-full bg-[var(--tone-icbg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--tone-icfg)]">#{i + 1}</span>
+                              <img src={imgUrl(p.image, 80)} alt="" className="size-8 rounded-full bg-subtle object-cover" />
+                            </div>
+                            <div className="mt-2 line-clamp-2 min-h-[2.4em] text-[12px] font-semibold leading-snug">{p.name}</div>
+                            <div className="mt-auto pt-3 text-lg font-bold tracking-tight tabular-nums">{formatPrice(p.revenue)}</div>
+                            <div className="text-[11px] text-ink-2 tabular-nums">{p.qty} sold</div>
+                            <Ticks value={p.qty / maxQty} count={20} className="mt-2 h-3.5" />
+                          </Link>
+                        ))}
+                </div>
+              </Panel>
             </div>
-          </Panel>
+          </div>
 
           <div className="grid gap-4 xl:grid-cols-12">
             {/* Sales by category: leaderboard */}
