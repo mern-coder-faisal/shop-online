@@ -252,11 +252,13 @@ const run = async () => {
   await connectDB();
 
   // Parent: Books
+  const BOOKS_IMAGE = 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=1200&q=80';
   let booksCat = await Category.findOne({ slug: 'books' });
   if (!booksCat) {
-    booksCat = await Category.create({ name: 'Books', slug: 'books', icon: '📚', order: 200 });
+    booksCat = await Category.create({ name: 'Books', slug: 'books', icon: '📚', image: BOOKS_IMAGE, order: 200 });
     console.log('Created parent category: Books');
   } else {
+    if (!booksCat.image) await Category.updateOne({ _id: booksCat._id }, { $set: { image: BOOKS_IMAGE } });
     console.log('Books category exists:', booksCat._id);
   }
 

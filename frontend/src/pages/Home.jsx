@@ -442,6 +442,7 @@ const CATEGORY_COLORS = [
 
 function Categories() {
   const { categories } = useStore()
+  const roots = categories.filter((c) => !c.parent)
   return (
     <section className="rounded-[28px] border border-[#E9EDF2] bg-surface p-4 sm:p-8">
       <div className="mb-5 flex items-center justify-between gap-4 sm:mb-8">
@@ -470,7 +471,7 @@ function Categories() {
               <Skeleton className="h-4 w-2/3" />
             </div>
           ))}
-        {categories.slice(0, 14).map((c, n) => {
+        {roots.map((c, n) => {
           const [ring, bg] = CATEGORY_COLORS[n % CATEGORY_COLORS.length]
           return (
             <Link
@@ -483,7 +484,7 @@ function Categories() {
                 style={{ borderColor: ring, background: `color-mix(in oklab, ${ring} 16%, white)` }}
               >
                 <span className="block size-full overflow-hidden rounded-full" style={{ background: bg }}>
-                  {c.image && (
+                  {c.image ? (
                     <img
                       src={imgUrl(c.image, 320)}
                       alt=""
@@ -493,6 +494,10 @@ function Categories() {
                       height="160"
                       className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
                     />
+                  ) : c.icon ? (
+                    <span className="grid size-full place-items-center text-3xl sm:text-4xl">{c.icon}</span>
+                  ) : (
+                    <span className="grid size-full place-items-center text-2xl font-bold text-ink-2 sm:text-3xl">{c.name?.[0]}</span>
                   )}
                 </span>
               </span>
