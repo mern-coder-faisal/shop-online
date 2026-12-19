@@ -648,14 +648,19 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Price banner */}
-        <section className="my-8 rounded-xl bg-[#171310] px-4 py-6 text-center text-white">
-          <small className="block text-sm text-neutral-400 line-through">
-            {bundle ? 'মোট মূল্য: ' + money(products.reduce((s, p) => s + p.price, 0)) : hero?.discountPrice > 0 ? `নিয়মিত মূল্য: ${money(hero.price)}` : ''}
+        {/* Price banner — brand orange, offer price dominant */}
+        <section className="my-8 overflow-hidden rounded-xl bg-gradient-to-r from-[#431407] via-[#9a3412] to-[#431407] px-4 py-7 text-center text-white shadow-sm">
+          <small className="block text-sm text-orange-200/80 line-through">
+            {bundle
+              ? `মোট মূল্য: ${money(products.reduce((s, p) => s + p.price, 0))}`
+              : hero?.discountPrice > 0 ? `নিয়মিত মূল্য: ${money(hero.price)}` : 'আজকের অফারমূল্য'}
           </small>
-          <h2 className="text-2xl font-bold sm:text-3xl">
-            অফার মূল্য: <span className="text-amber-400">{money(products.reduce((s, p) => s + priceOf(p), 0))}</span>
+          <h2 className="mt-1 text-2xl font-bold sm:text-4xl">
+            অফার মূল্য: <span className="text-amber-300">{money(products.reduce((s, p) => s + priceOf(p), 0))}</span>
           </h2>
+          {offPct(hero) > 0 && !bundle && (
+            <span className="mt-2 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-bold">আপনি সাশ্রয় করছেন {money(hero.price - hero.discountPrice)}</span>
+          )}
         </section>
 
         {/* Description / features */}
