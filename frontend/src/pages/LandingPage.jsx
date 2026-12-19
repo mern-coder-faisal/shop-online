@@ -723,39 +723,14 @@ export default function LandingPage() {
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="mt-10 bg-ink text-white">
-        <div className="mx-auto grid max-w-5xl gap-8 px-4 py-10 sm:grid-cols-[1.4fr_1fr_1fr]">
-          <div>
-            <div className="flex items-center gap-2.5">
-              {lpSite.logoUrl ? <img src={imgUrl(lpSite.logoUrl, 64)} alt={lpSite.name} className="h-9 w-auto rounded-md bg-white/10 p-1" /> : <span className="text-xl font-bold">{lpSite.name || 'ShopBD'}</span>}
-            </div>
-            <p className="mt-3 max-w-xs text-sm text-white/60">{page.headline || 'অসাধারণ অফারে সেরা পণ্য সংগ্রহ করুন — ক্যাশ অন ডেলিভারি সহ সারাদেশে ডেলিভারি।'}</p>
-            <div className="mt-4 flex gap-2">
-              {lpSite.phone && <a href={`tel:${lpSite.phone}`} className="flex items-center gap-1.5 rounded-lg bg-white/10 px-3.5 py-2 text-xs font-semibold transition hover:bg-white/20"><Phone className="size-3.5" /> Call</a>}
-              {lpSite.whatsapp && <a href={`https://wa.me/${String(lpSite.whatsapp).replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-lg bg-emerald-500/90 px-3.5 py-2 text-xs font-semibold transition hover:bg-emerald-500"><MessageCircle className="size-3.5" /> WhatsApp</a>}
-            </div>
-          </div>
-          <div>
-            <h4 className="text-sm font-bold">Contact</h4>
-            <ul className="mt-3 space-y-2 text-sm text-white/60">
-              {lpSite.phone && <li className="flex items-center gap-2"><Phone className="size-3.5" /> {lpSite.phone}</li>}
-              {lpSite.email && <li className="flex items-center gap-2"><MessageCircle className="size-3.5" /> {lpSite.email}</li>}
-              {lpSite.address && <li className="flex items-start gap-2"><MapPin className="mt-0.5 size-3.5 shrink-0" /> {lpSite.address}</li>}
-            </ul>
-          </div>
-          <div>
-            <h4 className="text-sm font-bold">Quick links</h4>
-            <ul className="mt-3 space-y-2 text-sm text-white/60">
-              <li><Link to="/products" className="transition hover:text-white">All products</Link></li>
-              <li><Link to="/track-order" className="transition hover:text-white">Track your order</Link></li>
-              <li><a href="#order" className="transition hover:text-white">Order now</a></li>
-              <li><Link to="/" className="transition hover:text-white">Visit full store →</Link></li>
-            </ul>
-          </div>
-        </div>
-        <div className="border-t border-white/10 py-3.5 text-center text-[11px] text-white/40">
-          © {new Date().getFullYear()} {lpSite.name || 'ShopBD'} · All rights reserved · Secure shopping with Cash on Delivery
+      {/* Footer — single line, store brand colors */}
+      <footer className="mt-8 border-t border-line bg-white py-4">
+        <div className="mx-auto flex w-[min(100%-2rem,64rem)] flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-xs text-ink-3">
+          {lpSite.logoUrl ? <img src={imgUrl(lpSite.logoUrl, 48)} alt={lpSite.name} className="h-6 w-auto" /> : <span className="text-sm font-bold text-[#FD5204]">{lpSite.name || 'ShopBD'}</span>}
+          <span>© {new Date().getFullYear()} {lpSite.name || 'ShopBD'}</span>
+          {lpSite.phone && <a href={`tel:${lpSite.phone}`} className="font-medium text-[#FD5204] hover:underline">{lpSite.phone}</a>}
+          {lpSite.whatsapp && <a href={`https://wa.me/${String(lpSite.whatsapp).replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="font-medium text-emerald-600 hover:underline">WhatsApp</a>}
+          <Link to="/" className="font-medium text-[#FD5204] hover:underline">Visit store →</Link>
         </div>
       </footer>
     </div>
