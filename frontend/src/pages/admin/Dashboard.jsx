@@ -5,7 +5,7 @@ import {
   Clock, CheckCircle2, Package, Truck, PackageCheck, XCircle, PhoneCall, PackageX, Crown, Eye,
 } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import ResponsiveGridLayout, { useContainerWidth, verticalCompactor } from 'react-grid-layout'
+import { ResponsiveGridLayout, useContainerWidth, verticalCompactor } from 'react-grid-layout'
 import 'react-grid-layout/css/styles.css'
 import api, { imgUrl } from '../../api'
 import { Skeleton, formatPrice } from '../../components/ui/misc'
@@ -177,6 +177,24 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   const [bp, setBp] = useState('lg')
   const [layouts, setLayouts] = useState(loadLayouts)
+  const [baseline, setBaseline] = useState(() =>
+    JSON.stringify((loadLayouts().lg || []).slice().sort((a, b) => a.i.localeCompare(b.i)))
+  )
+  const [dirty, setDirty] = useState(false)
+
+  const snapLg = (l) => JSON.stringify((l?.lg || []).slice().sort((a, b) => a.i.localeCompare(b.i)))
+  const saveLayout = () => {
+    try { localStorage.setItem(GRID_KEY, JSON.stringify(layouts)) } catch { /* ignore */ }
+    setBaseline(snapLg(layouts))
+    setDirty(false)
+  }
+  const resetLayout = () => {
+    const d = defaultLayouts()
+    setLayouts(d)
+    try { localStorage.setItem(GRID_KEY, JSON.stringify(d)) } catch { /* ignore */ }
+    setBaseline(snapLg(d))
+    setDirty(false)
+  }
   const { width: gridWidth, containerRef: gridRef, mounted: gridMounted } = useContainerWidth()
 
   const load = useCallback(() => {
@@ -595,6 +613,22 @@ export default function Dashboard() {
           >
             <Plus className="size-4" /> Add product
           </Link>
+          {dirty && (
+            <>
+              <button
+                onClick={resetLayout}
+                className="inline-flex h-11 items-center rounded-full border border-line bg-surface px-5 text-sm font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+              >
+                Reset
+              </button>
+              <button
+                onClick={saveLayout}
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-white transition-[filter] hover:brightness-110"
+              >
+                Save layout
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -608,14 +642,16 @@ export default function Dashboard() {
               layouts={layouts}
               breakpoints={BP}
               cols={COLS}
-              gridConfig={{ cols: 12, rowHeight: 88, margin: [16, 16], containerPadding: [0, 0] }}
+              rowHeight={88}
+              margin={[16, 16]}
+              containerPadding={[0, 0]}
               dragConfig={{ enabled: bp === 'lg', cancel: 'a,button,input,select,textarea,label', bounded: true }}
               resizeConfig={{ enabled: bp === 'lg', handles: ['se', 's', 'e'] }}
               compactor={verticalCompactor}
               onBreakpointChange={setBp}
               onLayoutChange={(_l, all) => {
                 setLayouts(all)
-                try { localStorage.setItem(GRID_KEY, JSON.stringify(all)) } catch { /* ignore */ }
+                setDirty(snapLg(all) !== baseline)
               }}
             >
               {widgets.map((w) => (
