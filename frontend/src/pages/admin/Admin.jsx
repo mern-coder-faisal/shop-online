@@ -134,7 +134,7 @@ function QuickSearch({ open, onOpenChange }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent hideClose className="top-4 bottom-auto rounded-2xl p-0 sm:top-[12vh] sm:max-w-xl sm:translate-y-0 inset-x-3 sm:inset-x-auto">
+      <DialogContent hideClose className="top-4 bottom-auto rounded-2xl p-0 max-sm:inset-x-3 sm:top-[12vh] sm:max-w-xl sm:translate-y-0">
         <DialogTitle className="sr-only">Search</DialogTitle>
         <div className="flex items-center gap-2.5 border-b border-line px-4">
           {loading ? <Loader2 className="size-4 animate-spin text-ink-3" /> : <Search className="size-4 text-ink-3" />}
