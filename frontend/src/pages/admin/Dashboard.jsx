@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight, ArrowUpRight, ArrowDownRight, Plus, Wallet, ShoppingCart, Receipt, Users,
-  Clock, CheckCircle2, Package, Truck, PackageCheck, XCircle, PhoneCall, PackageX, Crown,
+  Clock, CheckCircle2, Package, Truck, PackageCheck, XCircle, PhoneCall, PackageX, Crown, Eye,
 } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import api, { imgUrl } from '../../api'
@@ -149,6 +149,7 @@ export default function Dashboard() {
   const avgRevenue = series.length ? series.reduce((s, d) => s + d.revenue, 0) / series.length : 0
   const aboveAvg = series.filter((d) => d.revenue >= avgRevenue && d.revenue > 0).length
   const topProducts = (data?.topProducts || []).slice(0, 6)
+  const recentOrders = (data?.recentOrders || []).slice(0, 6)
   const maxQty = Math.max(1, ...topProducts.map((p) => p.qty))
   const categories = data?.categories || []
   const maxCat = Math.max(1, ...categories.map((c) => c.revenue))
@@ -354,32 +355,63 @@ export default function Dashboard() {
               </Panel>
             </div>
 
-            {/* Top products */}
-            <Panel title="Top products" sub="by revenue" action={<ViewAll to="/admin/products" />} className="xl:col-span-4">
-              <div className="grid grid-cols-2 content-start gap-3 px-4 pb-4 sm:px-5 sm:pb-5">
+            {/* Recent orders */}
+            <Panel title="Recent orders" sub="Latest customers" action={<ViewAll to="/admin/orders" />} className="xl:col-span-4">
+              <ul className="space-y-2.5 px-4 pb-4 sm:px-5 sm:pb-5">
                 {!ready
-                  ? Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-44 rounded-[20px]" />)
-                  : topProducts.length === 0
-                    ? <p className="col-span-2 py-10 text-center text-sm text-ink-3">No sales in this period.</p>
-                    : topProducts.map((p, i) => (
-                        <Link
-                          key={p._id || i}
-                          to={p._id ? `/admin/products/${p._id}/edit` : '/admin/products'}
-                          className={cn('tone-' + (i < 2 ? 'amber' : 'slate'), 'flex min-w-0 flex-col rounded-[20px] border border-[var(--tone-bd)] bg-[var(--tone-bg)] p-3.5 transition-[filter] hover:brightness-110')}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="rounded-full bg-[var(--tone-icbg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--tone-icfg)]">#{i + 1}</span>
-                            <img src={imgUrl(p.image, 80)} alt="" className="size-9 rounded-full bg-subtle object-cover" />
-                          </div>
-                          <div className="mt-3 line-clamp-2 min-h-[2.5em] text-[13px] font-semibold leading-snug">{p.name}</div>
-                          <div className="mt-auto pt-4 text-xl font-bold tracking-tight tabular-nums">{formatPrice(p.revenue)}</div>
-                          <div className="text-xs text-ink-2 tabular-nums">{p.qty} sold</div>
-                          <Ticks value={p.qty / maxQty} count={26} className="mt-3 h-4" />
-                        </Link>
-                      ))}
-              </div>
+                  ? Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-2xl" />)
+                  : recentOrders.length === 0
+                    ? <p className="py-10 text-center text-sm text-ink-3">No orders yet.</p>
+                    : recentOrders.map((o) => {
+                        const addr = [o.shippingAddress?.address, o.shippingAddress?.city].filter(Boolean).join(', ')
+                        return (
+                          <li key={o._id} className="flex items-center gap-3 rounded-2xl border border-line bg-subtle/50 px-3 py-3">
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate text-[13px] font-semibold">{o.shippingAddress?.name || 'Guest'}</div>
+                              <div className="truncate text-xs text-ink-3">
+                                {[o.shippingAddress?.phone, addr].filter(Boolean).join(' · ') || 'No address'}
+                              </div>
+                            </div>
+                            <span className="shrink-0 text-[13px] font-semibold tabular-nums">{formatPrice(o.total)}</span>
+                            <Link
+                              to={`/admin/orders?open=${o._id}`}
+                              aria-label={`View order ${o.orderId}`}
+                              className="grid size-8 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+                            >
+                              <Eye className="size-4" />
+                            </Link>
+                          </li>
+                        )
+                      })}
+              </ul>
             </Panel>
           </div>
+
+          {/* Top products */}
+          <Panel title="Top products" sub="by revenue" action={<ViewAll to="/admin/products" />}>
+            <div className="grid grid-cols-2 gap-3 px-4 pb-4 sm:grid-cols-3 sm:px-5 sm:pb-5 lg:grid-cols-6">
+              {!ready
+                ? Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-44 rounded-[20px]" />)
+                : topProducts.length === 0
+                  ? <p className="col-span-full py-10 text-center text-sm text-ink-3">No sales in this period.</p>
+                  : topProducts.map((p, i) => (
+                      <Link
+                        key={p._id || i}
+                        to={p._id ? `/admin/products/${p._id}/edit` : '/admin/products'}
+                        className={cn('tone-' + (i < 2 ? 'amber' : 'slate'), 'flex min-w-0 flex-col rounded-[20px] border border-[var(--tone-bd)] bg-[var(--tone-bg)] p-3.5 transition-[filter] hover:brightness-110')}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="rounded-full bg-[var(--tone-icbg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--tone-icfg)]">#{i + 1}</span>
+                          <img src={imgUrl(p.image, 80)} alt="" className="size-9 rounded-full bg-subtle object-cover" />
+                        </div>
+                        <div className="mt-3 line-clamp-2 min-h-[2.5em] text-[13px] font-semibold leading-snug">{p.name}</div>
+                        <div className="mt-auto pt-4 text-xl font-bold tracking-tight tabular-nums">{formatPrice(p.revenue)}</div>
+                        <div className="text-xs text-ink-2 tabular-nums">{p.qty} sold</div>
+                        <Ticks value={p.qty / maxQty} count={26} className="mt-3 h-4" />
+                      </Link>
+                    ))}
+            </div>
+          </Panel>
 
           <div className="grid gap-4 xl:grid-cols-12">
             {/* Sales by category: leaderboard */}
