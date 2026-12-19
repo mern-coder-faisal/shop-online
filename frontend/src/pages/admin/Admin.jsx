@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react
 import {
   ShoppingCart, PhoneCall, Settings, ExternalLink, LogOut, Search, Loader2, User as UserIcon,
   CornerDownLeft, Bell, Sun, Moon, Plus, PackageX, LayoutDashboard, Package, FolderTree, Layers, Users, Image,
+  PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react'
 import api, { imgUrl } from '../../api'
 import { useStore } from '../../context/StoreContext'
@@ -198,7 +199,7 @@ function QuickSearch({ open, onOpenChange }) {
   )
 }
 
-const railBtn = 'relative grid size-10 place-items-center rounded-xl text-ink-2 transition-colors hover:bg-subtle hover:text-ink'
+const railBtn = 'relative grid size-10 shrink-0 place-items-center rounded-xl text-ink-2 transition-colors hover:bg-subtle hover:text-ink'
 
 export default function Admin() {
   const { user, authReady, logout } = useStore()
@@ -206,6 +207,13 @@ export default function Admin() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [counts, setCounts] = useState({})
   const [theme, toggleTheme] = useAdminTheme()
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem('admin-sidebar') === '1' } catch { return false }
+  })
+  const toggleCollapsed = () => setCollapsed((c) => {
+    try { localStorage.setItem('admin-sidebar', c ? '0' : '1') } catch { /* ignore */ }
+    return !c
+  })
   const mainRef = useRef(null)
 
   const refreshCounts = useCallback(() => {
@@ -247,43 +255,37 @@ export default function Admin() {
 
   return (
     <div className="admin-bg min-h-dvh text-[14px]">
-      {/* Floating quick-action rail (wide screens) */}
-      <aside className="fixed left-64 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-1 rounded-[22px] border border-line bg-surface/80 p-1.5 shadow-card backdrop-blur min-[1500px]:flex" aria-label="Quick actions">
-        <button onClick={() => setSearchOpen(true)} className={railBtn} aria-label="Search" title="Search (Ctrl K)"><Search className="size-[18px]" /></button>
-        <Link to="/admin/products/new" className={railBtn} aria-label="Add product" title="Add product"><Plus className="size-[18px]" /></Link>
-        <Link to="/admin/orders?status=pending" className={railBtn} aria-label="Pending orders" title="Pending orders">
-          <ShoppingCart className="size-[18px]" />
-          {counts.pendingOrders > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-primary ring-2 ring-surface" />}
-        </Link>
-        <Link to="/admin/leads" className={railBtn} aria-label="Leads" title="Leads">
-          <PhoneCall className="size-[18px]" />
-          {counts.newLeads > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-primary ring-2 ring-surface" />}
-        </Link>
-        <a href="/" target="_blank" rel="noreferrer" className={railBtn} aria-label="View store" title="View store"><ExternalLink className="size-[18px]" /></a>
-        <Link to="/admin/settings" className={railBtn} aria-label="Site settings" title="Site settings"><Settings className="size-[18px]" /></Link>
-        <span className="mx-2 my-1 h-px bg-line" />
-        <ThemeToggle theme={theme} onToggle={toggleTheme} className={railBtn} />
-      </aside>
-
-      {/* Desktop sidebar navigation */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-line bg-surface/80 px-4 py-5 backdrop-blur lg:flex" aria-label="Admin menu">
-        <Brand />
+      {/* Desktop sidebar navigation (collapsible) */}
+      <aside className={cn('fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-line bg-surface/80 px-4 py-5 backdrop-blur transition-[width] duration-200 lg:flex', collapsed ? 'w-[76px] px-2' : 'w-60')} aria-label="Admin menu">
+        <div className="flex items-center justify-between gap-1">
+          {!collapsed && <Brand />}
+          <button
+            onClick={toggleCollapsed}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="grid size-9 shrink-0 place-items-center rounded-lg text-ink-2 transition-colors hover:bg-subtle hover:text-ink"
+          >
+            {collapsed ? <PanelLeftOpen className="size-[18px]" /> : <PanelLeftClose className="size-[18px]" />}
+          </button>
+        </div>
         <nav className="no-scrollbar mt-5 flex flex-1 flex-col gap-1 overflow-y-auto" aria-label="Admin">
           {NAV.map((n) => (
             <NavLink
               key={n.to}
               to={n.to}
               end={n.end}
+              title={n.label}
               className={({ isActive }) =>
                 cn(
-                  'flex h-10 items-center gap-3 rounded-xl px-3 text-[13px] font-medium transition-colors',
+                  'flex h-10 items-center rounded-xl text-[13px] font-medium transition-colors',
+                  collapsed ? 'justify-center px-0' : 'gap-3 px-3',
                   isActive ? 'bg-ink text-white' : 'text-ink-2 hover:bg-subtle hover:text-ink'
                 )
               }
             >
               <n.icon className="size-[18px] shrink-0" />
-              <span className="flex-1 truncate">{n.label}</span>
-              {n.count && counts[n.count] > 0 && (
+              {!collapsed && <span className="flex-1 truncate">{n.label}</span>}
+              {!collapsed && n.count && counts[n.count] > 0 && (
                 <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[var(--admin-accent)] px-1 text-[10px] font-bold tabular-nums text-[#0B1020]">
                   {counts[n.count]}
                 </span>
@@ -291,17 +293,36 @@ export default function Admin() {
             </NavLink>
           ))}
         </nav>
-        <div className="mt-4 flex items-center gap-1.5 border-t border-line pt-4">
+        <div className={cn('mt-4 flex border-t border-line pt-4', collapsed ? 'flex-col items-center gap-1.5' : 'items-center gap-1.5')}>
           <ThemeToggle theme={theme} onToggle={toggleTheme} className="grid size-9 shrink-0 place-items-center rounded-lg text-ink-2 transition-colors hover:bg-subtle hover:text-ink" />
-          <a href="/" target="_blank" rel="noreferrer" className="flex h-9 flex-1 items-center justify-center gap-2 rounded-lg text-[13px] font-medium text-ink-2 transition-colors hover:bg-subtle hover:text-ink">
-            <ExternalLink className="size-4" /> View store
+          <a href="/" target="_blank" rel="noreferrer" title="View store" className={cn('flex h-9 items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-subtle hover:text-ink', collapsed ? 'w-9' : 'flex-1 gap-2 text-[13px] font-medium')}>
+            <ExternalLink className="size-4" /> {!collapsed && 'View store'}
           </a>
         </div>
       </aside>
 
-      <div className="lg:pl-60">
-      <header className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 border-b border-line/60 bg-surface/60 px-3 pb-3 pt-4 backdrop-blur-xl sm:px-6 lg:pt-5">
+      <div className={cn('transition-[padding] duration-200', collapsed ? 'lg:pl-[76px]' : 'lg:pl-60')}>
+      <header className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 border-b border-line/60 px-3 pb-3 pt-4 sm:px-6 lg:pt-5">
         <div className="lg:hidden"><Brand /></div>
+
+        {/* Quick actions — desktop header center */}
+        <div className="col-start-2 hidden items-center justify-center lg:flex">
+          <div className="flex items-center gap-0.5 rounded-full border border-line bg-surface/80 p-1 shadow-card backdrop-blur">
+            <Link to="/admin/products/new" className={railBtn} aria-label="Add product" title="Add product"><Plus className="size-[18px]" /></Link>
+            <Link to="/admin/orders?status=pending" className={railBtn} aria-label="Pending orders" title="Pending orders">
+              <ShoppingCart className="size-[18px]" />
+              {counts.pendingOrders > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-primary ring-2 ring-surface" />}
+            </Link>
+            <Link to="/admin/leads" className={railBtn} aria-label="Leads" title="Leads">
+              <PhoneCall className="size-[18px]" />
+              {counts.newLeads > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-primary ring-2 ring-surface" />}
+            </Link>
+            <span className="mx-0.5 h-5 w-px bg-line" />
+            <a href="/" target="_blank" rel="noreferrer" className={railBtn} aria-label="View store" title="View store"><ExternalLink className="size-[18px]" /></a>
+            <Link to="/admin/settings" className={railBtn} aria-label="Site settings" title="Site settings"><Settings className="size-[18px]" /></Link>
+          </div>
+        </div>
+
         <div className="col-start-3 ml-auto flex items-center gap-2">
           <button
             onClick={() => setSearchOpen(true)}
@@ -313,7 +334,7 @@ export default function Admin() {
             <kbd className="hidden rounded-md border border-line px-1.5 text-[11px] md:block">Ctrl K</kbd>
           </button>
 
-          <ThemeToggle theme={theme} onToggle={toggleTheme} className={cn(iconBtn, 'min-[1500px]:hidden')} />
+          <ThemeToggle theme={theme} onToggle={toggleTheme} className={iconBtn} />
 
           <DropdownMenu>
             <DropdownMenuTrigger className={cn(iconBtn, 'relative')} aria-label="Notifications">
