@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   ShoppingCart, PhoneCall, Settings, ExternalLink, LogOut, Search, Loader2, User as UserIcon,
-  CornerDownLeft, Bell, Sun, Moon, Plus, PackageX,
+  CornerDownLeft, Bell, Sun, Moon, Plus, PackageX, LayoutDashboard, Package, FolderTree, Layers, Users, Image,
 } from 'lucide-react'
 import api, { imgUrl } from '../../api'
 import { useStore } from '../../context/StoreContext'
@@ -15,15 +15,15 @@ import { StatusBadge } from '../../components/admin/kit'
 import { cn } from '../../lib/utils'
 
 const NAV = [
-  { to: '/admin', label: 'Overview', end: true },
-  { to: '/admin/orders', label: 'Orders', count: 'pendingOrders' },
-  { to: '/admin/products', label: 'Products' },
-  { to: '/admin/categories', label: 'Categories' },
-  { to: '/admin/attributes', label: 'Attributes' },
-  { to: '/admin/users', label: 'Customers' },
-  { to: '/admin/banners', label: 'Banners' },
-  { to: '/admin/leads', label: 'Leads', count: 'newLeads' },
-  { to: '/admin/settings', label: 'Settings' },
+  { to: '/admin', label: 'Overview', end: true, icon: LayoutDashboard },
+  { to: '/admin/orders', label: 'Orders', count: 'pendingOrders', icon: ShoppingCart },
+  { to: '/admin/products', label: 'Products', icon: Package },
+  { to: '/admin/categories', label: 'Categories', icon: FolderTree },
+  { to: '/admin/attributes', label: 'Attributes', icon: Layers },
+  { to: '/admin/users', label: 'Customers', icon: Users },
+  { to: '/admin/banners', label: 'Banners', icon: Image },
+  { to: '/admin/leads', label: 'Leads', count: 'newLeads', icon: PhoneCall },
+  { to: '/admin/settings', label: 'Settings', icon: Settings },
 ]
 
 const TITLES = [
@@ -33,6 +33,7 @@ const TITLES = [
   [/^\/admin\/products\/.+\/edit/, 'Edit product'],
   [/^\/admin\/products/, 'Products'],
   [/^\/admin\/categories/, 'Categories'],
+  [/^\/admin\/attributes/, 'Attributes'],
   [/^\/admin\/users/, 'Customers'],
   [/^\/admin\/banners/, 'Banners'],
   [/^\/admin\/leads/, 'Leads'],
@@ -89,6 +90,7 @@ function PillNav({ counts, className }) {
             )
           }
         >
+          {n.icon && <n.icon className="size-3.5" />}
           {n.label}
           {n.count && counts[n.count] > 0 && (
             <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[var(--admin-accent)] px-1 text-[10px] font-bold tabular-nums text-[#0B1020]">
@@ -246,7 +248,7 @@ export default function Admin() {
   return (
     <div className="admin-bg min-h-dvh text-[14px]">
       {/* Floating quick-action rail (wide screens) */}
-      <aside className="fixed left-3.5 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-1 rounded-[22px] border border-line bg-surface/80 p-1.5 shadow-card backdrop-blur min-[1500px]:flex" aria-label="Quick actions">
+      <aside className="fixed left-64 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-1 rounded-[22px] border border-line bg-surface/80 p-1.5 shadow-card backdrop-blur min-[1500px]:flex" aria-label="Quick actions">
         <button onClick={() => setSearchOpen(true)} className={railBtn} aria-label="Search" title="Search (Ctrl K)"><Search className="size-[18px]" /></button>
         <Link to="/admin/products/new" className={railBtn} aria-label="Add product" title="Add product"><Plus className="size-[18px]" /></Link>
         <Link to="/admin/orders?status=pending" className={railBtn} aria-label="Pending orders" title="Pending orders">
@@ -263,13 +265,44 @@ export default function Admin() {
         <ThemeToggle theme={theme} onToggle={toggleTheme} className={railBtn} />
       </aside>
 
-      <header className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 border-b border-line/60 bg-surface/60 px-3 pb-3 pt-4 backdrop-blur-xl sm:px-6 lg:pt-5">
+      {/* Desktop sidebar navigation */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-line bg-surface/80 px-4 py-5 backdrop-blur lg:flex" aria-label="Admin menu">
         <Brand />
-        <PillNav
-          counts={counts}
-          className="no-scrollbar hidden justify-self-center overflow-x-auto rounded-full border border-line bg-surface/70 p-1 backdrop-blur lg:flex"
-        />
-        <div className="col-start-3 ml-auto flex items-center gap-2 lg:col-start-auto">
+        <nav className="no-scrollbar mt-5 flex flex-1 flex-col gap-1 overflow-y-auto" aria-label="Admin">
+          {NAV.map((n) => (
+            <NavLink
+              key={n.to}
+              to={n.to}
+              end={n.end}
+              className={({ isActive }) =>
+                cn(
+                  'flex h-10 items-center gap-3 rounded-xl px-3 text-[13px] font-medium transition-colors',
+                  isActive ? 'bg-ink text-white' : 'text-ink-2 hover:bg-subtle hover:text-ink'
+                )
+              }
+            >
+              <n.icon className="size-[18px] shrink-0" />
+              <span className="flex-1 truncate">{n.label}</span>
+              {n.count && counts[n.count] > 0 && (
+                <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[var(--admin-accent)] px-1 text-[10px] font-bold tabular-nums text-[#0B1020]">
+                  {counts[n.count]}
+                </span>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="mt-4 flex items-center gap-1.5 border-t border-line pt-4">
+          <ThemeToggle theme={theme} onToggle={toggleTheme} className="grid size-9 shrink-0 place-items-center rounded-lg text-ink-2 transition-colors hover:bg-subtle hover:text-ink" />
+          <a href="/" target="_blank" rel="noreferrer" className="flex h-9 flex-1 items-center justify-center gap-2 rounded-lg text-[13px] font-medium text-ink-2 transition-colors hover:bg-subtle hover:text-ink">
+            <ExternalLink className="size-4" /> View store
+          </a>
+        </div>
+      </aside>
+
+      <div className="lg:pl-60">
+      <header className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 border-b border-line/60 bg-surface/60 px-3 pb-3 pt-4 backdrop-blur-xl sm:px-6 lg:pt-5">
+        <div className="lg:hidden"><Brand /></div>
+        <div className="col-start-3 ml-auto flex items-center gap-2">
           <button
             onClick={() => setSearchOpen(true)}
             className="flex h-10 items-center gap-2 rounded-full border border-line bg-surface px-3 text-sm text-ink-3 transition-colors hover:border-line-strong hover:text-ink md:w-52"
@@ -340,6 +373,7 @@ export default function Admin() {
       <main ref={mainRef} className="mx-auto w-full max-w-[1580px] px-3 pb-14 pt-3 sm:px-6">
         <Outlet context={{ refreshCounts, counts }} />
       </main>
+      </div>
 
       <QuickSearch open={searchOpen} onOpenChange={setSearchOpen} />
     </div>
