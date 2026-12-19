@@ -263,7 +263,7 @@ export default function Admin() {
         <ThemeToggle theme={theme} onToggle={toggleTheme} className={railBtn} />
       </aside>
 
-      <header className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 px-3 pb-3 pt-4 sm:px-6 lg:pt-5">
+      <header className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 border-b border-line/60 bg-surface/60 px-3 pb-3 pt-4 backdrop-blur-xl sm:px-6 lg:pt-5">
         <Brand />
         <PillNav
           counts={counts}
