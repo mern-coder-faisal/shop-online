@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   User, Package, Heart, LogOut, KeyRound, LayoutDashboard, ChevronRight,
-  MapPin, Plus, Home, Building2, Pencil, Trash2,
+  MapPin, Plus, Home, Building2, Pencil, Trash2, Truck,
 } from 'lucide-react'
 import api, { errMsg, imgUrl } from '../api'
 import { useStore } from '../context/StoreContext'
@@ -42,6 +42,7 @@ function AccountNav({ counts, tab, onSelect, onLogout }) {
   const items = [
     { id: 'overview', icon: User, label: 'Profile overview' },
     { id: 'orders', icon: Package, label: 'My orders', count: counts.orders },
+    { to: '/track-order', icon: Truck, label: 'Track order' },
     ...(counts.addresses != null
       ? [{ id: 'addresses', icon: MapPin, label: 'Saved addresses', count: counts.addresses }]
       : []),
@@ -57,19 +58,14 @@ function AccountNav({ counts, tab, onSelect, onLogout }) {
     >
       {items.map((it) => {
         const on = it.id === tab
-        return (
-          <button
-            key={it.label}
-            type="button"
-            onClick={() => onSelect(it.id)}
-            aria-current={on ? 'page' : undefined}
-            className={cn(
-              item,
-              on
-                ? 'border-ink bg-ink text-white lg:bg-subtle lg:text-ink'
-                : 'border-[#D9DDF0] bg-surface text-ink-2 hover:text-ink lg:hover:bg-subtle/70'
-            )}
-          >
+        const cls = cn(
+          item,
+          on
+            ? 'border-ink bg-ink text-white lg:bg-subtle lg:text-ink'
+            : 'border-[#D9DDF0] bg-surface text-ink-2 hover:text-ink lg:hover:bg-subtle/70'
+        )
+        const inner = (
+          <>
             <it.icon className="size-4 shrink-0" strokeWidth={1.75} />
             <span className="whitespace-nowrap">{it.label}</span>
             {it.count != null && (
@@ -77,6 +73,19 @@ function AccountNav({ counts, tab, onSelect, onLogout }) {
                 {it.count}
               </span>
             )}
+          </>
+        )
+        return it.to ? (
+          <Link key={it.label} to={it.to} className={cls}>{inner}</Link>
+        ) : (
+          <button
+            key={it.label}
+            type="button"
+            onClick={() => onSelect(it.id)}
+            aria-current={on ? 'page' : undefined}
+            className={cls}
+          >
+            {inner}
           </button>
         )
       })}
