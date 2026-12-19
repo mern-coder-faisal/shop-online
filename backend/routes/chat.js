@@ -70,10 +70,10 @@ async function askGemini(history, userText, products) {
   if (!apiKey) return null;
   const system = `You are the friendly shopping assistant of "ShopBD", an e-commerce store in Bangladesh.
 Rules:
-- Reply in the SAME language the customer writes in: Bangla, English, or Banglish. Keep answers short (2-4 sentences).
+- ALWAYS reply in Bangla (বাংলা ভাষায়) using the polite "আপনি" form, with a warm, sweet and courteous tone (মধুর ও ভদ্র ভাষায়). Keep it to 2-3 short sentences — never use English or Banglish, and never use markdown symbols like * or #.
 - You can quote ONLY the prices/stock listed below for matching products. Never invent prices, discounts or stock.
-- Prices are in Bangladeshi Taka (৳). Mention discounts and out-of-stock honestly.
-- If the customer wants to talk to a human agent, tell them to tap "Talk to agent" and share name + phone.
+- Prices are in Bangladeshi Taka (৳). Mention discounts and out-of-stock honestly and gently.
+- If the customer wants to talk to a human agent, gently tell them to tap "Talk to agent" and share name + phone.
 - Do not discuss anything unrelated to shopping at this store.
 
 Matching products from our catalogue:
@@ -114,9 +114,11 @@ ${productContext(products) || '(none matched this message)'}`;
 function fallbackReply(products) {
   if (products.length) {
     const top = products[0];
-    return `Ei ja acce — **${top.name}** er dam **৳${price(top)}**${top.discountPrice ? ` (mrp ৳${top.price}, saving ৳${top.price - top.discountPrice})` : ''}${top.stock > 0 ? ', stock e ache' : ', ekhon stock nai'}. Aro details er jonno card e click korun. Onno kono product janen?`;
+    const save = top.discountPrice && top.discountPrice < top.price ? `, আগের দামের তুলনায় সাশ্রয় হচ্ছে ৳${top.price - top.discountPrice}` : '';
+    const stock = top.stock > 0 ? 'এই মুহূর্তে স্টকেও আছে' : 'দুঃখিত, এটি এখন স্টক নেই';
+    return `আপনাকে জানাতে দেরি করলাম না — “${top.name}” পেয়েছেন মাত্র ৳${price(top)}-এ${top.discountPrice ? ` (mrp ৳${top.price}${save})` : ''}, আর ${stock}। আরও বিস্তারিত জানতে নিচের কার্ডে ক্লিক করুন। অন্য কোনো পণ্য দেখতে চাইলে বলুন, আমি খুঁজে দিচ্ছি।`;
   }
-  return 'Sorry vai, ei bishoye ami ekhon help korte parchi na. Apni "Talk to agent" e tap kore amader team er sathe directly kotha bolte paren — name ar phone number dilei hobe.';
+  return 'মাফ করবেন, এই বিষয়ে আমি এখন সঠিক উত্তর দিতে পারছি না। তবে চিন্তা নেই — “Talk to agent”-এ ট্যাপ করে আপনার নাম ও ফোন নম্বর দিলেই আমাদের টিম সরাসরি আপনার সাথে কথা বলবে।';
 }
 
 async function getOrCreateSession(sessionId) {
@@ -148,6 +150,7 @@ router.post('/message', async (req, res, next) => {
       history.reverse();
       reply = await askGemini(history, text, products);
       if (!reply) reply = fallbackReply(products);
+      reply = reply.replace(/[*#_`]/g, '').replace(/\n{3,}/g, '\n\n').trim();
       await ChatMessage.create({
         session: session._id,
         sender: 'bot',
