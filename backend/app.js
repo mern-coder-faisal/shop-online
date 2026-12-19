@@ -45,7 +45,9 @@ app.use(['/api/auth/forgot', '/api/auth/reset'], limiter(8));
 app.use('/api/orders/track', limiter(40));
 app.post('/api/orders', limiter(20));
 app.post('/api/leads', limiter(30));
-app.use('/api/chat', limiter(60));
+// Only mutating chat calls are limited — the widget polls GET /session every
+// few seconds, so a blanket limit would lock customers out while chatting.
+app.post(['/api/chat/message', '/api/chat/handoff'], limiter(60));
 app.use('/api/leads/upload', limiter(10));
 app.use('/api/products/upload', limiter(20));
 
