@@ -43,6 +43,8 @@ const AdminBanners = lazy(() => import('./pages/admin/AdminBanners'))
 const AdminLeads = lazy(() => import('./pages/admin/AdminLeads'))
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'))
 const AdminMessageWeb = lazy(() => import('./pages/admin/AdminMessageWeb'))
+const AdminLandingPages = lazy(() => import('./pages/admin/AdminLandingPages'))
+const LandingPage = lazy(() => import('./pages/LandingPage'))
 
 export default function App() {
   return (
@@ -68,9 +70,11 @@ export default function App() {
               <Route path="banners" element={<AdminBanners />} />
               <Route path="leads" element={<AdminLeads />} />
               <Route path="message-web" element={<AdminMessageWeb />} />
+              <Route path="landing-pages" element={<AdminLandingPages />} />
               <Route path="settings" element={<AdminSettings />} />
               <Route path="settings/:tab" element={<AdminSettings />} />
             </Route>
+            <Route path="/lp/:slug" element={<LandingPage />} />
             <Route path="*" element={<StoreLayout />} />
           </Routes>
         </BrowserRouter>

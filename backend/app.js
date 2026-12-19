@@ -22,6 +22,7 @@ const leadRoutes = require('./routes/leads');
 const settingRoutes = require('./routes/settings');
 const contentRoutes = require('./routes/content');
 const chatRoutes = require('./routes/chat');
+const lpRoutes = require('./routes/lp');
 
 connectDB();
 
@@ -69,6 +70,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/lp', lpRoutes);
 app.use('/api/banners', bannerRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/leads', leadRoutes);

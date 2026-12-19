@@ -666,4 +666,111 @@ router.get('/orders/:id/courier/slip', async (req, res, next) => {
   }
 });
 
+// ---------- Landing pages ----------
+const LandingPage = require('../models/LandingPage');
+
+const slugify = (s) =>
+  String(s || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 70) || 'offer';
+
+const uniqueSlug = async (base, excludeId = null) => {
+  let slug = slugify(base);
+  let i = 2;
+  // eslint-disable-next-line no-await-in-loop
+  while (await LandingPage.exists({ slug, ...(excludeId ? { _id: { $ne: excludeId } } : {}) })) {
+    slug = `${slugify(base)}-${i++}`;
+  }
+  return slug;
+};
+
+const LP_FIELDS = ['title', 'headline', 'subheadline', 'announcement', 'ctaText', 'description', 'offerText', 'pixelId', 'productOrder'];
+const lpPayload = (body = {}) => {
+  const out = {};
+  for (const k of LP_FIELDS) {
+    if (body[k] !== undefined) out[k] = typeof body[k] === 'string' ? body[k].slice(0, k === 'description' ? 5000 : 300) : body[k];
+  }
+  if (Array.isArray(body.productIds)) out.productIds = body.productIds.filter((id) => /^[a-f0-9]{24}$/i.test(String(id)));
+  if (body.status && ['active', 'disabled'].includes(body.status)) out.status = body.status;
+  return out;
+};
+
+router.get('/lp', async (req, res, next) => {
+  try {
+    const pages = await LandingPage.find().sort({ createdAt: -1 }).populate('productIds', 'name slug images price discountPrice').lean();
+    res.json(pages);
+  } catch (err) { next(err); }
+});
+
+router.post('/lp', async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const productIds = (body.productIds || []).filter((id) => /^[a-f0-9]{24}$/i.test(String(id)));
+    if (!productIds.length) return res.status(400).json({ message: 'Select at least one product' });
+    const products = await Product.find({ _id: { $in: productIds } }).lean();
+    if (!products.length) return res.status(400).json({ message: 'Products not found' });
+
+    const title = String(body.title || products[0].name).slice(0, 120);
+    const slug = body.slug ? await uniqueSlug(body.slug) : await uniqueSlug(products.length > 1 ? `${title} offer` : products[0].name);
+    const page = await LandingPage.create({
+      ...lpPayload(body),
+      slug,
+      title,
+      type: products.length > 1 ? 'bundle' : 'single',
+      productIds: products.map((p) => p._id),
+      status: body.status === 'disabled' ? 'disabled' : 'active',
+    });
+    res.status(201).json(page);
+  } catch (err) { next(err); }
+});
+
+// One-click enable from the Products table — reuses the product's existing LP.
+router.post('/lp/from-product/:productId', async (req, res, next) => {
+  try {
+    const product = await Product.findById(req.params.productId).lean();
+    if (!product) return res.status(404).json({ message: 'Product not found' });
+    const existing = await LandingPage.findOne({ productIds: product._id, type: 'single' }).lean();
+    if (existing) return res.json({ page: existing, created: false });
+    const slug = await uniqueSlug(product.name);
+    const page = await LandingPage.create({
+      slug,
+      title: product.name,
+      type: 'single',
+      productIds: [product._id],
+      status: 'active',
+    });
+    res.status(201).json({ page, created: true });
+  } catch (err) { next(err); }
+});
+
+router.get('/lp/:id', async (req, res, next) => {
+  try {
+    const page = await LandingPage.findById(req.params.id).lean();
+    if (!page) return res.status(404).json({ message: 'Not found' });
+    res.json(page);
+  } catch (err) { next(err); }
+});
+
+router.put('/lp/:id', async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const update = lpPayload(body);
+    if (body.slug) update.slug = await uniqueSlug(body.slug, req.params.id);
+    if (body.title) update.title = String(body.title).slice(0, 120);
+    const page = await LandingPage.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
+    if (!page) return res.status(404).json({ message: 'Not found' });
+    res.json(page);
+  } catch (err) { next(err); }
+});
+
+router.delete('/lp/:id', async (req, res, next) => {
+  try {
+    const page = await LandingPage.findByIdAndDelete(req.params.id);
+    if (!page) return res.status(404).json({ message: 'Not found' });
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
 module.exports = router;

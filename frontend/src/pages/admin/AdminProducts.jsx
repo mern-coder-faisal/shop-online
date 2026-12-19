@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Plus, Package, MoreHorizontal, Pencil, Trash2, ExternalLink, Star } from 'lucide-react'
+import { Plus, Package, MoreHorizontal, Pencil, Trash2, ExternalLink, Star, MousePointerClick } from 'lucide-react'
 import api, { imgUrl, errMsg } from '../../api'
 import { useStore } from '../../context/StoreContext'
 import { Card } from '../../components/ui/card'
@@ -98,6 +98,33 @@ export default function AdminProducts() {
       },
     })
 
+  // One-click landing page for a product — reuses an existing one if present.
+  const enableLp = async (productId) => {
+    try {
+      const { data } = await api.post(`/admin/lp/from-product/${productId}`)
+      const url = `${window.location.origin}/lp/${data.page.slug}`
+      showToast(data.created ? 'Landing page created' : 'Landing page already exists')
+      window.open(url, '_blank')
+    } catch (e) {
+      showToast(errMsg(e, 'Could not create landing page'), 'error')
+    }
+  }
+
+  // Bulk: one combined landing page for all selected products.
+  const createBundleLp = async () => {
+    try {
+      const { data } = await api.post('/admin/lp', {
+        productIds: [...sel],
+        title: `${sel.size} products offer`,
+      })
+      showToast('Bundle landing page created')
+      setSel(new Set())
+      window.open(`${window.location.origin}/lp/${data.slug}`, '_blank')
+    } catch (e) {
+      showToast(errMsg(e, 'Could not create landing page'), 'error')
+    }
+  }
+
   const products = data.products
   const allSel = products.length > 0 && products.every((p) => sel.has(p._id))
   const someSel = sel.size > 0 && !allSel
@@ -137,6 +164,7 @@ export default function AdminProducts() {
             <Button size="sm" variant="outline" onClick={() => bulk('deactivate')}>Hide</Button>
             <Button size="sm" variant="outline" onClick={() => bulk('feature')}>Feature</Button>
             <Button size="sm" variant="outline" onClick={() => bulk('unfeature')}>Unfeature</Button>
+            <Button size="sm" variant="outline" onClick={createBundleLp}><MousePointerClick /> Landing page</Button>
             <Button size="sm" variant="danger-ghost" onClick={() => askDelete([...sel])}><Trash2 /> Delete</Button>
             <button onClick={() => setSel(new Set())} className="ml-auto text-[13px] text-ink-3 hover:text-ink">Clear</button>
           </div>
@@ -209,6 +237,7 @@ export default function AdminProducts() {
                         <DropdownMenuItem onSelect={() => patch(p, { featured: !p.featured })}><Star /> {p.featured ? 'Unfeature' : 'Feature'}</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => patch(p, { isActive: !p.isActive })} className="sm:hidden">{p.isActive ? 'Hide from store' : 'Show in store'}</DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => window.open(`/product/${p.slug}`, '_blank')}><ExternalLink /> View in store</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => enableLp(p._id)}><MousePointerClick /> Landing page</DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onSelect={() => askDelete([p._id], p.name)} className={cn('text-danger focus:text-danger [&_svg]:text-danger')}><Trash2 /> Delete</DropdownMenuItem>
                       </DropdownMenuContent>

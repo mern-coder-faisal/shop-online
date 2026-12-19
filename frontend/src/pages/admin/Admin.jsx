@@ -3,7 +3,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react
 import {
   ShoppingCart, PhoneCall, Settings, ExternalLink, LogOut, Search, Loader2, User as UserIcon,
   CornerDownLeft, Bell, Sun, Moon, Plus, PackageX, LayoutDashboard, Package, FolderTree, Layers, Users, Image,
-  PanelLeftClose, PanelLeftOpen, MessageCircle,
+  PanelLeftClose, PanelLeftOpen, MessageCircle, MousePointerClick,
 } from 'lucide-react'
 import api, { imgUrl } from '../../api'
 import { useStore } from '../../context/StoreContext'
@@ -25,6 +25,7 @@ const NAV = [
   { to: '/admin/banners', label: 'Banners', icon: Image },
   { to: '/admin/leads', label: 'Leads', count: 'newLeads', icon: PhoneCall },
   { to: '/admin/message-web', label: 'Message Web', count: 'chatUnread', icon: MessageCircle },
+  { to: '/admin/landing-pages', label: 'Landing Pages', icon: MousePointerClick },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
 ]
 
@@ -40,6 +41,7 @@ const TITLES = [
   [/^\/admin\/banners/, 'Banners'],
   [/^\/admin\/leads/, 'Leads'],
   [/^\/admin\/message-web/, 'Message Web'],
+  [/^\/admin\/landing-pages/, 'Landing Pages'],
   [/^\/admin\/settings/, 'Site settings'],
 ]
 

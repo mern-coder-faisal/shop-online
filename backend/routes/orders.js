@@ -26,7 +26,7 @@ const STATUSES = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 
 // Create order. Guests may order without an account: a new account is made for
 // a new phone number. An existing account is never logged in from here, so a
 // phone number alone can not be used to take over someone's account.
-router.post('/', async (req, res, next) => {
+const createOrder = async (req, res, next) => {
   const taken = []; // stock already reserved, rolled back on failure
   try {
     const { items, shippingAddress = {}, paymentMethod } = req.body;
@@ -160,7 +160,8 @@ router.post('/', async (req, res, next) => {
     }
     next(err);
   }
-});
+};
+router.post('/', createOrder);
 
 // My orders
 router.get('/my', protect, async (req, res, next) => {
@@ -291,3 +292,4 @@ router.delete('/:id', protect, admin, async (req, res, next) => {
 });
 
 module.exports = router;
+module.exports.createOrder = createOrder;
