@@ -558,4 +558,112 @@ router.patch('/chat/leads/:id', async (req, res, next) => {
   }
 });
 
+// ---------- Couriers ----------
+const couriers = require('../lib/couriers');
+
+router.get('/courier/config', async (req, res, next) => {
+  try {
+    const cfg = await couriers.getCourierConfig();
+    // Never echo secrets back fully — mask them for the settings form
+    const masked = {};
+    for (const [k, v] of Object.entries(cfg)) {
+      masked[k] = { ...(v || {}) };
+      for (const f of couriers.COURIERS[k]?.fields || []) {
+        if (f.secret && masked[k][f.key]) masked[k][f.key] = '••••••••';
+      }
+    }
+    res.json({ config: masked, definitions: couriers.COURIERS });
+  } catch (err) { next(err); }
+});
+
+router.put('/courier/config', async (req, res, next) => {
+  try {
+    const current = await couriers.getCourierConfig();
+    const incoming = req.body?.config || req.body || {};
+    const nextCfg = { ...current };
+    for (const [provider, fields] of Object.entries(incoming)) {
+      if (!couriers.COURIERS[provider]) continue;
+      const merged = { ...(current[provider] || {}) };
+      for (const f of couriers.COURIERS[provider].fields) {
+        const v = fields?.[f.key];
+        if (v === undefined) continue;
+        // Keep the stored secret when the masked placeholder comes back
+        if (f.secret && (v === '••••••••' || v === '')) continue;
+        merged[f.key] = String(v).slice(0, 300);
+      }
+      nextCfg[provider] = merged;
+    }
+    await couriers.saveCourierConfig(nextCfg);
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+router.get('/couriers', async (req, res, next) => {
+  try {
+    const cfg = await couriers.getCourierConfig();
+    res.json(
+      Object.entries(couriers.COURIERS).map(([key, def]) => ({
+        key,
+        name: def.name,
+        tagline: def.tagline,
+        fraudCheck: def.fraudCheck,
+        configured: couriers.isConfigured(key, cfg[key] || {}),
+      }))
+    );
+  } catch (err) { next(err); }
+});
+
+router.post('/orders/:id/courier/fraud', async (req, res, next) => {
+  try {
+    const order = await Order.findById(req.params.id);
+    if (!order) return res.status(404).json({ message: 'Order not found' });
+    const provider = String(req.body.provider || '');
+    const result = await couriers.fraudCheck(provider, order);
+    order.courier = { ...(order.courier?.toObject?.() || order.courier || {}), fraud: { ...result, checkedAt: new Date() } };
+    if (!order.courier.provider) order.courier.provider = provider;
+    await order.save();
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+router.post('/orders/:id/courier/send', async (req, res, next) => {
+  try {
+    const order = await Order.findById(req.params.id).populate('user', 'phone name');
+    if (!order) return res.status(404).json({ message: 'Order not found' });
+    if (order.courier?.consignmentId) {
+      return res.status(400).json({ message: `Already sent via ${order.courier.provider} (consignment ${order.courier.consignmentId})` });
+    }
+    const provider = String(req.body.provider || '');
+    const shipment = await couriers.createShipment(provider, order);
+    order.courier = {
+      ...(order.courier?.toObject?.() || order.courier || {}),
+      ...shipment,
+      provider,
+      sentAt: new Date(),
+    };
+    if (order.status === 'pending' || order.status === 'confirmed') {
+      order.status = 'processing';
+      order.statusHistory = [...(order.statusHistory || []), { status: 'processing', at: new Date() }];
+    }
+    await order.save();
+    res.json({ courier: order.courier });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+router.get('/orders/:id/courier/slip', async (req, res, next) => {
+  try {
+    const order = await Order.findById(req.params.id);
+    if (!order) return res.status(404).json({ message: 'Order not found' });
+    if (!order.courier?.provider) return res.status(400).json({ message: 'Order has not been sent to a courier yet' });
+    const slip = await couriers.getSlip(order.courier.provider, order);
+    res.json(slip);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
 module.exports = router;

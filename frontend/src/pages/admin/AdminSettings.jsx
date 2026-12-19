@@ -16,6 +16,7 @@ const TABS = [
   ['announcement', 'Announcement bar'],
   ['contact', 'Contact & social'],
   ['delivery', 'Delivery & payments'],
+  ['courier', 'Courier'],
   ['homepage', 'Home page'],
   ['pages', 'Footer & pages'],
   ['tracking', 'Tracking'],
@@ -46,6 +47,90 @@ const getIn = (obj, path) => path.split('.').reduce((o, k) => (o == null ? o : o
 
 function Row({ children, className }) {
   return <div className={cn('grid gap-4 sm:grid-cols-2', className)}>{children}</div>
+}
+
+// Courier API credentials — stored separately from the site settings doc.
+function CourierPanel() {
+  const { showToast } = useStore()
+  const [defs, setDefs] = useState({})
+  const [values, setValues] = useState({})
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(false)
+
+  const load = () => {
+    setLoading(true)
+    setError(false)
+    api.get('/admin/courier/config')
+      .then((r) => {
+        setDefs(r.data.definitions || {})
+        setValues(r.data.config || {})
+      })
+      .catch(() => setError(true))
+      .finally(() => setLoading(false))
+  }
+  useEffect(load, [])
+
+  const setField = (provider, key, value) =>
+    setValues((cur) => ({ ...cur, [provider]: { ...(cur[provider] || {}), [key]: value } }))
+
+  const save = async () => {
+    setSaving(true)
+    try {
+      await api.put('/admin/courier/config', { config: values })
+      showToast('Courier settings saved')
+      load()
+    } catch (e) {
+      showToast(errMsg(e, 'Could not save courier settings'), 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (error) return <SectionCard><ErrorState message="Could not load courier settings." onRetry={load} /></SectionCard>
+  if (loading) return <Skeleton className="h-96 rounded-2xl" />
+
+  return (
+    <div className="space-y-4">
+      <SectionCard
+        title="Courier partners"
+        description="Add each courier's merchant API credentials. Once configured, orders can be fraud-checked, booked and slip-printed from the order page in one click."
+        actions={<Button size="sm" onClick={save} loading={saving}>Save courier settings</Button>}
+      >
+        <div className="space-y-5">
+          {Object.entries(defs).map(([key, def]) => {
+            const v = values[key] || {}
+            return (
+              <div key={key} className="rounded-xl border border-line p-4">
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold">{def.name}</h3>
+                  {def.fraudCheck && <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary-ink">Fraud check</span>}
+                  {def.slip && <span className="rounded-full bg-subtle px-2 py-0.5 text-[10px] font-semibold text-ink-2">Slip</span>}
+                  <span className="text-xs text-ink-3">{def.tagline}</span>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {def.fields.map((f) => (
+                    <Field key={f.key} label={f.label} optional={!f.secret}>
+                      <Input
+                        type={f.secret ? 'password' : 'text'}
+                        value={v[f.key] || ''}
+                        onChange={(e) => setField(key, f.key, e.target.value)}
+                        placeholder={f.placeholder || (f.secret ? 'Leave blank to keep current' : '')}
+                        autoComplete="off"
+                      />
+                    </Field>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </SectionCard>
+      <p className="px-1 text-xs text-ink-3">
+        Get API credentials from each courier's merchant panel (Steadfast → API Integration, Pathao → Merchant API). Secrets are stored server-side only and never shown in full.
+      </p>
+    </div>
+  )
 }
 
 function ToggleRow({ label, hint, checked, onChange }) {
@@ -299,6 +384,8 @@ export default function AdminSettings() {
         </SectionCard>
       </>
     )
+
+    if (tab === 'courier') body = <CourierPanel />
 
     if (tab === 'tracking') body = (
       <SectionCard title="Meta (Facebook) Pixel" description="Measures visits, add-to-cart and purchases for your Facebook ads. Loaded only after the page has finished loading.">

@@ -35,6 +35,23 @@ const orderSchema = new mongoose.Schema(
       area: String,
       zone: String, // 'inside' | 'outside'
     },
+    courier: {
+      provider: { type: String, default: '' },
+      consignmentId: { type: String, default: '' },
+      trackingCode: { type: String, default: '' },
+      trackingLink: { type: String, default: '' },
+      invoice: { type: String, default: '' },
+      status: { type: String, default: '' },
+      sentAt: { type: Date, default: null },
+      fraud: {
+        risk: { type: String, default: '' }, // low | medium | high
+        deliveryRatio: Number,
+        cancellationRatio: Number,
+        volumeBand: String,
+        checkedAt: { type: Date, default: null },
+        raw: mongoose.Schema.Types.Mixed,
+      },
+    },
   },
   { timestamps: true }
 );

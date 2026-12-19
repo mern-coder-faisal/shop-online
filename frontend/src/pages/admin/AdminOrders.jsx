@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useOutletContext, useSearchParams } from 'react-router-dom'
-import { Printer, Trash2, Phone, MapPin, Copy, ShoppingCart, StickyNote } from 'lucide-react'
+import { Printer, Trash2, Phone, MapPin, Copy, ShoppingCart, StickyNote, ExternalLink, ShieldCheck } from 'lucide-react'
 import api, { imgUrl, errMsg } from '../../api'
+import { cn } from '../../lib/utils'
 import { useStore } from '../../context/StoreContext'
 import { Card } from '../../components/ui/card'
 import { Button } from '../../components/ui/button'
@@ -17,6 +18,118 @@ import {
 
 const LIMIT = 25
 const PAY = { cod: 'Cash on delivery', bkash: 'bKash', nagad: 'Nagad' }
+
+// One-click courier: fraud check → book shipment → print slip.
+function CourierBlock({ order, onChanged }) {
+  const [couriers, setCouriers] = useState([])
+  const [provider, setProvider] = useState('')
+  const [busy, setBusy] = useState('')
+  const [msg, setMsg] = useState('')
+  const c = order.courier || {}
+
+  useEffect(() => {
+    api.get('/admin/couriers').then((r) => {
+      const list = r.data || []
+      setCouriers(list)
+      if (!provider && list.length) setProvider(list.find((x) => x.configured)?.key || list[0].key)
+    }).catch(() => {})
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const refresh = async () => {
+    const { data } = await api.get(`/orders/${order._id}`)
+    onChanged?.(data)
+  }
+
+  const act = async (fn, key) => {
+    setBusy(key); setMsg('')
+    try {
+      await fn()
+      await refresh()
+    } catch (e) {
+      setMsg(e.response?.data?.message || 'Courier request failed')
+    } finally { setBusy('') }
+  }
+
+  const configured = couriers.filter((x) => x.configured)
+  const fraud = c.fraud
+
+  return (
+    <section>
+      <h3 className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-3">Courier</h3>
+      <div className="space-y-3 rounded-xl border border-line p-3.5">
+        {!c.consignmentId && (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <NativeSelect
+                value={provider}
+                onChange={(e) => setProvider(e.target.value)}
+                className="min-w-0 flex-1"
+                aria-label="Courier provider"
+              >
+                {couriers.map((x) => (
+                  <option key={x.key} value={x.key} disabled={!x.configured}>
+                    {x.name}{x.configured ? '' : ' (not configured)'}
+                  </option>
+                ))}
+              </NativeSelect>
+              {provider && couriers.find((x) => x.key === provider)?.fraudCheck && (
+                <Button variant="outline" size="sm" disabled={!!busy} loading={busy === 'fraud'}
+                  onClick={() => act(() => api.post(`/admin/orders/${order._id}/courier/fraud`, { provider }), 'fraud')}>
+                  <ShieldCheck className="size-3.5" /> Fraud check
+                </Button>
+              )}
+              <Button size="sm" disabled={!!busy || !configured.length} loading={busy === 'send'}
+                onClick={() => act(() => api.post(`/admin/orders/${order._id}/courier/send`, { provider }), 'send')}>
+                Send via courier
+              </Button>
+            </div>
+            {!configured.length && (
+              <p className="text-xs text-ink-3">No courier configured yet — add API credentials in <strong>Settings → Courier</strong>.</p>
+            )}
+          </>
+        )}
+
+        {fraud?.risk && (
+          <div className={cn(
+            'flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium',
+            fraud.risk === 'low' ? 'bg-success-soft text-success-ink' : fraud.risk === 'medium' ? 'bg-warning-soft text-warning-ink' : 'bg-danger-soft text-danger-ink'
+          )}>
+            <ShieldCheck className="size-4 shrink-0" />
+            <span>Fraud risk: {fraud.risk.toUpperCase()}</span>
+            {fraud.deliveryRatio != null && <span className="opacity-80">· delivered {Math.round(fraud.deliveryRatio)}% · cancelled {Math.round(fraud.cancellationRatio)}%</span>}
+            <span className="ml-auto font-normal opacity-70">{fmtDate(fraud.checkedAt, true)}</span>
+          </div>
+        )}
+
+        {c.consignmentId && (
+          <div className="space-y-2 rounded-lg border border-line bg-subtle/40 p-3 text-sm">
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              <span className="text-ink-3">{couriers.find((x) => x.key === c.provider)?.name || c.provider}</span>
+              <span className="font-semibold">{c.consignmentId}</span>
+              {c.trackingCode && <span className="font-mono text-xs text-ink-3">{c.trackingCode}</span>}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={() => window.open(c.trackingLink, '_blank', 'noopener')} disabled={!c.trackingLink}>
+                <ExternalLink className="size-3.5" /> Track parcel
+              </Button>
+              <Button variant="outline" size="sm" loading={busy === 'slip'}
+                onClick={() => act(async () => {
+                  const { data } = await api.get(`/admin/orders/${order._id}/courier/slip`)
+                  if (!data?.url) throw new Error('Slip URL unavailable')
+                  const w = window.open('', '_blank')
+                  if (data.url.startsWith('data:')) w.document.write(`<iframe src="${data.url}" style="width:100%;height:100vh;border:0"></iframe>`)
+                  else w.location.href = data.url
+                }, 'slip')}>
+                <Printer className="size-3.5" /> Print slip
+              </Button>
+            </div>
+          </div>
+        )}
+        {msg && <p className="text-xs text-danger-ink">{msg}</p>}
+      </div>
+    </section>
+  )
+}
 
 function printInvoice(o, siteName) {
   const w = window.open('', '_blank', 'width=800,height=900')
@@ -130,6 +243,8 @@ function OrderSheet({ order, onChanged, onDeleted }) {
               <div className="flex justify-between border-t border-line pt-2 font-semibold"><dt>Total</dt><dd className="tabular-nums">{formatPrice(order.total)}</dd></div>
             </dl>
           </section>
+
+          <CourierBlock order={order} onChanged={onChanged} />
 
           <section>
             <h3 className="mb-3 text-xs font-medium uppercase tracking-wider text-ink-3">Timeline</h3>
