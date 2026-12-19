@@ -11,9 +11,13 @@ const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|
 
 const SUBS = ['Fiction', 'Academic', 'Reference & Self-Help', 'Kids & Teens', 'Islamic', 'Programming'];
 
+// Real book covers from Open Library (cover id -> https://covers.openlibrary.org/b/id/<id>-L.jpg)
+const cover = (id, size = 'L') => `https://covers.openlibrary.org/b/id/${id}-${size}.jpg`;
+
 const books = [
   {
     name: 'Titas Ekti Chhobi', sub: 'Fiction', price: 320, disc: 280, stock: 24, sold: 140,
+    covers: [cover(5461774), cover(8246100)], // Tagore: Gora + Gitanjali
     book: {
       author: 'Rabindranath Tagore', publisher: 'Boighat', subject: 'Bengali Literature',
       previewUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
@@ -25,6 +29,7 @@ const books = [
   },
   {
     name: 'Higher Math Suggestion 2025', sub: 'Academic', price: 450, disc: 399, stock: 60, sold: 320,
+    covers: [cover(6510951), cover(1227663)], // Higher Maths (Nisbet / Clarke)
     book: {
       author: 'DC Nath', publisher: 'Pearson BD', subject: 'HSC Mathematics',
       isbn: '978-984-555-010-2', edition: '2025 Edition', pages: 412, language: 'Bengali', binding: 'Hardcover',
@@ -35,6 +40,7 @@ const books = [
   },
   {
     name: 'Complete English Grammar', sub: 'Reference & Self-Help', price: 380, disc: 0, stock: 45, sold: 210,
+    covers: [cover(10509942), cover(8111144)],
     book: {
       author: 'Md. Jahir Uddin', publisher: 'Boighat', subject: 'English Grammar',
       isbn: '978-984-465-777-1', edition: 'Latest', pages: 288, language: 'Bengali', binding: 'Paperback',
@@ -43,6 +49,7 @@ const books = [
   },
   {
     name: 'Python Programming for Beginners', sub: 'Programming', price: 550, disc: 499, stock: 18, sold: 95,
+    covers: [cover(11978097), cover(13192647)],
     book: {
       author: 'Anika Rahman', publisher: 'Tech Books BD', subject: 'Programming',
       previewUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
@@ -54,6 +61,7 @@ const books = [
   },
   {
     name: 'Rupali Bangla Children Story', sub: 'Kids & Teens', price: 260, disc: 220, stock: 80, sold: 175,
+    covers: [cover(799318), cover(320591)], // children's picture-book covers
     book: {
       author: 'Leela Majumder', publisher: 'Bengal Publishing', subject: 'Children Stories',
       isbn: '978-984-111-222-3', edition: 'Illustrated', pages: 64, language: 'Bengali', binding: 'Hardcover',
@@ -63,6 +71,7 @@ const books = [
   },
   {
     name: 'Quranic Arabic for Beginners', sub: 'Islamic', price: 420, disc: 0, stock: 35, sold: 88,
+    covers: [cover(925584), cover(717634)], // Holy Qur'an editions
     book: {
       author: 'Maulana Yusuf Ali', publisher: 'Islamic Foundation', subject: 'Islamic Studies',
       isbn: '978-984-333-444-5', edition: 'Reprint', pages: 240, language: 'Bengali', binding: 'Paperback',
@@ -106,7 +115,7 @@ const run = async () => {
       price: b.price,
       discountPrice: b.disc || 0,
       category: subMap[b.sub]._id,
-      images: [img('book' + n), img('book' + n + 'b')],
+      images: b.covers,
       stock: b.stock,
       brand: b.book.publisher,
       sku: 'BK' + String(n).padStart(4, '0'),

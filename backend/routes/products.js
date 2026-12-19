@@ -134,8 +134,16 @@ router.get('/slug/:slug', async (req, res) => {
       populate: { path: 'parent', select: 'name slug' },
     });
     if (!product) return res.status(404).json({ message: 'Product not found' });
+    // Sub-category products (e.g. Books > Fiction) get suggestions from all sibling sub-categories too
+    const Category = require('../models/Category');
+    const parentId = product.category?.parent?._id || product.category?.parent;
+    let catIds = product.category ? [product.category._id] : [];
+    if (parentId) {
+      const sibs = await Category.find({ parent: parentId, isActive: true }).select('_id').lean();
+      catIds = [...new Set([parentId, ...catIds, ...sibs.map((s) => s._id)])];
+    }
     const related = await Product.find({
-      category: product.category._id,
+      category: { $in: catIds },
       _id: { $ne: product._id },
       isActive: true,
     })
