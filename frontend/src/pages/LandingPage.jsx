@@ -2,13 +2,16 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import {
   Star, ShieldCheck, Truck, RotateCcw, Phone, MessageCircle, Check, ChevronLeft, ChevronRight,
-  BadgeCheck, Sparkles, ArrowRight, Minus, Plus, ShoppingBag,
+  BadgeCheck, Sparkles, ArrowRight, Minus, Plus, ShoppingBag, Lock, Banknote, Smartphone,
 } from 'lucide-react'
-import api, { imgUrl } from '../api'
-import { useStore } from '../context/StoreContext'
+import api, { imgUrl, errMsg } from '../api'
+import { useStore, unitPrice } from '../context/StoreContext'
 import { Button, buttonVariants } from '../components/ui/button'
-import { Input, Label, NativeSelect } from '../components/ui/input'
+import { Field, Input } from '../components/ui/input'
 import { Textarea } from '../components/ui/textarea'
+import { formatPrice } from '../components/ui/display'
+import { FormError, PhoneInput } from '../components/store/shared'
+import { cleanPhone, isValidBDPhone } from '../lib/phone'
 import { cn } from '../lib/utils'
 
 const money = (n) => '৳' + Math.round(n || 0).toLocaleString('en-IN')
@@ -127,14 +130,37 @@ function VariationPicker({ product, value, onChange }) {
   )
 }
 
-// ---------- Order form ----------
+// ---------- Order form — same fields/design as the store checkout ----------
+const PAY = {
+  cod: { label: 'Cash on delivery', text: 'Pay in cash when your order arrives', icon: Banknote },
+  bkash: { label: 'bKash', text: 'We will call you to confirm the payment', icon: Smartphone },
+  nagad: { label: 'Nagad', text: 'We will call you to confirm the payment', icon: Smartphone },
+}
+
+function Choice({ checked, onChange, name, value, children, right }) {
+  return (
+    <label
+      className={cn(
+        'flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 transition-colors',
+        checked ? 'border-ink bg-surface ring-1 ring-ink' : 'border-line bg-surface hover:border-line-strong'
+      )}
+    >
+      <input type="radio" name={name} value={value} checked={checked} onChange={onChange} className="size-4 accent-[#0E1024]" />
+      <span className="min-w-0 flex-1">{children}</span>
+      {right}
+    </label>
+  )
+}
+
 function OrderForm({ products, page, site, onDone }) {
   const [qty, setQty] = useState(() => Object.fromEntries(products.map((p) => [String(p._id), p.stock > 0 ? 1 : 0])))
   const [vars, setVars] = useState({})
-  const [form, setForm] = useState({ name: '', phone: '', address: '', city: '', area: '', zone: 'inside' })
-  const [payment, setPayment] = useState('cod')
-  const [busy, setBusy] = useState(false)
+  const [form, setForm] = useState({ name: '', phone: '', address: '', zone: 'inside', note: '' })
+  const methods = Object.keys(PAY).filter((m) => site.payments?.[m])
+  const [payment, setPayment] = useState(methods[0] || 'cod')
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [touched, setTouched] = useState(false)
   const [done, setDone] = useState(null)
 
   const items = useMemo(
@@ -152,18 +178,57 @@ function OrderForm({ products, page, site, onDone }) {
   const d = site.delivery || {}
   const shipping = d.freeThreshold > 0 && subtotal >= d.freeThreshold ? 0 : form.zone === 'outside' ? (d.outside || 0) : (d.inside || 0)
   const total = subtotal + shipping
+  const phone = cleanPhone(form.phone)
+  const phoneOk = isValidBDPhone(phone)
 
+  // Capture the lead as soon as a valid phone is entered — even without an order,
+  // exactly like the store checkout does.
+  const captured = useRef('')
+  useEffect(() => {
+    if (!phoneOk || !items.length) return
+    const k = phone + '|' + items.map((i) => i.product + i.qty).join(',')
+    if (captured.current === k) return
+    captured.current = k
+    api.post('/leads', {
+      phone,
+      name: form.name,
+      items: items.map((i) => {
+        const p = products.find((x) => String(x._id) === String(i.product))
+        return {
+          name: (p?.name || '') + (i.variation ? ` (${i.variation})` : ''),
+          slug: p?.slug || '', link: `/lp/${page.slug}`,
+          image: p?.images?.[0] || '', price: p ? priceOf(p) : 0, qty: i.qty, variation: i.variation || '',
+        }
+      }),
+      total,
+      source: 'landing-page',
+    }).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phone, phoneOk, items])
+
+  const errors = {
+    name: !form.name.trim() ? 'Please enter your name' : '',
+    phone: !phoneOk ? 'Enter an 11-digit mobile number starting with 01' : '',
+    address: form.address.trim().length < 5 ? 'Please enter your full address' : '',
+  }
+  const invalid = Object.values(errors).some(Boolean)
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
   const submit = async (e) => {
     e.preventDefault()
-    if (busy || !items.length) return
-    setBusy(true); setError('')
+    setTouched(true)
+    setError('')
+    if (invalid || !items.length) {
+      document.querySelector('[aria-invalid="true"]')?.focus()
+      return
+    }
+    setLoading(true)
     try {
       const { data } = await api.post(`/lp/${page.slug}/order`, {
         items,
         paymentMethod: payment,
-        shippingAddress: form,
+        shippingAddress: { name: form.name.trim(), phone, address: form.address.trim(), city: '', area: '', zone: form.zone },
+        note: form.note.trim(),
       })
       setDone(data)
       once(`purchase-${data.orderId}`, () => track(page.pixelId || site.metaPixelId, 'Purchase', {
@@ -172,97 +237,131 @@ function OrderForm({ products, page, site, onDone }) {
       onDone?.(data)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err) {
-      setError(err.response?.data?.message || 'Order failed — please try again')
+      setError(errMsg(err, "We couldn't place your order. Please try again."))
     } finally {
-      setBusy(false)
+      setLoading(false)
     }
   }
 
   if (done) {
     return (
-      <div className="rounded-2xl border border-line bg-white p-8 text-center">
+      <div className="rounded-2xl border border-line bg-surface p-8 text-center">
         <div className="mx-auto grid size-14 place-items-center rounded-full bg-emerald-50 text-emerald-600"><Check className="size-7" /></div>
         <h3 className="mt-4 text-xl font-bold">অর্ডার সফল হয়েছে!</h3>
         <p className="mt-1 text-sm text-ink-3">Order ID: <span className="font-mono font-semibold text-ink">{done.orderId}</span></p>
-        <p className="mt-2 text-sm text-ink-2">Total payable: <strong>{money(done.total)}</strong> · {done.paymentMethod === 'cod' ? 'Cash on Delivery' : done.paymentMethod}</p>
+        <p className="mt-2 text-sm text-ink-2">Total payable: <strong>{formatPrice(done.total)}</strong> · {done.paymentMethod === 'cod' ? 'Cash on Delivery' : done.paymentMethod}</p>
         <p className="mt-3 text-xs text-ink-3">আমাদের সাপোর্ট টিম শীঘ্রই আপনার সাথে যোগাযোগ করবে।</p>
         <Link to="/" className={cn(buttonVariants({ variant: 'outline' }), 'mt-5')}>Back to store</Link>
       </div>
     )
   }
 
+  const zones = [
+    ['inside', d.insideLabel || 'Inside Dhaka', d.inside, d.insideEta],
+    ['outside', d.outsideLabel || 'Outside Dhaka', d.outside, d.outsideEta],
+  ]
+
   return (
-    <form onSubmit={submit} className="rounded-2xl border border-line bg-white p-5 shadow-pop sm:p-6">
-      <h3 className="flex items-center gap-2 text-base font-bold"><ShoppingBag className="size-4" /> আপনার অর্ডার</h3>
+    <form onSubmit={submit} noValidate className="grid gap-6 lg:grid-cols-[1fr_400px] lg:items-start">
+      <div className="space-y-6">
+        <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+          <h2 className="text-base font-semibold">Delivery details</h2>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <Field label="Full name" htmlFor="lp-name" error={touched && errors.name}>
+              <Input id="lp-name" autoComplete="name" value={form.name} onChange={set('name')} aria-invalid={touched && !!errors.name} />
+            </Field>
+            <Field label="Mobile number" htmlFor="lp-phone" error={touched && errors.phone} hint="We'll call this number to confirm">
+              <PhoneInput value={form.phone} onChange={(v) => setForm((f) => ({ ...f, phone: v }))} aria-invalid={touched && !!errors.phone} />
+            </Field>
+            <Field label="Full address" htmlFor="lp-address" error={touched && errors.address} className="sm:col-span-2">
+              <Textarea id="lp-address" rows={2} autoComplete="street-address" placeholder="House, road, area, city" value={form.address} onChange={set('address')} aria-invalid={touched && !!errors.address} className="min-h-0" />
+            </Field>
+          </div>
+        </section>
 
-      <div className="mt-4 space-y-3">
-        {products.map((p) => {
-          const id = String(p._id)
-          const q = qty[id] || 0
-          const out = p.stock <= 0
-          return (
-            <div key={id} className={cn('flex items-center gap-3 rounded-xl border p-3', q > 0 ? 'border-ink/30 bg-subtle/50' : 'border-line')}>
-              <img src={imgUrl(p.images?.[0], 96)} alt="" className="size-12 rounded-lg object-cover" />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium">{p.name}</div>
-                <div className="text-xs text-ink-3">{money(priceOf(p))}{offPct(p) > 0 && <span className="ml-1 text-orange-600">(-{offPct(p)}%)</span>}</div>
-                {out && <div className="text-[11px] font-medium text-red-600">Out of stock</div>}
-                {(p.variations || []).length > 0 && q > 0 && (
-                  <div className="mt-1.5"><VariationPicker product={p} value={vars[id] || {}} onChange={(v) => setVars((s) => ({ ...s, [id]: v }))} /></div>
-                )}
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button type="button" onClick={() => setQty((s) => ({ ...s, [id]: Math.max(0, (s[id] || 0) - 1) }))} className="grid size-7 place-items-center rounded-lg border border-line" aria-label="Decrease"><Minus className="size-3.5" /></button>
-                <span className="w-7 text-center text-sm font-semibold tabular-nums">{q}</span>
-                <button type="button" onClick={() => setQty((s) => ({ ...s, [id]: Math.min(p.stock || 99, (s[id] || 0) + 1) }))} disabled={out} className="grid size-7 place-items-center rounded-lg border border-line disabled:opacity-40" aria-label="Increase"><Plus className="size-3.5" /></button>
-              </div>
-            </div>
-          )
-        })}
+        <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+          <h2 className="text-base font-semibold">Delivery area</h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {zones.map(([v, label, fee, eta]) => (
+              <Choice key={v} name="zone" value={v} checked={form.zone === v} onChange={set('zone')} right={<span className="text-sm font-medium tabular-nums">{(d.freeThreshold > 0 && subtotal >= d.freeThreshold) || (v === 'inside' ? d.inside : d.outside) === 0 ? 'Free' : formatPrice(fee)}</span>}>
+                <span className="block text-sm font-medium">{label}</span>
+                {eta && <span className="block text-[13px] text-ink-3">{eta}</span>}
+              </Choice>
+            ))}
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+          <h2 className="text-base font-semibold">Payment</h2>
+          <div className="mt-4 space-y-3">
+            {methods.map((m) => {
+              const P = PAY[m]
+              return (
+                <Choice key={m} name="payment" value={m} checked={payment === m} onChange={() => setPayment(m)} right={<P.icon className="size-5 text-ink-3" />}>
+                  <span className="block text-sm font-medium">{P.label}</span>
+                  <span className="block text-[13px] text-ink-3">{P.text}</span>
+                </Choice>
+              )
+            })}
+          </div>
+          <Field label="Note for the delivery person" optional htmlFor="lp-note" className="mt-5">
+            <Input id="lp-note" value={form.note} onChange={set('note')} maxLength={300} placeholder="e.g. call before coming" />
+          </Field>
+        </section>
       </div>
 
-      <div className="mt-4 space-y-2.5">
-        <Input placeholder="আপনার নাম *" value={form.name} onChange={set('name')} required />
-        <Input placeholder="মোবাইল নম্বর (01XXXXXXXXX) *" inputMode="tel" value={form.phone} onChange={set('phone')} required />
-        <Textarea placeholder="সম্পূর্ণ ডেলিভারি ঠিকানা *" rows={2} value={form.address} onChange={set('address')} required />
-        <div className="grid grid-cols-2 gap-2.5">
-          <Input placeholder="শহর" value={form.city} onChange={set('city')} />
-          <Input placeholder="এলাকা" value={form.area} onChange={set('area')} />
+      <aside className="rounded-2xl border border-line bg-surface p-5 sm:p-6 lg:sticky lg:top-6">
+        <h2 className="text-base font-semibold">Your order</h2>
+        <ul className="mt-4 max-h-72 space-y-3 overflow-y-auto">
+          {products.map((p) => {
+            const id = String(p._id)
+            const q = qty[id] || 0
+            const out = p.stock <= 0
+            return (
+              <li key={id} className="flex items-center gap-3">
+                <div className="relative size-14 shrink-0 rounded-lg bg-subtle">
+                  <img src={imgUrl(p.images?.[0], 112)} alt="" width="56" height="56" className="size-full rounded-lg object-cover" />
+                  {q > 0 && <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[11px] font-medium text-white tabular-nums">{q}</span>}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="line-clamp-2 text-sm leading-snug">{p.name}</div>
+                  {out && <div className="text-xs font-medium text-red-600">Out of stock</div>}
+                  {(p.variations || []).length > 0 && q > 0 && (
+                    <div className="mt-1"><VariationPicker product={p} value={vars[id] || {}} onChange={(v) => setVars((s) => ({ ...s, [id]: v }))} /></div>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span className="text-sm tabular-nums">{formatPrice(priceOf(p) * q)}</span>
+                  <button type="button" onClick={() => setQty((s) => ({ ...s, [id]: Math.max(0, (s[id] || 0) - 1) }))} className="grid size-6 place-items-center rounded-md border border-line" aria-label="Decrease"><Minus className="size-3" /></button>
+                  <span className="w-5 text-center text-xs font-semibold tabular-nums">{q}</span>
+                  <button type="button" onClick={() => setQty((s) => ({ ...s, [id]: Math.min(p.stock || 99, (s[id] || 0) + 1) }))} disabled={out} className="grid size-6 place-items-center rounded-md border border-line disabled:opacity-40" aria-label="Increase"><Plus className="size-3" /></button>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+        <dl className="mt-5 space-y-2.5 border-t border-line pt-4 text-sm">
+          <div className="flex justify-between"><dt className="text-ink-2">Subtotal</dt><dd className="tabular-nums">{formatPrice(subtotal)}</dd></div>
+          <div className="flex justify-between">
+            <dt className="text-ink-2">Delivery</dt>
+            <dd className="tabular-nums">{shipping === 0 ? <span className="text-success">Free</span> : formatPrice(shipping)}</dd>
+          </div>
+        </dl>
+        <div className="mt-4 flex items-baseline justify-between border-t border-line pt-4">
+          <span className="font-medium">Total</span>
+          <span className="text-2xl font-semibold tabular-nums">{formatPrice(total)}</span>
         </div>
-        <NativeSelect value={form.zone} onChange={set('zone')} aria-label="Delivery zone">
-          <option value="inside">ঢাকার ভিতরে</option>
-          <option value="outside">ঢাকার বাইরে</option>
-        </NativeSelect>
-      </div>
-
-      {site.payments && (
-        <div className="mt-3 flex gap-2">
-          {Object.entries(site.payments).filter(([, v]) => v).map(([k]) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setPayment(k)}
-              className={cn('flex-1 rounded-lg border px-3 py-2 text-xs font-medium capitalize transition-colors',
-                payment === k ? 'border-ink bg-ink text-white' : 'border-line text-ink-2 hover:border-ink-3')}
-            >
-              {k === 'cod' ? 'Cash on Delivery' : k}
-            </button>
-          ))}
+        <div className="mt-5 space-y-3">
+          <FormError>{error}</FormError>
+          {!items.length && <p className="text-center text-xs text-ink-3">Select at least one product above</p>}
+          <Button type="submit" variant="primary" size="lg" className="w-full" loading={loading} disabled={!items.length}>
+            {page.ctaText || 'Place order'} · {formatPrice(total)}
+          </Button>
+          <p className="flex items-center justify-center gap-1.5 text-xs text-ink-3">
+            <Lock className="size-3.5" /> Your details are only used to deliver this order
+          </p>
         </div>
-      )}
-
-      <dl className="mt-4 space-y-1.5 border-t border-line pt-3 text-sm">
-        <div className="flex justify-between text-ink-2"><dt>Subtotal</dt><dd className="tabular-nums">{money(subtotal)}</dd></div>
-        <div className="flex justify-between text-ink-2"><dt>Delivery</dt><dd className="tabular-nums">{shipping ? money(shipping) : 'Free'}</dd></div>
-        <div className="flex justify-between border-t border-line pt-2 text-base font-bold"><dt>Payable</dt><dd className="tabular-nums text-orange-600">{money(total)}</dd></div>
-      </dl>
-
-      {error && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">{error}</p>}
-
-      <Button type="submit" size="lg" className="mt-4 w-full" disabled={busy || !items.length} loading={busy}>
-        {page.ctaText || 'অর্ডার করুন'} — {money(total)}
-      </Button>
-      <p className="mt-2 text-center text-[11px] text-ink-3">✓ অর্ডার কনফার্ম হলে আমাদের প্রতিনিধি কল করে অর্ডার ভেরিফাই করবেন</p>
+      </aside>
     </form>
   )
 }
