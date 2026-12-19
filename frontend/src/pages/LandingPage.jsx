@@ -153,6 +153,8 @@ function Choice({ checked, onChange, name, value, children, right }) {
 }
 
 function OrderForm({ products, page, site, onDone }) {
+  // First in-stock product is always part of the order — it can not be removed.
+  const lockedId = products.find((p) => p.stock > 0)?._id ? String(products.find((p) => p.stock > 0)._id) : ''
   const [qty, setQty] = useState(() => {
     const init = {}
     let firstPicked = false
@@ -163,6 +165,16 @@ function OrderForm({ products, page, site, onDone }) {
     })
     return init
   })
+  const bumpQty = (id, delta, stock) =>
+    setQty((s) => {
+      const cur = s[id] || 0
+      const next = delta < 0 ? Math.max(id === lockedId ? 1 : 0, cur - 1) : Math.min(stock || 99, cur + 1)
+      return { ...s, [id]: next }
+    })
+  const toggleCard = (id, out) => {
+    if (out || id === lockedId) return
+    setQty((s) => ({ ...s, [id]: (s[id] || 0) > 0 ? 0 : 1 }))
+  }
   const [vars, setVars] = useState({})
   const [form, setForm] = useState({ name: '', phone: '', address: '', zone: 'inside', note: '' })
   const methods = Object.keys(PAY).filter((m) => site.payments?.[m])
@@ -281,7 +293,11 @@ function OrderForm({ products, page, site, onDone }) {
               type="button"
               onClick={() => {
                 const allIn = products.every((p) => (qty[String(p._id)] || 0) > 0 || p.stock <= 0)
-                setQty(Object.fromEntries(products.map((p) => [String(p._id), allIn || p.stock <= 0 ? 0 : 1])))
+                setQty(Object.fromEntries(products.map((p) => {
+                  const id = String(p._id)
+                  if (id === lockedId) return [id, Math.max(1, qty[id] || 0)]
+                  return [id, allIn || p.stock <= 0 ? 0 : 1]
+                })))
               }}
               className="text-xs font-semibold text-primary hover:underline"
             >
@@ -300,8 +316,8 @@ function OrderForm({ products, page, site, onDone }) {
                 key={id}
                 role="button"
                 tabIndex={0}
-                onClick={() => !out && setQty((s) => ({ ...s, [id]: (s[id] || 0) > 0 ? 0 : 1 }))}
-                onKeyDown={(e) => { if (e.key === 'Enter' && !out) setQty((s) => ({ ...s, [id]: (s[id] || 0) > 0 ? 0 : 1 })) }}
+                onClick={() => toggleCard(id, out)}
+                onKeyDown={(e) => { if (e.key === 'Enter') toggleCard(id, out) }}
                 className={cn(
                   'flex cursor-pointer items-center gap-3 rounded-xl border bg-white p-2.5 transition-all',
                   sel ? 'border-green-600 shadow-[0_0_0_3px_rgba(22,163,74,0.18),0_4px_14px_rgba(22,163,74,0.15)]' : 'border-line hover:border-ink-3',
@@ -316,16 +332,16 @@ function OrderForm({ products, page, site, onDone }) {
                   {out && <span className="absolute inset-x-0 bottom-0 bg-black/60 py-0.5 text-center text-[9px] font-semibold text-white">Out of stock</span>}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="line-clamp-2 text-[13px] font-medium leading-snug">{p.name}</div>
+                  <div className="truncate text-[13px] font-medium leading-snug">{p.name}</div>
                   <div className="mt-0.5 flex items-baseline gap-1.5">
                     <span className="text-sm font-bold text-[#FD5204]">{formatPrice(priceOf(p))}</span>
                     {offPct(p) > 0 && <span className="text-[10px] text-ink-3 line-through">{formatPrice(p.price)}</span>}
                   </div>
                   {sel && (
                     <div className="mt-1.5 flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                      <button type="button" onClick={() => setQty((s) => ({ ...s, [id]: Math.max(0, (s[id] || 0) - 1) }))} className="grid size-6 place-items-center rounded-md border border-line bg-white" aria-label="Decrease"><Minus className="size-3" /></button>
+                      <button type="button" onClick={() => bumpQty(id, -1, p.stock)} disabled={id === lockedId && q <= 1} className="grid size-6 place-items-center rounded-md border border-line bg-white disabled:opacity-40" aria-label="Decrease"><Minus className="size-3" /></button>
                       <span className="grid h-6 w-7 place-items-center rounded-md bg-green-600 text-xs font-bold text-white tabular-nums">{q}</span>
-                      <button type="button" onClick={() => setQty((s) => ({ ...s, [id]: Math.min(p.stock || 99, (s[id] || 0) + 1) }))} disabled={out} className="grid size-6 place-items-center rounded-md border border-line bg-white disabled:opacity-40" aria-label="Increase"><Plus className="size-3" /></button>
+                      <button type="button" onClick={() => bumpQty(id, 1, p.stock)} disabled={out} className="grid size-6 place-items-center rounded-md border border-line bg-white disabled:opacity-40" aria-label="Increase"><Plus className="size-3" /></button>
                       {(p.variations || []).length > 0 && (
                         <div className="ml-1 min-w-0 flex-1"><VariationPicker product={p} value={vars[id] || {}} onChange={(v) => setVars((s) => ({ ...s, [id]: v }))} /></div>
                       )}
@@ -408,9 +424,9 @@ function OrderForm({ products, page, site, onDone }) {
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <div className="flex items-center gap-1">
-                    <button type="button" onClick={() => setQty((s) => ({ ...s, [id]: Math.max(0, (s[id] || 0) - 1) }))} className="grid size-6 place-items-center rounded-md border border-line" aria-label="Decrease"><Minus className="size-3" /></button>
+                    <button type="button" onClick={() => bumpQty(id, -1, p.stock)} disabled={id === lockedId && q <= 1} className="grid size-6 place-items-center rounded-md border border-line disabled:opacity-40" aria-label="Decrease"><Minus className="size-3" /></button>
                     <span className="w-5 text-center text-xs font-semibold tabular-nums">{q}</span>
-                    <button type="button" onClick={() => setQty((s) => ({ ...s, [id]: Math.min(p.stock || 99, (s[id] || 0) + 1) }))} disabled={p.stock <= 0} className="grid size-6 place-items-center rounded-md border border-line disabled:opacity-40" aria-label="Increase"><Plus className="size-3" /></button>
+                    <button type="button" onClick={() => bumpQty(id, 1, p.stock)} disabled={p.stock <= 0} className="grid size-6 place-items-center rounded-md border border-line disabled:opacity-40" aria-label="Increase"><Plus className="size-3" /></button>
                   </div>
                   <span className="w-16 text-right text-sm font-medium tabular-nums">{formatPrice(priceOf(p) * q)}</span>
                 </div>
