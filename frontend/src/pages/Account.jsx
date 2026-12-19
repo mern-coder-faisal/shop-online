@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   User, Package, Heart, LogOut, KeyRound, LayoutDashboard, ChevronRight,
@@ -326,8 +326,44 @@ function Profile() {
   const { user, setUser, showToast } = useStore()
   const [form, setForm] = useState({ name: user.name || '', phone: user.phone || '' })
   const [saving, setSaving] = useState(false)
+  const [photoBusy, setPhotoBusy] = useState(false)
   const [error, setError] = useState('')
+  const fileRef = useRef(null)
   const guest = user.email?.endsWith('@guest.shopbd')
+
+  const uploadPhoto = async (file) => {
+    if (!file) return
+    setPhotoBusy(true)
+    setError('')
+    try {
+      const fd = new FormData()
+      fd.append('images', file)
+      const { data } = await api.post('/products/upload', fd)
+      const url = data.images?.[0]
+      if (!url) throw new Error('Upload failed')
+      const { data: me } = await api.put('/auth/me', { avatar: url })
+      setUser(me)
+      showToast('Profile photo updated')
+    } catch (err) {
+      setError(errMsg(err, 'Photo upload failed'))
+    } finally {
+      setPhotoBusy(false)
+      if (fileRef.current) fileRef.current.value = ''
+    }
+  }
+
+  const removePhoto = async () => {
+    setPhotoBusy(true)
+    try {
+      const { data } = await api.put('/auth/me', { avatar: '' })
+      setUser(data)
+      showToast('Profile photo removed')
+    } catch (err) {
+      showToast(errMsg(err))
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
 
   const save = async (e) => {
     e.preventDefault()
@@ -346,6 +382,36 @@ function Profile() {
 
   return (
     <Section id="profile" title="Profile" text="Update the details we use for your orders.">
+      <div className="mb-5 flex items-center gap-4">
+        {user.avatar ? (
+          <img src={imgUrl(user.avatar, 160)} alt="" className="size-16 rounded-full object-cover ring-2 ring-line" />
+        ) : (
+          <span className="grid size-16 place-items-center rounded-full bg-primary-soft text-xl font-semibold text-primary-ink ring-2 ring-line">
+            {(user.name || 'U')[0]?.toUpperCase()}
+          </span>
+        )}
+        <div className="min-w-0">
+          <div className="text-sm font-medium">Profile photo</div>
+          <p className="mt-0.5 text-xs text-ink-3">Optional — shown on your account. Leave empty to use your email photo.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => uploadPhoto(e.target.files?.[0])}
+            />
+            <Button type="button" variant="outline" size="sm" loading={photoBusy} onClick={() => fileRef.current?.click()}>
+              {user.avatar ? 'Change photo' : 'Upload photo'}
+            </Button>
+            {user.avatar && !user.avatar.includes('gravatar') && (
+              <Button type="button" variant="ghost" size="sm" disabled={photoBusy} onClick={removePhoto}>
+                Remove
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
       <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
         <Field label="Full name" htmlFor="pname">
           <Input id="pname" autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />

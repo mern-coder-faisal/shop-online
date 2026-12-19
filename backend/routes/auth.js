@@ -12,7 +12,7 @@ const publicUser = (u) => ({
   email: u.email,
   phone: u.phone,
   role: u.role,
-  avatar: u.avatar,
+  avatar: u.avatar || (u.email && !u.email.endsWith('@guest.shopbd') ? gravatar(u.email) : ''),
   needsPassword: !!u.needsPassword,
   createdAt: u.createdAt,
   addresses: (u.addresses || []).map((a) => ({
@@ -28,6 +28,8 @@ const publicUser = (u) => ({
 });
 
 const str = (v, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const gravatar = (email) =>
+  `https://www.gravatar.com/avatar/${crypto.createHash('md5').update(String(email).trim().toLowerCase()).digest('hex')}?s=200&d=mp`;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const hashCode = (code) => crypto.createHash('sha256').update(String(code)).digest('hex');
 
@@ -77,6 +79,7 @@ router.put('/me', protect, async (req, res, next) => {
     const phone = str(req.body.phone, 20).replace(/\D/g, '');
     if (name) req.user.name = name;
     if (phone) req.user.phone = phone;
+    if (typeof req.body.avatar === 'string') req.user.avatar = str(req.body.avatar, 500);
     await req.user.save();
     res.json(publicUser(req.user));
   } catch (err) {
