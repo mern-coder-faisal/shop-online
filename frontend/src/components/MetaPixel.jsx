@@ -21,7 +21,7 @@ export function initPixel(pixelId) {
   }
   ;(window.requestIdleCallback || ((cb) => setTimeout(cb, 2000)))(load)
   fbq('init', pixelId)
-  fbq('track', 'PageView')
+  // PageView is fired by the <MetaPixel/> component on mount and every route change
 }
 
 export function trackEvent(event, params = {}) {

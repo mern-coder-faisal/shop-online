@@ -9,6 +9,7 @@ import { Input, NativeSelect } from '../components/ui/input'
 import { Sheet, SheetContent } from '../components/ui/dialog'
 import { EmptyState, Skeleton } from '../components/ui/display'
 import { Breadcrumbs, useTitle } from '../components/store/shared'
+import { trackEvent } from '../components/MetaPixel'
 import { cn } from '../lib/utils'
 
 const SORTS = [
@@ -321,6 +322,10 @@ export default function Products() {
   useTitle(q ? `Search: ${q}` : title)
 
   const key = `${categorySlug}|${params.toString()}`
+  useEffect(() => {
+    if (q) trackEvent('Search', { search_string: q })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q])
   useEffect(() => {
     let alive = true
     setLoading(true)

@@ -141,14 +141,15 @@ export function StoreProvider({ children }) {
   const clearCart = useCallback(() => setCart([]), [])
 
   const toggleWishlist = useCallback((product) => {
-    setWishlist((prev) => {
-      const has = prev.some((p) => p._id === product._id)
-      showToast(has ? 'Removed from wishlist' : 'Saved to wishlist', 'neutral')
-      return has
+    const has = wishlist.some((p) => p._id === product._id)
+    showToast(has ? 'Removed from wishlist' : 'Saved to wishlist', 'neutral')
+    if (!has) trackEvent('AddToWishlist', { content_name: product.name, value: unitPrice(product), currency: 'BDT' })
+    setWishlist((prev) =>
+      has
         ? prev.filter((p) => p._id !== product._id)
         : [...prev, { _id: product._id, name: product.name, slug: product.slug, images: (product.images || []).slice(0, 1), price: product.price, discountPrice: product.discountPrice || 0, stock: product.stock, brand: product.brand || '', rating: product.rating, numReviews: product.numReviews }]
-    })
-  }, [showToast])
+    )
+  }, [showToast, wishlist])
   const inWishlist = useCallback((id) => wishlist.some((p) => p._id === id), [wishlist])
 
   const cartCount = cart.reduce((s, i) => s + i.qty, 0)
