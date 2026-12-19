@@ -122,7 +122,7 @@ function Ring({ pct }) {
 }
 
 /* ---------- Resizable dashboard grid ---------- */
-const GRID_KEY = 'admin-dash-layouts'
+const GRID_KEY = 'admin-dash-layouts-v2'
 const BP = { lg: 1200, md: 996, sm: 768, xs: 480 }
 const COLS = { lg: 12, md: 10, sm: 6, xs: 4 }
 const ORDER = ['kpi-rev', 'kpi-ord', 'kpi-aov', 'kpi-cus', 'chart', 'delivery', 'status', 'attention', 'orders', 'products', 'category', 'lowstock', 'activity']
@@ -134,12 +134,12 @@ const LG_LAYOUT = [
   { i: 'chart', x: 0, y: 2, w: 7, h: 4 },
   { i: 'delivery', x: 7, y: 2, w: 2, h: 4 },
   { i: 'status', x: 9, y: 2, w: 3, h: 4 },
-  { i: 'attention', x: 0, y: 6, w: 8, h: 2 },
-  { i: 'orders', x: 8, y: 6, w: 4, h: 4 },
-  { i: 'products', x: 0, y: 8, w: 8, h: 4 },
-  { i: 'category', x: 8, y: 10, w: 4, h: 4 },
-  { i: 'lowstock', x: 0, y: 12, w: 8, h: 3 },
-  { i: 'activity', x: 0, y: 15, w: 12, h: 3 },
+  { i: 'attention', x: 0, y: 6, w: 7, h: 3 },
+  { i: 'orders', x: 7, y: 6, w: 5, h: 4 },
+  { i: 'products', x: 0, y: 9, w: 7, h: 4 },
+  { i: 'category', x: 7, y: 10, w: 5, h: 3 },
+  { i: 'lowstock', x: 0, y: 13, w: 7, h: 3 },
+  { i: 'activity', x: 7, y: 13, w: 5, h: 3 },
 ]
 const MOB_H = { 'kpi-rev': 2, 'kpi-ord': 2, 'kpi-aov': 2, 'kpi-cus': 2, chart: 3, delivery: 3, status: 4, attention: 2, orders: 5, products: 4, category: 4, lowstock: 3, activity: 3 }
 
