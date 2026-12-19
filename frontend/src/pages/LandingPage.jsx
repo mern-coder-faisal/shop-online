@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import {
   Star, ShieldCheck, Truck, RotateCcw, Phone, MessageCircle, Check, ChevronLeft, ChevronRight,
-  BadgeCheck, Sparkles, ArrowRight, Minus, Plus, ShoppingBag, Lock, Banknote, Smartphone,
+  BadgeCheck, Sparkles, ArrowRight, Minus, Plus, ShoppingBag, Lock, Banknote, Smartphone, MapPin,
 } from 'lucide-react'
 import api, { imgUrl, errMsg } from '../api'
 import { useStore, unitPrice } from '../context/StoreContext'
@@ -262,7 +262,80 @@ function OrderForm({ products, page, site, onDone }) {
   ]
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-6 lg:grid-cols-[1fr_400px] lg:items-start">
+    <form onSubmit={submit} noValidate className="space-y-6">
+      {/* Product picker — tap a card to add it to the order */}
+      <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-semibold">{products.length > 1 ? 'এই অফারে যা যা বেছে নিন' : 'আপনার পণ্য'}</h2>
+          {products.length > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                const allIn = products.every((p) => (qty[String(p._id)] || 0) > 0 || p.stock <= 0)
+                setQty(Object.fromEntries(products.map((p) => [String(p._id), allIn || p.stock <= 0 ? 0 : 1])))
+              }}
+              className="text-xs font-semibold text-primary hover:underline"
+            >
+              {products.every((p) => (qty[String(p._id)] || 0) > 0 || p.stock <= 0) ? 'Deselect all' : 'Select all'}
+            </button>
+          )}
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+          {products.map((p) => {
+            const id = String(p._id)
+            const q = qty[id] || 0
+            const out = p.stock <= 0
+            const sel = q > 0
+            return (
+              <div
+                key={id}
+                role="button"
+                tabIndex={0}
+                onClick={() => !out && setQty((s) => ({ ...s, [id]: (s[id] || 0) > 0 ? 0 : 1 }))}
+                onKeyDown={(e) => { if (e.key === 'Enter' && !out) setQty((s) => ({ ...s, [id]: (s[id] || 0) > 0 ? 0 : 1 })) }}
+                className={cn(
+                  'cursor-pointer overflow-hidden rounded-xl border bg-white transition-all',
+                  sel ? 'border-ink ring-1 ring-ink' : 'border-line hover:border-ink-3',
+                  out && 'opacity-60'
+                )}
+              >
+                <div className="relative">
+                  <img src={imgUrl(p.images?.[0], 200)} alt={p.name} className="aspect-square w-full object-cover" />
+                  {sel && (
+                    <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-ink text-[11px] font-bold text-white">✓</span>
+                  )}
+                  {out && (
+                    <span className="absolute inset-x-0 bottom-0 bg-black/60 py-0.5 text-center text-[10px] font-semibold text-white">Out of stock</span>
+                  )}
+                </div>
+                <div className="p-2">
+                  <div className="line-clamp-2 text-xs font-medium leading-snug">{p.name}</div>
+                  <div className="mt-1 flex items-baseline gap-1.5">
+                    <span className="text-sm font-bold text-[#ea580c]">{formatPrice(priceOf(p))}</span>
+                    {offPct(p) > 0 && <span className="text-[10px] text-ink-3 line-through">{formatPrice(p.price)}</span>}
+                  </div>
+                  {sel && (
+                    <div className="mt-1.5 flex items-center justify-between" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center gap-1">
+                        <button type="button" onClick={() => setQty((s) => ({ ...s, [id]: Math.max(0, (s[id] || 0) - 1) }))} className="grid size-6 place-items-center rounded-md border border-line" aria-label="Decrease"><Minus className="size-3" /></button>
+                        <span className="w-5 text-center text-xs font-semibold tabular-nums">{q}</span>
+                        <button type="button" onClick={() => setQty((s) => ({ ...s, [id]: Math.min(p.stock || 99, (s[id] || 0) + 1) }))} disabled={out} className="grid size-6 place-items-center rounded-md border border-line disabled:opacity-40" aria-label="Increase"><Plus className="size-3" /></button>
+                      </div>
+                    </div>
+                  )}
+                  {sel && (p.variations || []).length > 0 && (
+                    <div className="mt-1.5" onClick={(e) => e.stopPropagation()}>
+                      <VariationPicker product={p} value={vars[id] || {}} onChange={(v) => setVars((s) => ({ ...s, [id]: v }))} />
+                    </div>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_400px] lg:items-start">
       <div className="space-y-6">
         <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
           <h2 className="text-base font-semibold">Delivery details</h2>
@@ -312,74 +385,37 @@ function OrderForm({ products, page, site, onDone }) {
 
       <aside className="rounded-2xl border border-line bg-surface p-5 sm:p-6 lg:sticky lg:top-6">
         <h2 className="text-base font-semibold">Your order</h2>
-        {products.length > 1 && (
-          <button
-            type="button"
-            onClick={() => {
-              const allIn = products.every((p) => (qty[String(p._id)] || 0) > 0 || p.stock <= 0)
-              setQty(Object.fromEntries(products.map((p) => [String(p._id), allIn || p.stock <= 0 ? 0 : 1])))
-            }}
-            className="mt-2 text-xs font-semibold text-primary hover:underline"
-          >
-            {products.every((p) => (qty[String(p._id)] || 0) > 0 || p.stock <= 0) ? 'Deselect all' : 'Select all products'}
-          </button>
-        )}
-        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          {products.map((p) => {
+        <ul className="mt-4 max-h-80 space-y-3 overflow-y-auto">
+          {products.filter((p) => (qty[String(p._id)] || 0) > 0).map((p) => {
             const id = String(p._id)
-            const q = qty[id] || 0
-            const out = p.stock <= 0
-            const sel = q > 0
+            const q = qty[id]
+            const variation = vars[id] ? Object.entries(vars[id]).map(([k, v]) => `${k}: ${v}`).join(', ') : ''
             return (
-              <div
-                key={id}
-                role="button"
-                tabIndex={0}
-                onClick={() => !out && setQty((s) => ({ ...s, [id]: (s[id] || 0) > 0 ? 0 : 1 }))}
-                onKeyDown={(e) => { if (e.key === 'Enter' && !out) setQty((s) => ({ ...s, [id]: (s[id] || 0) > 0 ? 0 : 1 })) }}
-                className={cn(
-                  'cursor-pointer overflow-hidden rounded-xl border bg-white transition-all',
-                  sel ? 'border-ink ring-1 ring-ink' : 'border-line hover:border-ink-3',
-                  out && 'opacity-60'
-                )}
-              >
-                <div className="relative">
-                  <img src={imgUrl(p.images?.[0], 200)} alt={p.name} className="aspect-square w-full object-cover" />
-                  {sel && (
-                    <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-ink text-[11px] font-bold text-white">✓</span>
-                  )}
-                  {out && (
-                    <span className="absolute inset-x-0 bottom-0 bg-black/60 py-0.5 text-center text-[10px] font-semibold text-white">Out of stock</span>
+              <li key={id} className="flex items-center gap-3">
+                <div className="relative size-14 shrink-0 rounded-lg bg-subtle">
+                  <img src={imgUrl(p.images?.[0], 112)} alt="" width="56" height="56" className="size-full rounded-lg object-cover" />
+                  <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[11px] font-medium text-white tabular-nums">{q}</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="line-clamp-2 text-sm leading-snug">{p.name}</div>
+                  {variation && <div className="text-xs text-ink-3">{variation}</div>}
+                  {(p.variations || []).length > 0 && (
+                    <div className="mt-1"><VariationPicker product={p} value={vars[id] || {}} onChange={(v) => setVars((s) => ({ ...s, [id]: v }))} /></div>
                   )}
                 </div>
-                <div className="p-2">
-                  <div className="line-clamp-2 text-xs font-medium leading-snug">{p.name}</div>
-                  <div className="mt-1 flex items-baseline gap-1.5">
-                    <span className="text-sm font-bold text-[#ea580c]">{formatPrice(priceOf(p))}</span>
-                    {offPct(p) > 0 && <span className="text-[10px] text-ink-3 line-through">{formatPrice(p.price)}</span>}
+                <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex items-center gap-1">
+                    <button type="button" onClick={() => setQty((s) => ({ ...s, [id]: Math.max(0, (s[id] || 0) - 1) }))} className="grid size-6 place-items-center rounded-md border border-line" aria-label="Decrease"><Minus className="size-3" /></button>
+                    <span className="w-5 text-center text-xs font-semibold tabular-nums">{q}</span>
+                    <button type="button" onClick={() => setQty((s) => ({ ...s, [id]: Math.min(p.stock || 99, (s[id] || 0) + 1) }))} disabled={p.stock <= 0} className="grid size-6 place-items-center rounded-md border border-line disabled:opacity-40" aria-label="Increase"><Plus className="size-3" /></button>
                   </div>
-                  {sel && (
-                    <div className="mt-1.5 flex items-center justify-between" onClick={(e) => e.stopPropagation()}>
-                      {(p.variations || []).length > 0 ? (
-                        <span className="text-[10px] text-ink-3">Qty</span>
-                      ) : null}
-                      <div className="flex items-center gap-1">
-                        <button type="button" onClick={() => setQty((s) => ({ ...s, [id]: Math.max(0, (s[id] || 0) - 1) }))} className="grid size-6 place-items-center rounded-md border border-line" aria-label="Decrease"><Minus className="size-3" /></button>
-                        <span className="w-5 text-center text-xs font-semibold tabular-nums">{q}</span>
-                        <button type="button" onClick={() => setQty((s) => ({ ...s, [id]: Math.min(p.stock || 99, (s[id] || 0) + 1) }))} disabled={out} className="grid size-6 place-items-center rounded-md border border-line disabled:opacity-40" aria-label="Increase"><Plus className="size-3" /></button>
-                      </div>
-                    </div>
-                  )}
-                  {sel && (p.variations || []).length > 0 && (
-                    <div className="mt-1.5" onClick={(e) => e.stopPropagation()}>
-                      <VariationPicker product={p} value={vars[id] || {}} onChange={(v) => setVars((s) => ({ ...s, [id]: v }))} />
-                    </div>
-                  )}
+                  <span className="w-16 text-right text-sm font-medium tabular-nums">{formatPrice(priceOf(p) * q)}</span>
                 </div>
-              </div>
+              </li>
             )
           })}
-        </div>
+          {!items.length && <li className="py-4 text-center text-xs text-ink-3">উপরের কার্ড থেকে প্রোডাক্ট সিলেক্ট করুন</li>}
+        </ul>
         <dl className="mt-5 space-y-2.5 border-t border-line pt-4 text-sm">
           <div className="flex justify-between"><dt className="text-ink-2">Subtotal</dt><dd className="tabular-nums">{formatPrice(subtotal)}</dd></div>
           <div className="flex justify-between">
@@ -402,6 +438,7 @@ function OrderForm({ products, page, site, onDone }) {
           </p>
         </div>
       </aside>
+      </div>
     </form>
   )
 }
@@ -676,22 +713,38 @@ export default function LandingPage() {
       </main>
 
       {/* Footer */}
-      <footer className="mt-8 border-t border-line bg-white">
-        <div className="mx-auto grid max-w-5xl gap-6 px-4 py-8 sm:grid-cols-2">
-          <div className="rounded-xl border border-line bg-[#f7f5f0] p-5">
-            <strong className="block text-sm">আমরা আছি আপনার পাশে!</strong>
-            <p className="mt-1 text-xs text-ink-3">যেকোনো প্রয়োজনে আমাদের কাস্টমার সাপোর্টের সাথে যোগাযোগ করুন।</p>
-            {lpSite.phone && <strong className="mt-2 block text-base">{lpSite.phone}</strong>}
-            {lpSite.email && <p className="text-xs text-ink-3">{lpSite.email}</p>}
+      <footer className="mt-10 bg-ink text-white">
+        <div className="mx-auto grid max-w-5xl gap-8 px-4 py-10 sm:grid-cols-[1.4fr_1fr_1fr]">
+          <div>
+            <div className="flex items-center gap-2.5">
+              {lpSite.logoUrl ? <img src={imgUrl(lpSite.logoUrl, 64)} alt={lpSite.name} className="h-9 w-auto rounded-md bg-white/10 p-1" /> : <span className="text-xl font-bold">{lpSite.name || 'ShopBD'}</span>}
+            </div>
+            <p className="mt-3 max-w-xs text-sm text-white/60">{page.headline || 'অসাধারণ অফারে সেরা পণ্য সংগ্রহ করুন — ক্যাশ অন ডেলিভারি সহ সারাদেশে ডেলিভারি।'}</p>
+            <div className="mt-4 flex gap-2">
+              {lpSite.phone && <a href={`tel:${lpSite.phone}`} className="flex items-center gap-1.5 rounded-lg bg-white/10 px-3.5 py-2 text-xs font-semibold transition hover:bg-white/20"><Phone className="size-3.5" /> Call</a>}
+              {lpSite.whatsapp && <a href={`https://wa.me/${String(lpSite.whatsapp).replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-lg bg-emerald-500/90 px-3.5 py-2 text-xs font-semibold transition hover:bg-emerald-500"><MessageCircle className="size-3.5" /> WhatsApp</a>}
+            </div>
           </div>
-          <div className="flex flex-col items-start justify-center gap-2.5">
-            {lpSite.phone && <a href={`tel:${lpSite.phone}`} className="flex items-center gap-2 rounded-lg border border-line px-4 py-2.5 text-sm font-semibold"><Phone className="size-4" /> কল করুন</a>}
-            {lpSite.whatsapp && <a href={`https://wa.me/${String(lpSite.whatsapp).replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white"><MessageCircle className="size-4" /> WhatsApp</a>}
-            <Link to="/" className="text-xs text-ink-3 underline underline-offset-2">Visit full store →</Link>
+          <div>
+            <h4 className="text-sm font-bold">Contact</h4>
+            <ul className="mt-3 space-y-2 text-sm text-white/60">
+              {lpSite.phone && <li className="flex items-center gap-2"><Phone className="size-3.5" /> {lpSite.phone}</li>}
+              {lpSite.email && <li className="flex items-center gap-2"><MessageCircle className="size-3.5" /> {lpSite.email}</li>}
+              {lpSite.address && <li className="flex items-start gap-2"><MapPin className="mt-0.5 size-3.5 shrink-0" /> {lpSite.address}</li>}
+            </ul>
+          </div>
+          <div>
+            <h4 className="text-sm font-bold">Quick links</h4>
+            <ul className="mt-3 space-y-2 text-sm text-white/60">
+              <li><Link to="/products" className="transition hover:text-white">All products</Link></li>
+              <li><Link to="/track-order" className="transition hover:text-white">Track your order</Link></li>
+              <li><a href="#order" className="transition hover:text-white">Order now</a></li>
+              <li><Link to="/" className="transition hover:text-white">Visit full store →</Link></li>
+            </ul>
           </div>
         </div>
-        <div className="border-t border-line py-3 text-center text-[11px] text-ink-3">
-          © {new Date().getFullYear()} {lpSite.name || 'ShopBD'} · All rights reserved
+        <div className="border-t border-white/10 py-3.5 text-center text-[11px] text-white/40">
+          © {new Date().getFullYear()} {lpSite.name || 'ShopBD'} · All rights reserved · Secure shopping with Cash on Delivery
         </div>
       </footer>
     </div>
