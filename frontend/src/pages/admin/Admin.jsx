@@ -199,7 +199,7 @@ function QuickSearch({ open, onOpenChange }) {
   )
 }
 
-const railBtn = 'relative grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-surface text-ink-2 transition-all hover:border-line-strong hover:text-ink hover:shadow-sm'
+const railBtn = 'relative grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink-2 transition-all hover:border-line-strong hover:text-ink hover:shadow-sm'
 
 export default function Admin() {
   const { user, authReady, logout } = useStore()
@@ -307,7 +307,7 @@ export default function Admin() {
 
         {/* Quick actions — desktop header center */}
         <div className="col-start-2 hidden items-center justify-center lg:flex">
-          <div className="flex items-center gap-0.5 rounded-full border border-line bg-surface/80 p-1 shadow-card backdrop-blur">
+          <div className="flex w-[600px] max-w-[92vw] items-center justify-center gap-1 rounded-full border border-line bg-surface/80 px-3 py-1.5 shadow-card backdrop-blur">
             <Link to="/admin/products/new" className={railBtn} aria-label="Add product" title="Add product"><Plus className="size-[18px]" /></Link>
             <Link to="/admin/orders?status=pending" className={railBtn} aria-label="Pending orders" title="Pending orders">
               <ShoppingCart className="size-[18px]" />
@@ -317,9 +317,10 @@ export default function Admin() {
               <PhoneCall className="size-[18px]" />
               {counts.newLeads > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-primary ring-2 ring-surface" />}
             </Link>
-            <span className="mx-0.5 h-5 w-px bg-line" />
             <a href="/" target="_blank" rel="noreferrer" className={railBtn} aria-label="View store" title="View store"><ExternalLink className="size-[18px]" /></a>
             <Link to="/admin/settings" className={railBtn} aria-label="Site settings" title="Site settings"><Settings className="size-[18px]" /></Link>
+            <span className="mx-1 h-5 w-px bg-line" />
+            <ThemeToggle theme={theme} onToggle={toggleTheme} className={railBtn} />
           </div>
         </div>
 
@@ -334,7 +335,7 @@ export default function Admin() {
             <kbd className="hidden rounded-md border border-line px-1.5 text-[11px] md:block">Ctrl K</kbd>
           </button>
 
-          <ThemeToggle theme={theme} onToggle={toggleTheme} className={iconBtn} />
+          <ThemeToggle theme={theme} onToggle={toggleTheme} className={cn(iconBtn, 'lg:hidden')} />
 
           <DropdownMenu>
             <DropdownMenuTrigger className={cn(iconBtn, 'relative')} aria-label="Notifications">
