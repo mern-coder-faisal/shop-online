@@ -295,10 +295,10 @@ function Carousel({ banners, loading }) {
       </div>
       {count > 1 && (
         <>
-          <button onClick={() => setI((i - 1 + total) % total)} aria-label="Previous slide" className="absolute left-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-ink opacity-0 shadow-pop transition-opacity group-hover:opacity-100 sm:grid">
+          <button onClick={() => setI((i - 1 + total) % total)} aria-label="Previous slide" className="absolute left-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-ink opacity-0 transition-opacity group-hover:opacity-100 sm:grid">
             <ChevronLeft className="size-5" />
           </button>
-          <button onClick={() => setI((i + 1) % total)} aria-label="Next slide" className="absolute right-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-ink opacity-0 shadow-pop transition-opacity group-hover:opacity-100 sm:grid">
+          <button onClick={() => setI((i + 1) % total)} aria-label="Next slide" className="absolute right-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-ink opacity-0 transition-opacity group-hover:opacity-100 sm:grid">
             <ChevronRight className="size-5" />
           </button>
           <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
@@ -321,7 +321,7 @@ function Carousel({ banners, loading }) {
 function CategorySidebar() {
   const { categories } = useStore()
   return (
-    <aside className="relative hidden rounded-2xl border border-line bg-surface shadow-card lg:block" aria-label="Categories">
+    <aside className="relative hidden rounded-2xl border border-line bg-surface lg:block" aria-label="Categories">
       <div className="absolute inset-0 flex flex-col overflow-hidden p-2">
         <div className="flex items-center gap-2 px-2.5 pb-2 pt-1.5 text-sm font-semibold">
           <LayoutGrid className="size-4 text-primary-ink" /> Categories
@@ -366,7 +366,7 @@ function Promise() {
   const items = site.promises?.length ? site.promises : []
   if (!items.length) return null
   return (
-    <section className="grid grid-cols-2 gap-y-5 rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5 lg:grid-cols-4 lg:divide-x lg:divide-line">
+    <section className="grid grid-cols-2 gap-y-5 rounded-2xl border border-line bg-surface p-4 sm:p-5 lg:grid-cols-4 lg:divide-x lg:divide-line">
       {items.slice(0, 4).map((p, n) => {
         const [Icon, cls] = PROMISE_STYLE[n % 4]
         return (
@@ -388,7 +388,7 @@ function Promise() {
 /* ---------------------------------------------------------------- shared */
 
 function Panel({ className, children }) {
-  return <section className={cn('rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-6', className)}>{children}</section>
+  return <section className={cn('rounded-2xl border border-line bg-surface p-4 sm:p-6', className)}>{children}</section>
 }
 
 function Head({ icon: Icon, tone = 'bg-primary-soft text-primary-ink', title, subtitle, to, link = 'View all' }) {
@@ -443,7 +443,7 @@ const CATEGORY_COLORS = [
 function Categories() {
   const { categories } = useStore()
   return (
-    <section className="rounded-[28px] border border-[#E9EDF2] bg-surface p-4 shadow-card sm:p-8">
+    <section className="rounded-[28px] border border-[#E9EDF2] bg-surface p-4 sm:p-8">
       <div className="mb-5 flex items-center justify-between gap-4 sm:mb-8">
         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary to-primary-dark text-white shadow-[0_8px_18px_-8px_rgba(253,82,4,0.6)] sm:size-11">
@@ -479,7 +479,7 @@ function Categories() {
               className="group flex flex-col items-center gap-2.5 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ink/15 sm:gap-3"
             >
               <span
-                className="block size-20 rounded-full border-2 p-1 transition-[transform,box-shadow] duration-300 group-hover:-translate-y-1 group-hover:shadow-lift sm:size-24 sm:p-1.5 lg:size-[120px]"
+                className="block size-20 rounded-full border-2 p-1 transition-[transform,box-shadow] duration-300 group-hover:-translate-y-1 sm:size-24 sm:p-1.5 lg:size-[120px]"
                 style={{ borderColor: ring, background: `color-mix(in oklab, ${ring} 16%, white)` }}
               >
                 <span className="block size-full overflow-hidden rounded-full" style={{ background: bg }}>
@@ -531,7 +531,7 @@ function Deals({ products, loading }) {
     ...(products || []).map((p) => (p.price > p.discountPrice && p.discountPrice > 0 ? Math.round(((p.price - p.discountPrice) / p.price) * 100) : 0))
   )
   return (
-    <section className="overflow-hidden rounded-[28px] bg-[linear-gradient(120deg,#FFFFFF_0%,#FFF7F0_55%,#FFF2EB_100%)] p-4 shadow-card sm:p-6">
+    <section className="overflow-hidden rounded-[28px] bg-[linear-gradient(120deg,#FFFFFF_0%,#FFF7F0_55%,#FFF2EB_100%)] p-4 sm:p-6">
       <div className="grid gap-5 lg:grid-cols-[220px_1fr] lg:gap-6">
         <div className="flex items-center justify-between gap-4 lg:flex-col lg:items-start lg:justify-center">
           <div>
@@ -592,7 +592,7 @@ function SideTile({ to, bg, badge, title, text, cta, image }) {
           loading="lazy"
           width="180"
           height="180"
-          className="size-28 shrink-0 rounded-2xl object-cover shadow-card transition-transform duration-500 group-hover:scale-[1.03] sm:size-36"
+          className="size-28 shrink-0 rounded-2xl object-cover transition-transform duration-500 group-hover:scale-[1.03] sm:size-36"
         />
       )}
     </Link>
@@ -695,7 +695,7 @@ function BookCatCard({ group, tint }) {
 }
 
 const BOOK_ARROW_BTN =
-  'absolute top-1/2 z-20 hidden size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-ink shadow-md transition-colors hover:border-ink lg:grid'
+  'absolute top-1/2 z-20 hidden size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-ink lg:grid'
 
 function BooksShelf({ groups, loading }) {
   const ref = useRef(null)
