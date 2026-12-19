@@ -355,12 +355,6 @@ export default function ChatWidget() {
               ))}
             </div>
           )}
-          {waiting && (
-            <div className="border-t border-line bg-primary-soft px-3 py-2 text-center text-[12px] font-medium text-primary-ink">
-              Agent er reply er jonne wait korchen — ei window ta open rekhe thakben.
-            </div>
-          )}
-
           {/* input */}
           {!showHandoff && (
             <div className="border-t border-line p-2.5">

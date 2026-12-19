@@ -5,6 +5,7 @@ const ChatMessage = require('../models/ChatMessage');
 const SupportLead = require('../models/SupportLead');
 const Product = require('../models/Product');
 const Category = require('../models/Category');
+const { notifyAgent } = require('../lib/notify');
 
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const MAX_HISTORY = 12;
@@ -134,28 +135,35 @@ router.post('/message', async (req, res, next) => {
     const session = await getOrCreateSession(sessionId);
     await ChatMessage.create({ session: session._id, sender: 'user', text });
 
-    const products = await findProducts(text);
-    const history = await ChatMessage.find({ session: session._id }).sort({ createdAt: -1 }).limit(MAX_HISTORY).lean();
-    history.reverse();
+    // Once handed to a human, the AI stays silent — messages queue for the agent.
+    // A closed thread reopens into normal bot mode on the next message.
+    const withAgent = session.status === 'waiting_for_agent' || session.status === 'live_agent';
+    if (session.status === 'closed') session.status = 'bot';
 
-    let reply = session.status === 'bot' || session.status === 'live_agent' ? await askGemini(history, text, products) : null;
-    if (!reply) reply = fallbackReply(products);
+    let reply = null;
+    let products = [];
+    if (!withAgent) {
+      products = await findProducts(text);
+      const history = await ChatMessage.find({ session: session._id }).sort({ createdAt: -1 }).limit(MAX_HISTORY).lean();
+      history.reverse();
+      reply = await askGemini(history, text, products);
+      if (!reply) reply = fallbackReply(products);
+      await ChatMessage.create({
+        session: session._id,
+        sender: 'bot',
+        text: reply,
+        products: products.map(card),
+      });
+    }
 
-    const msg = await ChatMessage.create({
-      session: session._id,
-      sender: 'bot',
-      text: reply,
-      products: products.map(card),
-    });
     session.lastMessageAt = new Date();
-    if (session.status === 'bot') session.unreadAdmin += 1;
+    session.unreadAdmin += 1;
     await session.save();
 
     res.json({
-      reply: reply,
+      reply,
       products: products.map(card),
       status: session.status,
-      messageId: msg._id,
     });
   } catch (err) {
     next(err);
@@ -192,6 +200,7 @@ router.post('/handoff', async (req, res, next) => {
       sender: 'system',
       text: `${name} requested to talk to an agent (${phone}).`,
     });
+    notifyAgent({ name, phone, query: lastUser?.text || '' });
 
     res.json({ ok: true, status: session.status });
   } catch (err) {
