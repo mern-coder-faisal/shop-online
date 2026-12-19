@@ -308,8 +308,8 @@ function OrderForm({ products, page, site, onDone }) {
                   out && 'opacity-60'
                 )}
               >
-                <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-subtle">
-                  <img src={imgUrl(p.images?.[0], 128)} alt={p.name} className="size-full object-cover" />
+                <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-subtle">
+                  <img src={imgUrl(p.images?.[0], 112)} alt={p.name} className="size-full object-cover" />
                   {sel && (
                     <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full border-2 border-white bg-green-600 text-white"><Check className="size-3" strokeWidth={3} /></span>
                   )}
@@ -321,23 +321,20 @@ function OrderForm({ products, page, site, onDone }) {
                     <span className="text-sm font-bold text-[#FD5204]">{formatPrice(priceOf(p))}</span>
                     {offPct(p) > 0 && <span className="text-[10px] text-ink-3 line-through">{formatPrice(p.price)}</span>}
                   </div>
-                </div>
-                <div className="flex shrink-0 flex-col items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                  {sel ? (
-                    <>
-                      <div className="flex items-center gap-1">
-                        <button type="button" onClick={() => setQty((s) => ({ ...s, [id]: Math.max(0, (s[id] || 0) - 1) }))} className="grid size-6 place-items-center rounded-md border border-line bg-white" aria-label="Decrease"><Minus className="size-3" /></button>
-                        <span className="grid h-6 w-7 place-items-center rounded-md bg-green-600 text-xs font-bold text-white tabular-nums">{q}</span>
-                        <button type="button" onClick={() => setQty((s) => ({ ...s, [id]: Math.min(p.stock || 99, (s[id] || 0) + 1) }))} disabled={out} className="grid size-6 place-items-center rounded-md border border-line bg-white disabled:opacity-40" aria-label="Increase"><Plus className="size-3" /></button>
-                      </div>
+                  {sel && (
+                    <div className="mt-1.5 flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                      <button type="button" onClick={() => setQty((s) => ({ ...s, [id]: Math.max(0, (s[id] || 0) - 1) }))} className="grid size-6 place-items-center rounded-md border border-line bg-white" aria-label="Decrease"><Minus className="size-3" /></button>
+                      <span className="grid h-6 w-7 place-items-center rounded-md bg-green-600 text-xs font-bold text-white tabular-nums">{q}</span>
+                      <button type="button" onClick={() => setQty((s) => ({ ...s, [id]: Math.min(p.stock || 99, (s[id] || 0) + 1) }))} disabled={out} className="grid size-6 place-items-center rounded-md border border-line bg-white disabled:opacity-40" aria-label="Increase"><Plus className="size-3" /></button>
                       {(p.variations || []).length > 0 && (
-                        <div className="w-full"><VariationPicker product={p} value={vars[id] || {}} onChange={(v) => setVars((s) => ({ ...s, [id]: v }))} /></div>
+                        <div className="ml-1 min-w-0 flex-1"><VariationPicker product={p} value={vars[id] || {}} onChange={(v) => setVars((s) => ({ ...s, [id]: v }))} /></div>
                       )}
-                    </>
-                  ) : (
-                    <span className="grid size-8 place-items-center rounded-full border border-dashed border-line-strong text-ink-3"><Plus className="size-4" /></span>
+                    </div>
                   )}
                 </div>
+                {!sel && !out && (
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full border border-dashed border-line-strong text-ink-3"><Plus className="size-4" /></span>
+                )}
               </div>
             )
           })}
