@@ -434,6 +434,20 @@ export default function ChatWidget() {
         </div>
       )}
 
+      {/* floating WhatsApp button — sits right above the chat button */}
+      {waUrl && !open && (
+        <a
+          href={waUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Chat on WhatsApp"
+          title="WhatsApp-এ যোগাযোগ করুন"
+          className="fixed bottom-[9.5rem] right-4 z-[70] grid size-12 place-items-center rounded-full bg-[#25D366] text-white shadow-lg transition-transform hover:scale-105 sm:bottom-[6rem] sm:right-6"
+        >
+          <WhatsAppIcon className="size-5" />
+        </a>
+      )}
+
       {/* floating button */}
       <button
         onClick={() => setOpen((o) => !o)}
