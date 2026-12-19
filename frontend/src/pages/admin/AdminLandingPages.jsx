@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { ExternalLink, Copy, Plus, Trash2, Pencil, Globe, MousePointerClick, ShoppingBag } from 'lucide-react'
-import api, { errMsg } from '../../api'
+import api, { imgUrl, errMsg } from '../../api'
 import { Card } from '../../components/ui/card'
 import { Button, buttonVariants } from '../../components/ui/button'
 import { Input, Label, NativeSelect } from '../../components/ui/input'
@@ -17,27 +17,63 @@ const EMPTY = {
   description: '', offerText: '', pixelId: '', productIds: [], productOrder: [], status: 'active',
 }
 
-function LpSheet({ page, products, onClose, onSaved }) {
+function LpSheet({ page, onClose, onSaved }) {
   const [form, setForm] = useState(EMPTY)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [prodQuery, setProdQuery] = useState('')
+  const [results, setResults] = useState([])
+  const [searching, setSearching] = useState(false)
+  const [picked, setPicked] = useState({}) // id -> product snapshot for display
 
   useEffect(() => {
     if (page) {
       setForm({ ...EMPTY, ...page, productIds: (page.productIds || []).map((p) => String(p?._id || p)) })
+      const map = {}
+      ;(page.productIds || []).forEach((p) => { if (p?._id) map[String(p._id)] = p })
+      setPicked(map)
     } else {
       setForm({ ...EMPTY, productIds: [] })
+      setPicked({})
     }
     setError('')
   }, [page])
 
+  // Debounced product search — the full catalogue is never listed.
+  useEffect(() => {
+    const q = prodQuery.trim()
+    if (q.length < 2) { setResults([]); return }
+    setSearching(true)
+    const t = setTimeout(() => {
+      api.get(`/products?search=${encodeURIComponent(q)}&limit=8`)
+        .then((r) => setResults(r.data?.products || r.data || []))
+        .catch(() => setResults([]))
+        .finally(() => setSearching(false))
+    }, 300)
+    return () => clearTimeout(t)
+  }, [prodQuery])
+
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
-  const toggleProduct = (id) => setForm((f) => {
-    const has = f.productIds.includes(id)
-    const productIds = has ? f.productIds.filter((x) => x !== id) : [...f.productIds, id]
-    const productOrder = has ? (f.productOrder || []).filter((x) => String(x) !== id) : [...(f.productOrder || []), id]
-    return { ...f, productIds, productOrder }
-  })
+  const addProduct = (p) => {
+    const id = String(p._id)
+    if (form.productIds.includes(id)) return
+    setForm((f) => ({
+      ...f,
+      productIds: [...f.productIds, id],
+      productOrder: [...(f.productOrder?.length ? f.productOrder : f.productIds), id],
+    }))
+    setPicked((s) => ({ ...s, [id]: p }))
+    setProdQuery('')
+    setResults([])
+  }
+  const removeProduct = (id) => {
+    setForm((f) => ({
+      ...f,
+      productIds: f.productIds.filter((x) => x !== id),
+      productOrder: (f.productOrder || []).filter((x) => String(x) !== id),
+    }))
+    setPicked((s) => { const n = { ...s }; delete n[id]; return n })
+  }
 
   const save = async () => {
     if (!form.productIds.length) { setError('Select at least one product'); return }
@@ -52,50 +88,78 @@ function LpSheet({ page, products, onClose, onSaved }) {
     } finally { setSaving(false) }
   }
 
-  const orderedIds = [...(form.productOrder?.length ? form.productOrder : form.productIds)]
-
   return (
     <SheetContent title={page ? 'Edit landing page' : 'New landing page'} className="sm:max-w-xl">
       <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
         <div>
           <Label>Products *</Label>
-          <div className="mt-1.5 max-h-56 space-y-1 overflow-y-auto rounded-lg border border-line p-2">
-            {products.map((p) => (
-              <label key={p._id} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-subtle">
-                <input type="checkbox" checked={form.productIds.includes(String(p._id))} onChange={() => toggleProduct(String(p._id))} className="size-4 accent-ink" />
-                <img src={p.images?.[0] ? `/uploads/${p.images[0].split('/').pop()}` : ''} alt="" className="size-8 rounded object-cover" onError={(e) => { e.target.style.display = 'none' }} />
-                <span className="min-w-0 flex-1 truncate text-sm">{p.name}</span>
-                <span className="text-xs text-ink-3">{formatPrice(p.discountPrice > 0 ? p.discountPrice : p.price)}</span>
-              </label>
-            ))}
+          <div className="relative mt-1.5">
+            <Input
+              value={prodQuery}
+              onChange={(e) => setProdQuery(e.target.value)}
+              placeholder="Search product by name…"
+            />
+            {(results.length > 0 || searching) && (
+              <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-lg border border-line bg-surface shadow-pop">
+                {searching && <div className="px-3 py-2 text-xs text-ink-3">Searching…</div>}
+                {!searching && results.map((p) => {
+                  const added = form.productIds.includes(String(p._id))
+                  return (
+                    <button
+                      key={p._id}
+                      type="button"
+                      disabled={added}
+                      onClick={() => addProduct(p)}
+                      className="flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-subtle disabled:opacity-50"
+                    >
+                      <img src={imgUrl(p.images?.[0], 64)} alt="" className="size-9 shrink-0 rounded-md object-cover" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{p.name}</span>
+                        <span className="block text-xs text-ink-3">{formatPrice(p.discountPrice > 0 ? p.discountPrice : p.price)}</span>
+                      </span>
+                      <span className="shrink-0 text-xs font-semibold text-primary">{added ? 'Added ✓' : '+ Add'}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
           </div>
-        </div>
 
-        {orderedIds.length > 1 && (
-          <div>
-            <Label>Product order on page</Label>
-            <div className="mt-1.5 space-y-1">
-              {orderedIds.map((id, i) => {
-                const p = products.find((x) => String(x._id) === String(id))
-                if (!p) return null
+          {form.productIds.length > 0 && (
+            <div className="mt-2 space-y-1.5">
+              {form.productIds.map((id, i) => {
+                const p = picked[id]
                 return (
-                  <div key={id} className="flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm">
-                    <span className="w-5 text-center text-xs text-ink-3">{i + 1}</span>
-                    <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                    <button type="button" className="text-xs text-ink-3 hover:text-ink" onClick={() => setForm((f) => {
-                      const order = [...(f.productOrder?.length ? f.productOrder : f.productIds)]
-                      const j = order.indexOf(id)
-                      ;[order[i], order[j < 0 ? i : j]] = [order[j < 0 ? i : j], order[i]]
-                      const ni = order.indexOf(id)
-                      if (ni > 0) { const t = order[ni - 1]; order[ni - 1] = order[ni]; order[ni] = t }
-                      return { ...f, productOrder: order }
-                    })}>↑</button>
+                  <div key={id} className="flex items-center gap-2.5 rounded-lg border border-line bg-subtle/40 px-2.5 py-2">
+                    <span className="w-4 shrink-0 text-center text-xs font-bold text-ink-3">{i + 1}</span>
+                    {p?.images?.[0] && <img src={imgUrl(p.images[0], 64)} alt="" className="size-9 shrink-0 rounded-md object-cover" />}
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium">{p?.name || 'Product'}</span>
+                    {form.productIds.length > 1 && (
+                      <>
+                        <button type="button" className="text-xs text-ink-3 hover:text-ink disabled:opacity-30" disabled={i === 0}
+                          onClick={() => setForm((f) => {
+                            const order = [...(f.productOrder?.length ? f.productOrder : f.productIds)]
+                            const j = order.indexOf(id)
+                            if (j > 0) { const t = order[j - 1]; order[j - 1] = order[j]; order[j] = t }
+                            return { ...f, productOrder: order }
+                          })}>↑</button>
+                        <button type="button" className="text-xs text-ink-3 hover:text-ink disabled:opacity-30" disabled={i === form.productIds.length - 1}
+                          onClick={() => setForm((f) => {
+                            const order = [...(f.productOrder?.length ? f.productOrder : f.productIds)]
+                            const j = order.indexOf(id)
+                            if (j >= 0 && j < order.length - 1) { const t = order[j + 1]; order[j + 1] = order[j]; order[j] = t }
+                            return { ...f, productOrder: order }
+                          })}>↓</button>
+                      </>
+                    )}
+                    <button type="button" onClick={() => removeProduct(id)} className="grid size-6 shrink-0 place-items-center rounded text-ink-3 hover:bg-danger-soft hover:text-danger" aria-label="Remove product"><Trash2 className="size-3.5" /></button>
                   </div>
                 )
               })}
+              <p className="text-[11px] text-ink-3">↑↓ buttons set the display order on the page.</p>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2"><Label htmlFor="lp-title">Title *</Label><Input id="lp-title" value={form.title} onChange={set('title')} placeholder="Campaign / product title" /></div>
@@ -125,7 +189,6 @@ function LpSheet({ page, products, onClose, onSaved }) {
 export default function AdminLandingPages() {
   const { showToast, site } = useOutletContext() || {}
   const [pages, setPages] = useState([])
-  const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [sheet, setSheet] = useState(null) // null | 'new' | page obj
@@ -133,13 +196,9 @@ export default function AdminLandingPages() {
 
   const load = useCallback(() => {
     setLoading(true); setError(false)
-    Promise.all([
-      api.get('/admin/lp'),
-      api.get('/products?limit=500'),
-    ]).then(([lp, pr]) => {
-      setPages(lp.data || [])
-      setProducts(pr.data?.products || pr.data || [])
-    }).catch(() => setError(true)).finally(() => setLoading(false))
+    api.get('/admin/lp')
+      .then((lp) => setPages(lp.data || []))
+      .catch(() => setError(true)).finally(() => setLoading(false))
   }, [])
   useEffect(load, [load])
 
@@ -225,7 +284,6 @@ export default function AdminLandingPages() {
         {sheet && (
           <LpSheet
             page={sheet === 'new' ? null : sheet}
-            products={products}
             onClose={() => setSheet(null)}
             onSaved={() => { showToast?.(sheet === 'new' ? 'Landing page created' : 'Landing page saved'); load() }}
           />
