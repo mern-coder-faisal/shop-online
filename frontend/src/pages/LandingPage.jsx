@@ -305,7 +305,7 @@ function OrderForm({ products, page, site, onDone }) {
             </button>
           )}
         </div>
-        <div className="mt-3 grid gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-2.5">
           {products.map((p) => {
             const id = String(p._id)
             const q = qty[id] || 0
