@@ -307,7 +307,7 @@ export default function Admin() {
 
         {/* Quick actions — desktop header center */}
         <div className="col-start-2 hidden items-center justify-center lg:flex">
-          <div className="flex w-[600px] max-w-[92vw] items-center justify-center gap-1 rounded-full border border-line bg-surface/80 px-3 py-1.5 shadow-card backdrop-blur">
+          <div className="flex items-center justify-center gap-1 rounded-full border border-line bg-surface/80 px-3 py-1.5 shadow-card backdrop-blur">
             <Link to="/admin/products/new" className={railBtn} aria-label="Add product" title="Add product"><Plus className="size-[18px]" /></Link>
             <Link to="/admin/orders?status=pending" className={railBtn} aria-label="Pending orders" title="Pending orders">
               <ShoppingCart className="size-[18px]" />
