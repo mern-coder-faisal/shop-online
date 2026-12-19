@@ -13,7 +13,7 @@ import { EmptyState, Price, Skeleton, Stars, formatPrice } from '../components/u
 import { Breadcrumbs, FormError, useTitle } from '../components/store/shared'
 import { cn } from '../lib/utils'
 
-function Gallery({ images, name, active, setActive }) {
+function Gallery({ images, name, active, setActive, overlay }) {
   const [zoom, setZoom] = useState(false)
   const list = images.length ? images : ['']
   return (
@@ -29,6 +29,7 @@ function Gallery({ images, name, active, setActive }) {
             className="aspect-square w-full object-cover"
           />
         </button>
+        {overlay}
       </div>
       {list.length > 1 && (
         <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto lg:mt-0 lg:w-[72px] lg:flex-col lg:overflow-visible">
@@ -393,35 +394,42 @@ export default function ProductDetail() {
               ]}
             />
             <div className="mt-4 lg:mt-5">
-              <Gallery images={images} name={product.name} active={active} setActive={setActive} />
+              <Gallery
+                images={images}
+                name={product.name}
+                active={active}
+                setActive={setActive}
+                overlay={
+                  (book.previewUrl || showWtr) && (
+                    <div className="animate-float pointer-events-none absolute inset-x-3 bottom-3 z-10 flex flex-wrap justify-center gap-2">
+                      {book.previewUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewOpen(true)}
+                          className="pointer-events-auto inline-flex h-10 items-center gap-2 rounded-full border border-line bg-surface/95 px-4 text-sm font-medium text-ink shadow-pop backdrop-blur transition-colors hover:border-ink"
+                        >
+                          <BookOpen className="size-4" /> Ektu Pore Dekhun
+                        </button>
+                      )}
+                      {showWtr && (
+                        <button
+                          type="button"
+                          onClick={markWantToRead}
+                          disabled={wtr}
+                          className={cn(
+                            'pointer-events-auto inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium shadow-pop backdrop-blur transition-colors',
+                            wtr ? 'border-line bg-surface/95 text-ink-3' : 'border-line bg-surface/95 text-ink hover:border-ink'
+                          )}
+                        >
+                          <BookmarkPlus className={cn('size-4', wtr && 'fill-primary text-primary')} />
+                          {wtr ? 'Added to your list' : 'I want to read this'}
+                        </button>
+                      )}
+                    </div>
+                  )
+                }
+              />
             </div>
-            {(book.previewUrl || showWtr) && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {book.previewUrl && (
-                  <button
-                    type="button"
-                    onClick={() => setPreviewOpen(true)}
-                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-medium text-ink-2 transition-colors hover:border-ink hover:text-ink"
-                  >
-                    <BookOpen className="size-4" /> Ektu Pore Dekhun
-                  </button>
-                )}
-                {showWtr && (
-                  <button
-                    type="button"
-                    onClick={markWantToRead}
-                    disabled={wtr}
-                    className={cn(
-                      'inline-flex h-10 items-center gap-2 rounded-xl border px-4 text-sm font-medium transition-colors',
-                      wtr ? 'border-line bg-subtle text-ink-3' : 'border-line bg-surface text-ink-2 hover:border-ink hover:text-ink'
-                    )}
-                  >
-                    <BookmarkPlus className={cn('size-4', wtr && 'fill-primary text-primary')} />
-                    {wtr ? 'Added to your list' : 'I want to read this'}
-                  </button>
-                )}
-              </div>
-            )}
             <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
               <DialogContent className="max-w-3xl">
                 <DialogTitle>{book.previewUrl ? 'Sample preview' : product.name}</DialogTitle>
