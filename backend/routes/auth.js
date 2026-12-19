@@ -14,6 +14,17 @@ const publicUser = (u) => ({
   role: u.role,
   avatar: u.avatar,
   needsPassword: !!u.needsPassword,
+  createdAt: u.createdAt,
+  addresses: (u.addresses || []).map((a) => ({
+    id: a._id,
+    label: a.label,
+    name: a.name,
+    phone: a.phone,
+    address: a.address,
+    city: a.city,
+    area: a.area,
+    isDefault: !!a.isDefault,
+  })),
 });
 
 const str = (v, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -154,6 +165,76 @@ router.put('/password', protect, async (req, res, next) => {
     user.needsPassword = false;
     await user.save();
     res.json({ message: 'Password updated', user: publicUser(user) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---- Saved delivery addresses (max 5 per user) ----
+const MAX_ADDRESSES = 5;
+const cleanAddress = (b = {}) => ({
+  label: str(b.label, 30) || 'Home',
+  name: str(b.name, 80),
+  phone: str(b.phone, 20).replace(/\D/g, ''),
+  address: str(b.address, 250),
+  city: str(b.city, 60),
+  area: str(b.area, 60),
+});
+const addressValid = (a) => a.name && /^01\d{9}$/.test(a.phone) && a.address;
+const BAD_ADDRESS = { message: 'Name, a valid 11-digit mobile number and address are required' };
+
+router.post('/addresses', protect, async (req, res, next) => {
+  try {
+    const a = cleanAddress(req.body);
+    if (!addressValid(a)) return res.status(400).json(BAD_ADDRESS);
+    if (req.user.addresses.length >= MAX_ADDRESSES) {
+      return res.status(400).json({ message: `You can save up to ${MAX_ADDRESSES} addresses` });
+    }
+    req.user.addresses.push({ ...a, isDefault: req.user.addresses.length === 0 });
+    await req.user.save();
+    res.status(201).json(publicUser(req.user));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/addresses/:id/default', protect, async (req, res, next) => {
+  try {
+    const target = req.user.addresses.id(req.params.id);
+    if (!target) return res.status(404).json({ message: 'Address not found' });
+    req.user.addresses.forEach((x) => {
+      x.isDefault = x._id.equals(target._id);
+    });
+    await req.user.save();
+    res.json(publicUser(req.user));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/addresses/:id', protect, async (req, res, next) => {
+  try {
+    const target = req.user.addresses.id(req.params.id);
+    if (!target) return res.status(404).json({ message: 'Address not found' });
+    const a = cleanAddress(req.body);
+    if (!addressValid(a)) return res.status(400).json(BAD_ADDRESS);
+    target.set(a);
+    await req.user.save();
+    res.json(publicUser(req.user));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/addresses/:id', protect, async (req, res, next) => {
+  try {
+    const target = req.user.addresses.id(req.params.id);
+    if (!target) return res.status(404).json({ message: 'Address not found' });
+    const wasDefault = target.isDefault;
+    req.user.addresses.pull(target._id);
+    if (wasDefault && req.user.addresses.length) req.user.addresses[0].isDefault = true;
+    await req.user.save();
+    res.json(publicUser(req.user));
   } catch (err) {
     next(err);
   }

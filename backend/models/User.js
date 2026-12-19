@@ -21,6 +21,7 @@ const userSchema = new mongoose.Schema(
         address: String,
         city: String,
         area: String,
+        isDefault: { type: Boolean, default: false },
       },
     ],
   },
