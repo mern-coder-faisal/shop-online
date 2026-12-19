@@ -6,6 +6,7 @@ const Category = require('../models/Category');
 const User = require('../models/User');
 const Order = require('../models/Order');
 const Banner = require('../models/Banner');
+const Attribute = require('../models/Attribute');
 
 router.use(protect, admin);
 
@@ -318,6 +319,46 @@ router.delete('/categories/:id', async (req, res) => {
   try {
     await Category.findByIdAndDelete(req.params.id);
     res.json({ message: 'Category deleted' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// ---------- Attributes (product variation options) ----------
+router.get('/attributes', async (req, res) => {
+  try {
+    const attributes = await Attribute.find().sort({ name: 1 });
+    res.json(attributes);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+router.post('/attributes', async (req, res) => {
+  try {
+    const attribute = await Attribute.create(req.body);
+    res.status(201).json(attribute);
+  } catch (err) {
+    res.status(400).json({ message: err.code === 11000 ? 'An attribute with this name already exists' : err.message });
+  }
+});
+
+router.put('/attributes/:id', async (req, res) => {
+  try {
+    const attribute = await Attribute.findById(req.params.id);
+    if (!attribute) return res.status(404).json({ message: 'Attribute not found' });
+    Object.assign(attribute, req.body);
+    await attribute.save();
+    res.json(attribute);
+  } catch (err) {
+    res.status(400).json({ message: err.code === 11000 ? 'An attribute with this name already exists' : err.message });
+  }
+});
+
+router.delete('/attributes/:id', async (req, res) => {
+  try {
+    await Attribute.findByIdAndDelete(req.params.id);
+    res.json({ message: 'Attribute deleted' });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

@@ -19,6 +19,7 @@ const NAV = [
   { to: '/admin/orders', label: 'Orders', count: 'pendingOrders' },
   { to: '/admin/products', label: 'Products' },
   { to: '/admin/categories', label: 'Categories' },
+  { to: '/admin/attributes', label: 'Attributes' },
   { to: '/admin/users', label: 'Customers' },
   { to: '/admin/banners', label: 'Banners' },
   { to: '/admin/leads', label: 'Leads', count: 'newLeads' },

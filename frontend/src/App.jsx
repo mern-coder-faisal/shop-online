@@ -35,6 +35,7 @@ const Dashboard = lazy(() => import('./pages/admin/Dashboard'))
 const AdminProducts = lazy(() => import('./pages/admin/AdminProducts'))
 const ProductForm = lazy(() => import('./pages/admin/ProductForm'))
 const AdminCategories = lazy(() => import('./pages/admin/AdminCategories'))
+const AdminAttributes = lazy(() => import('./pages/admin/AdminAttributes'))
 const AdminOrders = lazy(() => import('./pages/admin/AdminOrders'))
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'))
 const AdminBanners = lazy(() => import('./pages/admin/AdminBanners'))
@@ -59,6 +60,7 @@ export default function App() {
               <Route path="products/new" element={<ProductForm />} />
               <Route path="products/:id/edit" element={<ProductForm />} />
               <Route path="categories" element={<AdminCategories />} />
+              <Route path="attributes" element={<AdminAttributes />} />
               <Route path="orders" element={<AdminOrders />} />
               <Route path="users" element={<AdminUsers />} />
               <Route path="banners" element={<AdminBanners />} />

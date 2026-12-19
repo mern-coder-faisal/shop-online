@@ -9,6 +9,7 @@ import { Textarea } from '../../components/ui/textarea'
 import { Skeleton, Switch, formatPrice } from '../../components/ui/misc'
 import { SectionCard, ErrorState, useConfirm, useUnsavedGuard } from '../../components/admin/kit'
 import { uploadImages } from '../../components/admin/ImageUploadField'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '../../components/ui/dropdown-menu'
 import { cn } from '../../lib/utils'
 
 const EMPTY = {
@@ -28,8 +29,8 @@ function OptionImage({ value, onChange }) {
   }
   return (
     <button type="button" onClick={() => (value ? onChange('') : ref.current?.click())} title={value ? 'Remove image' : 'Add image for this option'}
-      className="relative grid size-7 shrink-0 place-items-center overflow-hidden rounded-md border border-line bg-subtle text-ink-3 hover:text-ink">
-      {busy ? <Loader2 className="size-3.5 animate-spin" /> : value ? <img src={imgUrl(value, 64)} alt="" className="size-full object-cover" /> : <ImagePlus className="size-3.5" />}
+      className="relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-md border border-line bg-subtle text-ink-3 hover:text-ink">
+      {busy ? <Loader2 className="size-4 animate-spin" /> : value ? <img src={imgUrl(value, 72)} alt="" className="size-full object-cover" /> : <ImagePlus className="size-4" />}
       <input ref={ref} type="file" accept="image/*" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
     </button>
   )
@@ -42,6 +43,7 @@ export default function ProductForm() {
   const { showToast } = useStore()
   const confirm = useConfirm()
   const [categories, setCategories] = useState([])
+  const [attributes, setAttributes] = useState([])
   const [form, setForm] = useState(EMPTY)
   const [initial, setInitial] = useState(JSON.stringify(EMPTY))
   const [loading, setLoading] = useState(isEdit)
@@ -56,6 +58,7 @@ export default function ProductForm() {
   const load = () => {
     setLoadError(false)
     api.get('/admin/categories').then((r) => setCategories(r.data)).catch(() => {})
+    api.get('/admin/attributes').then((r) => setAttributes(r.data)).catch(() => {})
     if (!isEdit) return
     setLoading(true)
     api.get(`/products/${id}`)
@@ -107,6 +110,13 @@ export default function ProductForm() {
   }
 
   const setVar = (i, patch) => set('variations', form.variations.map((v, j) => (j === i ? { ...v, ...patch } : v)))
+
+  const addFromAttribute = (a) => {
+    const vals = (a.values || []).filter((v) => v.name)
+    const optionImages = {}
+    vals.forEach((v) => { if (v.image) optionImages[v.name] = v.image })
+    set('variations', [...form.variations, { name: a.name, options: vals.map((v) => v.name), optionImages }])
+  }
 
   const validate = () => {
     const e = {}
@@ -253,7 +263,23 @@ export default function ProductForm() {
               title="Variations"
               description="Options the customer picks, like size or colour. You can attach a photo to each option."
               actions={form.variations.length < 3 && (
-                <Button type="button" size="sm" variant="outline" onClick={() => set('variations', [...form.variations, { name: '', options: [], optionImages: {} }])}><Plus /> Add</Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" size="sm" variant="outline"><Plus /> Add</Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="max-h-72 overflow-y-auto">
+                    {attributes.map((a) => (
+                      <DropdownMenuItem key={a._id} onClick={() => addFromAttribute(a)}>
+                        {a.name}
+                        <span className="ml-auto pl-4 text-xs text-ink-3">{a.values?.length || 0} options</span>
+                      </DropdownMenuItem>
+                    ))}
+                    {attributes.length > 0 && <DropdownMenuSeparator />}
+                    <DropdownMenuItem onClick={() => set('variations', [...form.variations, { name: '', options: [], optionImages: {} }])}>
+                      Custom variation
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
             >
               {!form.variations.length ? (
