@@ -339,11 +339,11 @@ function OrderForm({ products, page, site, onDone }) {
                   </div>
                   {sel && (
                     <div className="mt-1.5 flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                      <button type="button" onClick={() => bumpQty(id, -1, p.stock)} disabled={id === lockedId && q <= 1} className="grid size-6 place-items-center rounded-md border border-line bg-white disabled:opacity-40" aria-label="Decrease"><Minus className="size-3" /></button>
-                      <span className="grid h-6 w-7 place-items-center rounded-md bg-green-600 text-xs font-bold text-white tabular-nums">{q}</span>
-                      <button type="button" onClick={() => bumpQty(id, 1, p.stock)} disabled={out} className="grid size-6 place-items-center rounded-md border border-line bg-white disabled:opacity-40" aria-label="Increase"><Plus className="size-3" /></button>
+                      <button type="button" onClick={() => bumpQty(id, -1, p.stock)} disabled={id === lockedId && q <= 1} className="grid size-6 shrink-0 place-items-center rounded-md border border-line bg-white disabled:opacity-40" aria-label="Decrease"><Minus className="size-3" /></button>
+                      <span className="grid h-6 w-7 shrink-0 place-items-center rounded-md bg-green-600 text-xs font-bold text-white tabular-nums">{q}</span>
+                      <button type="button" onClick={() => bumpQty(id, 1, p.stock)} disabled={out} className="grid size-6 shrink-0 place-items-center rounded-md border border-line bg-white disabled:opacity-40" aria-label="Increase"><Plus className="size-3" /></button>
                       {(p.variations || []).length > 0 && (
-                        <div className="ml-1 min-w-0 flex-1"><VariationPicker product={p} value={vars[id] || {}} onChange={(v) => setVars((s) => ({ ...s, [id]: v }))} /></div>
+                        <div className="ml-1 min-w-0 max-h-20 flex-1 overflow-y-auto"><VariationPicker product={p} value={vars[id] || {}} onChange={(v) => setVars((s) => ({ ...s, [id]: v }))} /></div>
                       )}
                     </div>
                   )}
