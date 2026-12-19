@@ -366,6 +366,40 @@ function OrderForm({ products, page, site, onDone }) {
   )
 }
 
+// Review screenshot slider — LP-specific reviews added in the editor.
+function ReviewSlider({ reviews }) {
+  const [i, setI] = useState(0)
+  const r = reviews[i] || reviews[0]
+  return (
+    <section className="my-6 rounded-xl border border-line bg-white p-5">
+      <h2 className="mb-4 text-center text-lg font-bold">ক্রেতাদের রিভিউ</h2>
+      <div className="relative mx-auto max-w-md">
+        {r.image && (
+          <img src={imgUrl(r.image, 700)} alt={r.name || 'Review'} className="max-h-[420px] w-full rounded-lg border border-line object-contain" />
+        )}
+        {(r.name || r.text) && (
+          <div className="mt-3 text-center">
+            {r.name && <div className="text-sm font-semibold">{r.name}</div>}
+            <Stars rating={r.rating || 5} />
+            {r.text && <p className="mt-1 text-sm text-ink-2">{r.text}</p>}
+          </div>
+        )}
+        {reviews.length > 1 && (
+          <>
+            <button onClick={() => setI((i - 1 + reviews.length) % reviews.length)} className="absolute -left-2 top-1/3 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-white text-ink shadow-card" aria-label="Previous review"><ChevronLeft className="size-4" /></button>
+            <button onClick={() => setI((i + 1) % reviews.length)} className="absolute -right-2 top-1/3 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-white text-ink shadow-card" aria-label="Next review"><ChevronRight className="size-4" /></button>
+            <div className="mt-3 flex justify-center gap-1.5">
+              {reviews.map((_, j) => (
+                <button key={j} onClick={() => setI(j)} className={cn('h-1.5 rounded-full transition-all', j === i ? 'w-5 bg-ink' : 'w-1.5 bg-line-strong')} aria-label={`Review ${j + 1}`} />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
+
 // ---------- Live countdown to midnight (offer urgency, no fake claims) ----------
 function useCountdown() {
   const [left, setLeft] = useState({ d: 0, h: 0, m: 0, s: 0 })
@@ -461,9 +495,11 @@ export default function LandingPage() {
   const hero = products[0]
   const bundle = products.length > 1
   const desc = page.description || products.map((p) => p.description).filter(Boolean).join('\n\n')
-  const galleryImgs = bundle
-    ? products.flatMap((p) => (p.images || []).slice(0, 2))
-    : (hero?.images || [])
+  const galleryImgs = [
+    ...(page.heroImage ? [page.heroImage] : []),
+    ...(hero?.images || []),
+    ...(page.extraImages || []),
+  ].filter(Boolean)
   const points = bundle
     ? products.map((p) => p.name)
     : [
@@ -507,7 +543,7 @@ export default function LandingPage() {
         {/* Hero */}
         <section className="grid items-center gap-6 rounded-xl border border-line bg-white p-4 sm:grid-cols-[1fr_0.9fr] sm:gap-8 sm:p-6">
           <div className="overflow-hidden rounded-lg bg-[#f4f1ea]">
-            <img src={imgUrl(hero?.images?.[0], 800)} alt={hero?.name} className="aspect-square w-full object-contain" />
+            <img src={imgUrl(page.heroImage || hero?.images?.[0], 800)} alt={hero?.name} className="aspect-square w-full object-contain" />
           </div>
           <div>
             <h1 className="text-2xl font-bold leading-snug sm:text-4xl">{bundle ? page.title : hero?.name}</h1>
@@ -568,6 +604,9 @@ export default function LandingPage() {
             </div>
           </section>
         )}
+
+        {/* Review screenshots slider */}
+        {(page.reviews || []).length > 0 && <ReviewSlider reviews={page.reviews} />}
 
         {/* Urgency */}
         <section className="my-6 rounded-lg border-2 border-dashed border-red-400 bg-red-50/60 px-5 py-5 text-center">

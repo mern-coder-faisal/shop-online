@@ -58,6 +58,9 @@ router.get('/:slug', async (req, res, next) => {
         description: page.description,
         offerText: page.offerText,
         pixelId: page.pixelId || '',
+        heroImage: page.heroImage || '',
+        extraImages: page.extraImages || [],
+        reviews: page.reviews || [],
       },
       products: ordered,
       site: {

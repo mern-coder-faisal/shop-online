@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { ExternalLink, Copy, Plus, Trash2, Pencil, Globe, MousePointerClick, ShoppingBag } from 'lucide-react'
 import api, { imgUrl, errMsg } from '../../api'
@@ -15,6 +15,83 @@ import { cn } from '../../lib/utils'
 const EMPTY = {
   title: '', slug: '', headline: '', subheadline: '', announcement: '', ctaText: 'অর্ডার করুন',
   description: '', offerText: '', pixelId: '', productIds: [], productOrder: [], status: 'active',
+  heroImage: '', extraImages: [], reviews: [],
+}
+
+// Compact "add one more image" row for the gallery extras list.
+function ExtraImageAdder({ onAdd }) {
+  const [link, setLink] = useState('')
+  const [busy, setBusy] = useState(false)
+  const inputRef = useRef(null)
+
+  const upload = async (e) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    setBusy(true)
+    try {
+      const fd = new FormData()
+      fd.append('images', f)
+      const { data } = await api.post('/admin/upload', fd, { timeout: 60000 })
+      if (data?.images?.[0]) onAdd(data.images[0])
+    } catch (err) {
+      alert(errMsg(err, 'Upload failed'))
+    } finally { setBusy(false) }
+  }
+
+  return (
+    <div className="flex gap-1.5">
+      <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={upload} />
+      <Button type="button" variant="outline" size="sm" loading={busy} onClick={() => inputRef.current?.click()}>+ Upload image</Button>
+      <Input value={link} onChange={(e) => setLink(e.target.value)} placeholder="or paste image link" className="h-8 flex-1 text-xs" />
+      <Button type="button" variant="outline" size="sm" disabled={!link.trim()} onClick={() => { onAdd(link.trim()); setLink('') }}>Add</Button>
+    </div>
+  )
+}
+
+// Upload-or-link image picker used for hero image, gallery extras and review screenshots.
+function MediaPick({ value, onChange, label }) {
+  const [link, setLink] = useState('')
+  const [busy, setBusy] = useState(false)
+  const inputRef = useRef(null)
+
+  const upload = async (e) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    setBusy(true)
+    try {
+      const fd = new FormData()
+      fd.append('images', f)
+      const { data } = await api.post('/admin/upload', fd, { timeout: 60000 })
+      const url = data?.images?.[0]
+      if (url) onChange(url)
+    } catch (err) {
+      alert(errMsg(err, 'Upload failed'))
+    } finally { setBusy(false) }
+  }
+
+  return (
+    <div className="space-y-1.5">
+      {label && <Label>{label}</Label>}
+      <div className="flex items-center gap-2">
+        {value ? (
+          <img src={imgUrl(value, 128)} alt="" className="size-12 shrink-0 rounded-lg border border-line object-cover" />
+        ) : (
+          <div className="grid size-12 shrink-0 place-items-center rounded-lg border border-dashed border-line text-[10px] text-ink-3">none</div>
+        )}
+        <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={upload} />
+        <Button type="button" variant="outline" size="sm" loading={busy} onClick={() => inputRef.current?.click()}>
+          {value ? 'Replace' : 'Upload'}
+        </Button>
+        {value && <Button type="button" variant="ghost" size="sm" onClick={() => onChange('')}>Remove</Button>}
+      </div>
+      <div className="flex gap-1.5">
+        <Input value={link} onChange={(e) => setLink(e.target.value)} placeholder="…or paste image link" className="h-8 text-xs" />
+        <Button type="button" variant="outline" size="sm" disabled={!link.trim()} onClick={() => { onChange(link.trim()); setLink('') }}>Add</Button>
+      </div>
+    </div>
+  )
 }
 
 function LpSheet({ page, onClose, onSaved }) {
@@ -174,6 +251,52 @@ function LpSheet({ page, onClose, onSaved }) {
           <div><Label htmlFor="lp-offer">Offer text</Label><Input id="lp-offer" value={form.offerText} onChange={set('offerText')} placeholder="e.g. Order now — pay on delivery" /></div>
           <div className="sm:col-span-2"><Label htmlFor="lp-desc">Campaign description</Label><Textarea id="lp-desc" rows={4} value={form.description} onChange={set('description')} placeholder="Extra sales copy shown on the page (product details always come from the product itself)" /></div>
           <div className="sm:col-span-2"><Label htmlFor="lp-pixel">Meta Pixel ID (optional)</Label><Input id="lp-pixel" value={form.pixelId} onChange={set('pixelId')} placeholder="Leave empty to use the store pixel" /></div>
+        </div>
+
+        <div className="rounded-xl border border-line p-3.5">
+          <h3 className="text-sm font-semibold">Landing page media <span className="font-normal text-ink-3">(only affects this page — product unchanged)</span></h3>
+          <div className="mt-3 space-y-4">
+            <MediaPick label="Feature image (hero)" value={form.heroImage} onChange={(u) => setForm((f) => ({ ...f, heroImage: u }))} />
+            <div>
+              <Label>Extra gallery images</Label>
+              <p className="mb-2 text-xs text-ink-3">Shown after the product's own images in the gallery.</p>
+              <div className="space-y-2">
+                {(form.extraImages || []).map((u, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <img src={imgUrl(u, 64)} alt="" className="size-10 rounded-md object-cover" />
+                    <span className="min-w-0 flex-1 truncate text-xs text-ink-3">{u}</span>
+                    <button type="button" className="grid size-6 place-items-center rounded text-ink-3 hover:text-danger" onClick={() => setForm((f) => ({ ...f, extraImages: f.extraImages.filter((_, j) => j !== i) }))} aria-label="Remove image"><Trash2 className="size-3.5" /></button>
+                  </div>
+                ))}
+                <ExtraImageAdder onAdd={(u) => setForm((f) => ({ ...f, extraImages: [...(f.extraImages || []), u].slice(0, 12) }))} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-line p-3.5">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold">Review screenshots</h3>
+            <Button type="button" variant="outline" size="sm" onClick={() => setForm((f) => ({ ...f, reviews: [...(f.reviews || []), { name: '', rating: 5, text: '', image: '' }] }))}><Plus className="size-3.5" /> Add review</Button>
+          </div>
+          <p className="mt-1 text-xs text-ink-3">Upload a screenshot or paste a link — shown as a slider on the page.</p>
+          <div className="mt-3 space-y-3">
+            {(form.reviews || []).map((r, i) => (
+              <div key={i} className="rounded-lg border border-line p-3">
+                <div className="flex items-center gap-2">
+                  <Input value={r.name} onChange={(e) => setForm((f) => { const rs = [...f.reviews]; rs[i] = { ...rs[i], name: e.target.value }; return { ...f, reviews: rs } })} placeholder="Reviewer name" className="h-8 flex-1 text-xs" />
+                  <NativeSelect value={r.rating} onChange={(e) => setForm((f) => { const rs = [...f.reviews]; rs[i] = { ...rs[i], rating: Number(e.target.value) }; return { ...f, reviews: rs } })} className="h-8 w-20 text-xs" aria-label="Rating">
+                    {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{'★'.repeat(n)}</option>)}
+                  </NativeSelect>
+                  <button type="button" className="grid size-7 shrink-0 place-items-center rounded text-ink-3 hover:text-danger" onClick={() => setForm((f) => ({ ...f, reviews: f.reviews.filter((_, j) => j !== i) }))} aria-label="Remove review"><Trash2 className="size-3.5" /></button>
+                </div>
+                <Textarea value={r.text} onChange={(e) => setForm((f) => { const rs = [...f.reviews]; rs[i] = { ...rs[i], text: e.target.value }; return { ...f, reviews: rs } })} placeholder="Review text (optional)" rows={2} className="mt-2 text-xs" />
+                <div className="mt-2">
+                  <MediaPick value={r.image} onChange={(u) => setForm((f) => { const rs = [...f.reviews]; rs[i] = { ...rs[i], image: u }; return { ...f, reviews: rs } })} />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
 
         {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">{error}</p>}

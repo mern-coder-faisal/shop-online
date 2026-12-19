@@ -686,11 +686,23 @@ const uniqueSlug = async (base, excludeId = null) => {
   return slug;
 };
 
-const LP_FIELDS = ['title', 'headline', 'subheadline', 'announcement', 'ctaText', 'description', 'offerText', 'pixelId', 'productOrder'];
+const LP_FIELDS = ['title', 'headline', 'subheadline', 'announcement', 'ctaText', 'description', 'offerText', 'pixelId', 'productOrder', 'heroImage'];
 const lpPayload = (body = {}) => {
   const out = {};
   for (const k of LP_FIELDS) {
-    if (body[k] !== undefined) out[k] = typeof body[k] === 'string' ? body[k].slice(0, k === 'description' ? 5000 : 300) : body[k];
+    if (body[k] !== undefined) out[k] = typeof body[k] === 'string' ? body[k].slice(0, k === 'description' ? 5000 : 500) : body[k];
+  }
+  // LP-only media: extra gallery images + review screenshots (uploaded or linked)
+  if (Array.isArray(body.extraImages)) {
+    out.extraImages = body.extraImages.filter((u) => typeof u === 'string' && u.trim()).map((u) => u.trim().slice(0, 1000)).slice(0, 12);
+  }
+  if (Array.isArray(body.reviews)) {
+    out.reviews = body.reviews.slice(0, 12).map((r) => ({
+      name: String(r?.name || '').slice(0, 80),
+      rating: Math.min(5, Math.max(1, Number(r?.rating) || 5)),
+      text: String(r?.text || '').slice(0, 1000),
+      image: typeof r?.image === 'string' ? r.image.trim().slice(0, 1000) : '',
+    }));
   }
   if (Array.isArray(body.productIds)) out.productIds = body.productIds.filter((id) => /^[a-f0-9]{24}$/i.test(String(id)));
   if (body.status && ['active', 'disabled'].includes(body.status)) out.status = body.status;
