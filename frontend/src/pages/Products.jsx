@@ -89,7 +89,7 @@ function Filters({ params, setParam, categorySlug, onPick }) {
           <Link to={{ pathname: '/products', search: keepSearch(params, ['category']) }} onClick={onPick} className={chip(!categorySlug)}>
             All products
           </Link>
-          {categories.map((c) => (
+          {categories.filter((c) => !c.parent).map((c) => (
             <Link key={c._id} to={{ pathname: `/category/${c.slug}`, search: keepSearch(params, ['category']) }} onClick={onPick} className={chip(categorySlug === c.slug)}>
               {c.name}
             </Link>
@@ -204,7 +204,7 @@ function DesktopFilters({ params, setParam, categorySlug }) {
           >
             All products
           </Link>
-          {categories.map((c) => {
+          {categories.filter((c) => !c.parent).map((c) => {
             const on = categorySlug === c.slug
             return (
               <Link
@@ -379,13 +379,28 @@ export default function Products() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params])
 
-  const crumbs = [{ label: 'Home', to: '/' }, ...(category ? [{ label: 'Shop', to: '/products' }, { label: category.name }] : [{ label: 'Shop' }])]
+  const parentCat = category?.parent ? categories.find((c) => String(c._id) === String(category.parent._id || category.parent)) : null
+  const subCats = category ? categories.filter((c) => c.parent && String(c.parent._id || c.parent) === String(category._id)) : []
+  const crumbs = [{ label: 'Home', to: '/' }, ...(category ? [{ label: 'Shop', to: '/products' }, ...(parentCat ? [{ label: parentCat.name, to: `/category/${parentCat.slug}` }] : []), { label: category.name }] : [{ label: 'Shop' }])]
 
   return (
     <div className="container-x pb-8">
       <div className="pb-6 pt-6 sm:pt-8">
         <Breadcrumbs items={crumbs} />
         <h1 className="mt-3 text-2xl font-semibold sm:text-[32px]">{title}</h1>
+        {subCats.length > 0 && (
+          <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+            {subCats.map((c) => (
+              <Link
+                key={c._id}
+                to={{ pathname: `/category/${c.slug}`, search: keepSearch(params, ['category']) }}
+                className="inline-flex h-9 shrink-0 items-center rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-ink-2 transition-colors hover:border-ink hover:text-ink"
+              >
+                {c.name}
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="lg:grid lg:grid-cols-[256px_1fr] lg:gap-8">

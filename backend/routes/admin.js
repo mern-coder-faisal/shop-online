@@ -217,7 +217,7 @@ router.get('/products', async (req, res, next) => {
     if (stock === 'low') filter.stock = { $gt: 0, $lte: 5 };
     const sorts = { newest: { createdAt: -1 }, oldest: { createdAt: 1 }, name: { name: 1 }, price_asc: { price: 1 }, price_desc: { price: -1 }, stock: { stock: 1 }, sold: { sold: -1 } };
     const [products, total] = await Promise.all([
-      Product.find(filter).populate('category', 'name slug').sort(sorts[sort] || sorts.newest).skip((page - 1) * limit).limit(limit).lean(),
+      Product.find(filter).populate({ path: 'category', select: 'name slug', populate: { path: 'parent', select: 'name' } }).sort(sorts[sort] || sorts.newest).skip((page - 1) * limit).limit(limit).lean(),
       Product.countDocuments(filter),
     ]);
     res.json({ products, total, page, pages: Math.ceil(total / limit) });

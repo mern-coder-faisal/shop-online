@@ -17,8 +17,10 @@ router.get('/:slug', async (req, res) => {
   try {
     const category = await Category.findOne({ slug: req.params.slug, isActive: true });
     if (!category) return res.status(404).json({ message: 'Category not found' });
+    // Parent categories also list products filed under their sub-categories
+    const kids = await Category.find({ parent: category._id, isActive: true }).select('_id').lean();
     const products = await Product.find({
-      category: category._id,
+      category: { $in: [category._id, ...kids.map((k) => k._id)] },
       isActive: true,
     })
       .populate('category', 'name slug')

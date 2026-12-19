@@ -4,7 +4,7 @@ import api, { imgUrl, errMsg } from '../../api'
 import { useStore } from '../../context/StoreContext'
 import { Card } from '../../components/ui/card'
 import { Button } from '../../components/ui/button'
-import { Input, Field } from '../../components/ui/input'
+import { Input, Field, NativeSelect } from '../../components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../../components/ui/dialog'
 import { EmptyState, Switch } from '../../components/ui/misc'
 import { Badge } from '../../components/ui/badge'
@@ -12,7 +12,7 @@ import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '.
 import { PageHeader, ErrorState, TableSkeleton, SearchInput, useConfirm } from '../../components/admin/kit'
 import ImageUploadField from '../../components/admin/ImageUploadField'
 
-const EMPTY = { name: '', slug: '', image: '', order: 0, isActive: true }
+const EMPTY = { name: '', slug: '', image: '', order: 0, isActive: true, parent: '' }
 const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 
 export default function AdminCategories() {
@@ -40,7 +40,7 @@ export default function AdminCategories() {
   const open = (c) => {
     setErr('')
     if (c) {
-      setForm({ name: c.name, slug: c.slug, image: c.image || '', order: c.order || 0, isActive: c.isActive !== false })
+      setForm({ name: c.name, slug: c.slug, image: c.image || '', order: c.order || 0, isActive: c.isActive !== false, parent: c.parent ? String(c.parent._id || c.parent) : '' })
       setSlugTouched(true)
       setEditing(c._id)
     } else {
@@ -55,7 +55,7 @@ export default function AdminCategories() {
     if (!form.name.trim()) return setErr('Enter a name')
     setSaving(true)
     try {
-      const body = { ...form, name: form.name.trim(), slug: slugify(form.slug || form.name), order: Number(form.order) || 0 }
+      const body = { ...form, name: form.name.trim(), slug: slugify(form.slug || form.name), order: Number(form.order) || 0, parent: form.parent || null }
       if (editing === 'new') await api.post('/admin/categories', body)
       else await api.put(`/admin/categories/${editing}`, body)
       showToast(editing === 'new' ? 'Category added' : 'Category saved')
@@ -78,6 +78,9 @@ export default function AdminCategories() {
   }
 
   const list = cats.filter((c) => !q || c.name.toLowerCase().includes(q.toLowerCase()))
+  const catName = (id) => cats.find((c) => c._id === id)?.name || ''
+  // Categories that can be a parent: everything except the one being edited
+  const parentOptions = cats.filter((c) => c._id !== editing)
 
   return (
     <div>
@@ -104,6 +107,7 @@ export default function AdminCategories() {
                     <div className="flex items-center gap-3">
                       <img src={imgUrl(c.image, 80)} alt="" className="size-10 rounded-lg bg-subtle object-cover" />
                       <span className="font-medium">{c.name}</span>
+                      {c.parent && <span className="block text-xs font-normal text-ink-3">Under: {catName(c.parent?._id || c.parent)}</span>}
                       {!c.isActive && <Badge>Hidden</Badge>}
                     </div>
                   </TableCell>
@@ -144,6 +148,12 @@ export default function AdminCategories() {
                 </Field>
               </div>
             </div>
+            <Field label="Parent category" htmlFor="c-parent" hint="Leave empty for a top-level category. Pick one to make this a sub-category (e.g. Fiction under Books).">
+              <NativeSelect id="c-parent" value={form.parent} onChange={(e) => setForm({ ...form, parent: e.target.value })}>
+                <option value="">None (top level)</option>
+                {parentOptions.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+              </NativeSelect>
+            </Field>
             <div className="grid grid-cols-2 gap-4">
               <Field label="Order" htmlFor="c-order" hint="Lower shows first">
                 <Input id="c-order" type="number" value={form.order} onChange={(e) => setForm({ ...form, order: e.target.value })} />

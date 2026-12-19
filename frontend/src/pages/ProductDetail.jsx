@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Heart, Truck, RotateCcw, ShieldCheck, Banknote, Star, ImagePlus, X, PackageX, Share2 } from 'lucide-react'
+import { Heart, Truck, RotateCcw, ShieldCheck, Banknote, Star, ImagePlus, X, PackageX, Share2, BookOpen, BookmarkPlus, Users, Tag, Clock, AlertTriangle } from 'lucide-react'
 import api, { imgUrl, rawImg, errMsg } from '../api'
 import { useStore, unitPrice } from '../context/StoreContext'
 import { trackEvent } from '../components/MetaPixel'
@@ -225,6 +225,25 @@ function Reviews({ product, onChanged }) {
 
 const PROMISE_ICON = { 0: Banknote, 1: RotateCcw, 2: ShieldCheck }
 
+/** Ticking countdown for book offer end times — renders nothing once expired */
+function OfferCountdown({ endsAt }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30000)
+    return () => clearInterval(t)
+  }, [])
+  const ms = new Date(endsAt).getTime() - now
+  if (!endsAt || ms <= 0) return null
+  const d = Math.floor(ms / 864e5)
+  const h = Math.floor((ms % 864e5) / 36e5)
+  const m = Math.floor((ms % 36e5) / 6e4)
+  return (
+    <span className="inline-flex items-center gap-1.5 font-medium text-danger tabular-nums">
+      <Clock className="size-4" /> Offer ends in {d > 0 && `${d}d `}{h}h {m}m
+    </span>
+  )
+}
+
 export default function ProductDetail() {
   const { slug } = useParams()
   const navigate = useNavigate()
@@ -236,6 +255,9 @@ export default function ProductDetail() {
   const [qty, setQty] = useState(1)
   const [selected, setSelected] = useState({})
   const [missing, setMissing] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [wtr, setWtr] = useState(false)
+  const [wtrCount, setWtrCount] = useState(null)
   useTitle(product?.name)
 
   const load = () =>
@@ -244,6 +266,8 @@ export default function ProductDetail() {
       .then((r) => {
         setProduct(r.data.product)
         setRelated(r.data.related || [])
+        setWtrCount(null)
+        setWtr(!!localStorage.getItem(`wtr-${r.data.product._id}`))
         setState('ok')
         trackEvent('ViewContent', { content_name: r.data.product.name, value: unitPrice(r.data.product), currency: 'BDT' })
       })
@@ -311,6 +335,29 @@ export default function ProductDetail() {
   const wished = inWishlist(product._id)
   const d = site.delivery || {}
 
+  // Book fields — every block below renders only when the admin filled it in
+  const book = product.book || {}
+  const wtrTotal = wtrCount ?? book.wantToReadCount ?? 0
+  const showWtr = !!book.wantToReadEnabled || wtrTotal > 0
+  const bookSpecs = [
+    ['Author', book.author], ['Publisher', book.publisher], ['Subject', book.subject],
+    ['ISBN', book.isbn], ['Edition', book.edition], ['Pages', book.pages > 0 ? book.pages : ''],
+    ['Language', book.language], ['Binding', book.binding],
+  ].filter(([, v]) => v !== '' && v != null)
+
+  const markWantToRead = async () => {
+    if (wtr) return
+    try {
+      const { data } = await api.post(`/products/${product._id}/want-to-read`)
+      setWtrCount(data.count)
+      setWtr(true)
+      localStorage.setItem(`wtr-${product._id}`, '1')
+      showToast('Added to your want-to-read list')
+    } catch {
+      showToast('Could not save — try again', 'error')
+    }
+  }
+
   const add = (buyNow) => {
     if (!allChosen) {
       setMissing(true)
@@ -340,6 +387,7 @@ export default function ProductDetail() {
             <Breadcrumbs
               items={[
                 { label: 'Home', to: '/' },
+                ...(product.category?.parent ? [{ label: product.category.parent.name, to: `/category/${product.category.parent.slug}` }] : []),
                 ...(product.category ? [{ label: product.category.name, to: `/category/${product.category.slug}` }] : []),
                 { label: product.name },
               ]}
@@ -347,6 +395,46 @@ export default function ProductDetail() {
             <div className="mt-4 lg:mt-5">
               <Gallery images={images} name={product.name} active={active} setActive={setActive} />
             </div>
+            {(book.previewUrl || showWtr) && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {book.previewUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewOpen(true)}
+                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-medium text-ink-2 transition-colors hover:border-ink hover:text-ink"
+                  >
+                    <BookOpen className="size-4" /> Ektu Pore Dekhun
+                  </button>
+                )}
+                {showWtr && (
+                  <button
+                    type="button"
+                    onClick={markWantToRead}
+                    disabled={wtr}
+                    className={cn(
+                      'inline-flex h-10 items-center gap-2 rounded-xl border px-4 text-sm font-medium transition-colors',
+                      wtr ? 'border-line bg-subtle text-ink-3' : 'border-line bg-surface text-ink-2 hover:border-ink hover:text-ink'
+                    )}
+                  >
+                    <BookmarkPlus className={cn('size-4', wtr && 'fill-primary text-primary')} />
+                    {wtr ? 'Added to your list' : 'I want to read this'}
+                  </button>
+                )}
+              </div>
+            )}
+            <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+              <DialogContent className="max-w-3xl">
+                <DialogTitle>{book.previewUrl ? 'Sample preview' : product.name}</DialogTitle>
+                {book.previewUrl && (
+                  <>
+                    <iframe src={book.previewUrl} title={`Preview: ${product.name}`} className="h-[70dvh] w-full rounded-xl border border-line bg-white" />
+                    <a href={book.previewUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-sm text-ink-3 hover:text-ink">
+                      <BookOpen className="size-4" /> Open preview in a new tab
+                    </a>
+                  </>
+                )}
+              </DialogContent>
+            </Dialog>
           </div>
 
           <div>
@@ -363,10 +451,50 @@ export default function ProductDetail() {
               {product.sold > 0 && <span className="tabular-nums">{product.sold.toLocaleString('en-IN')} sold</span>}
             </div>
 
+            {(book.author || book.publisher || book.subject) && (
+              <div className="mt-3 space-y-1 text-sm text-ink-2">
+                {book.author && <div><span className="text-ink-3">Author:</span> <span className="font-medium text-ink">{book.author}</span></div>}
+                {book.publisher && <div><span className="text-ink-3">Publisher:</span> {book.publisher}</div>}
+                {book.subject && <div><span className="text-ink-3">Subject:</span> {book.subject}</div>}
+              </div>
+            )}
+            {showWtr && wtrTotal > 0 && (
+              <div className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-ink-2">
+                <Users className="size-4 text-ink-3" /> {wtrTotal.toLocaleString('en-IN')} {wtrTotal === 1 ? 'user wants' : 'users want'} this item!
+              </div>
+            )}
+
             <div className="mt-6 flex items-center gap-3">
               <Price value={price} compare={product.price} size="xl" />
               {off > 0 && <span className="rounded-md bg-primary-soft px-2 py-0.5 text-sm font-medium text-primary-dark tabular-nums">Save {off}%</span>}
+              {book.badge && <span className="rounded-md bg-ink px-2 py-0.5 text-sm font-medium text-white">{book.badge}</span>}
             </div>
+
+            {(book.savedAmount > 0 || book.promoCode || book.offerEndsAt || book.lowStockNote) && (
+              <div className="mt-3 space-y-2">
+                {(book.savedAmount > 0 || book.promoCode) && (
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    {book.savedAmount > 0 && <span className="font-medium text-primary-dark">You save {formatPrice(book.savedAmount)}</span>}
+                    {book.promoCode && (
+                      <button
+                        type="button"
+                        onClick={() => { navigator.clipboard?.writeText(book.promoCode); showToast('Promo code copied', 'neutral') }}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-line-strong px-2.5 py-1 font-mono text-xs font-semibold tracking-wide text-ink-2 hover:border-ink hover:text-ink"
+                        title="Tap to copy"
+                      >
+                        <Tag className="size-3.5" /> {book.promoCode}
+                      </button>
+                    )}
+                  </div>
+                )}
+                <OfferCountdown endsAt={book.offerEndsAt} />
+                {book.lowStockNote && (
+                  <div className="flex items-center gap-2 rounded-xl bg-warning-soft px-3 py-2 text-sm font-medium text-warning">
+                    <AlertTriangle className="size-4 shrink-0" /> {book.lowStockNote}
+                  </div>
+                )}
+              </div>
+            )}
 
             {variations.length > 0 && (
               <div id="variations" className="mt-8 space-y-5">
@@ -460,11 +588,12 @@ export default function ProductDetail() {
                 <div className="mt-3 space-y-3 whitespace-pre-line text-[15px] leading-relaxed text-ink-2">{product.description}</div>
               </div>
             )}
-            {(product.sku || product.category) && (
+            {(product.sku || product.category || bookSpecs.length > 0) && (
               <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
                 {product.category && (<><dt className="text-ink-3">Category</dt><dd><Link to={`/category/${product.category.slug}`} className="hover:underline">{product.category.name}</Link></dd></>)}
                 {product.brand && (<><dt className="text-ink-3">Brand</dt><dd>{product.brand}</dd></>)}
                 {product.sku && (<><dt className="text-ink-3">SKU</dt><dd className="tabular-nums">{product.sku}</dd></>)}
+                {bookSpecs.map(([label, v]) => (<Fragment key={label}><dt className="text-ink-3">{label}</dt><dd>{v}</dd></Fragment>))}
               </dl>
             )}
           </div>

@@ -43,7 +43,13 @@ router.get('/', async (req, res) => {
       if (!cat && /^[a-f0-9]{24}$/i.test(category)) {
         cat = await Category.findById(category).select('_id');
       }
-      filter.category = cat ? cat._id : null;
+      if (cat) {
+        // Parent categories also match products filed under their sub-categories
+        const kids = await Category.find({ parent: cat._id, isActive: true }).select('_id').lean();
+        filter.category = { $in: [cat._id, ...kids.map((k) => k._id)] };
+      } else {
+        filter.category = null;
+      }
     }
     const searchTerm = q || search;
     if (searchTerm) filter.$text = { $search: searchTerm };
@@ -122,10 +128,11 @@ router.get('/home', async (req, res) => {
 
 router.get('/slug/:slug', async (req, res) => {
   try {
-    const product = await Product.findOne({ slug: req.params.slug, isActive: true }).populate(
-      'category',
-      'name slug'
-    );
+    const product = await Product.findOne({ slug: req.params.slug, isActive: true }).populate({
+      path: 'category',
+      select: 'name slug',
+      populate: { path: 'parent', select: 'name slug' },
+    });
     if (!product) return res.status(404).json({ message: 'Product not found' });
     const related = await Product.find({
       category: product.category._id,
@@ -142,9 +149,28 @@ router.get('/slug/:slug', async (req, res) => {
 
 router.get('/:id', async (req, res) => {
   try {
-    const product = await Product.findById(req.params.id).populate('category', 'name slug');
+    const product = await Product.findById(req.params.id).populate({
+      path: 'category',
+      select: 'name slug',
+      populate: { path: 'parent', select: 'name slug' },
+    });
     if (!product) return res.status(404).json({ message: 'Product not found' });
     res.json(product);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// "I want to read this" — bumps the book's interest counter
+router.post('/:id/want-to-read', async (req, res) => {
+  try {
+    const product = await Product.findOneAndUpdate(
+      { _id: req.params.id, isActive: true },
+      { $inc: { 'book.wantToReadCount': 1 } },
+      { new: true }
+    ).select('book');
+    if (!product) return res.status(404).json({ message: 'Product not found' });
+    res.json({ count: product.book?.wantToReadCount || 0 });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

@@ -11,6 +11,29 @@ const reviewSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Book-only metadata — present only on products sold as books
+const bookSchema = new mongoose.Schema(
+  {
+    author: { type: String, default: '', trim: true },
+    publisher: { type: String, default: '', trim: true },
+    subject: { type: String, default: '', trim: true },
+    previewUrl: { type: String, default: '' }, // "Ektu Pore Dekhun" sample PDF/link
+    isbn: { type: String, default: '', trim: true },
+    edition: { type: String, default: '', trim: true },
+    pages: { type: Number, default: 0 },
+    language: { type: String, default: '', trim: true },
+    binding: { type: String, default: '', trim: true },
+    wantToReadEnabled: { type: Boolean, default: false },
+    wantToReadCount: { type: Number, default: 0 },
+    badge: { type: String, default: '', trim: true }, // e.g. "Bestseller", "Clearance"
+    savedAmount: { type: Number, default: 0 },
+    promoCode: { type: String, default: '', trim: true, uppercase: true },
+    offerEndsAt: { type: Date, default: null },
+    lowStockNote: { type: String, default: '', trim: true },
+  },
+  { _id: false }
+);
+
 const productSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
@@ -33,6 +56,7 @@ const productSchema = new mongoose.Schema(
         optionImages: { type: mongoose.Schema.Types.Mixed, default: {} }, // { "Black": "url" }
       },
     ],
+    book: { type: bookSchema, default: undefined },
     featured: { type: Boolean, default: false },
     isNew: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },

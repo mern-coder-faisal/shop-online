@@ -32,6 +32,8 @@ export default function Header() {
   const [megaOn, setMegaOn] = useState(false) // mega menu mounts on first hover
   const { pathname, search } = useLocation()
   const a = site.announcement || {}
+  // Top-level categories only — sub-categories stay reachable via their parent page
+  const rootCats = categories.filter((cat) => !cat.parent)
 
   const navLink = ({ isActive }) =>
     cn(
@@ -136,7 +138,7 @@ export default function Header() {
                 <LayoutGrid className="size-[18px]" /> All categories <ChevronDown className="size-4 transition-transform group-hover/cat:rotate-180" />
               </button>
               <div className="invisible absolute left-0 top-full z-[60] pt-1 opacity-0 transition-[opacity,visibility] group-focus-within/cat:visible group-focus-within/cat:opacity-100 group-hover/cat:visible group-hover/cat:opacity-100">
-                {megaOn && categories.length > 0 && <MegaMenu categories={categories} />}
+                {megaOn && rootCats.length > 0 && <MegaMenu categories={rootCats} />}
               </div>
             </div>
             <nav className="no-scrollbar flex h-full flex-1 items-center gap-6 overflow-x-auto" aria-label="Categories">
@@ -146,7 +148,7 @@ export default function Header() {
               <NavLink to="/products?isNew=true" className={() => navLink({ isActive: pathname === '/products' && search.includes('isNew') })}>New arrivals</NavLink>
               <NavLink to="/products?sort=popular" className={() => navLink({ isActive: pathname === '/products' && search.includes('popular') })}>Best sellers</NavLink>
               <span className="h-4 w-px shrink-0 bg-line" />
-              {categories.slice(0, 7).map((cat) => (
+              {rootCats.slice(0, 7).map((cat) => (
                 <NavLink key={cat._id} to={`/category/${cat.slug}`} className={navLink}>{cat.name}</NavLink>
               ))}
             </nav>
@@ -193,10 +195,10 @@ export default function Header() {
                 </Link>
               ))}
             </div>
-            {categories.length > 0 && (
+            {rootCats.length > 0 && (
               <div className="border-t border-line p-2">
                 <div className="px-3 pb-1 pt-3 text-xs font-medium uppercase tracking-wider text-ink-3">Categories</div>
-                {categories.map((c) => (
+                {rootCats.map((c) => (
                   <Link key={c._id} to={`/category/${c.slug}`} className="flex h-11 items-center justify-between rounded-xl px-3 text-[15px] hover:bg-subtle">
                     {c.name} <ChevronRight className="size-4 text-ink-3" />
                   </Link>

@@ -183,7 +183,9 @@ export default function AdminProducts() {
                       </div>
                     </Link>
                   </TableCell>
-                  <TableCell className="hidden text-ink-2 lg:table-cell">{p.category?.name || '—'}</TableCell>
+                  <TableCell className="hidden text-ink-2 lg:table-cell">
+                    {p.category?.parent ? `${p.category.parent.name} › ${p.category.name}` : p.category?.name || '—'}
+                  </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {p.discountPrice > 0 ? (
                       <>

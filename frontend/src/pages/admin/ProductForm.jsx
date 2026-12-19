@@ -14,7 +14,15 @@ import { cn } from '../../lib/utils'
 
 const EMPTY = {
   name: '', description: '', price: '', discountPrice: '', category: '', stock: '', brand: '', sku: '',
-  images: [], variations: [], featured: false, isNew: false, isActive: true,
+  images: [], variations: [], book: {}, featured: false, isNew: false, isActive: true,
+}
+const BOOK_STR = ['author', 'publisher', 'subject', 'previewUrl', 'isbn', 'edition', 'language', 'binding', 'badge', 'promoCode', 'lowStockNote']
+const toLocalInput = (d) => {
+  if (!d) return ''
+  const x = new Date(d)
+  if (isNaN(x)) return ''
+  const p = (n) => String(n).padStart(2, '0')
+  return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`
 }
 const MAX_IMAGES = 8
 
@@ -69,6 +77,7 @@ export default function ProductForm() {
           category: p.category?._id || p.category || '', stock: p.stock ?? '', brand: p.brand || '', sku: p.sku || '',
           images: p.images || [],
           variations: (p.variations || []).map((v) => ({ name: v.name || '', options: v.options || [], optionImages: v.optionImages || {} })),
+          book: { ...(p.book || {}), offerEndsAt: toLocalInput(p.book?.offerEndsAt) },
           featured: !!p.featured, isNew: !!p.isNew, isActive: p.isActive !== false,
         }
         setForm(f)
@@ -147,6 +156,18 @@ export default function ProductForm() {
           .map((v) => ({ name: v.name.trim(), options: v.options.map((o) => o.trim()).filter(Boolean), optionImages: v.optionImages || {} }))
           .filter((v) => v.name && v.options.length),
       }
+      // Book details — send null when completely empty so non-book products stay untouched
+      const bookClean = {}
+      BOOK_STR.forEach((k) => {
+        const v = String(bk[k] || '').trim()
+        if (v) bookClean[k] = k === 'promoCode' ? v.toUpperCase() : v
+      })
+      if (bk.pages) bookClean.pages = Math.max(0, parseInt(bk.pages) || 0)
+      if (bk.savedAmount) bookClean.savedAmount = Math.max(0, Number(bk.savedAmount) || 0)
+      if (bk.wantToReadCount) bookClean.wantToReadCount = Math.max(0, parseInt(bk.wantToReadCount) || 0)
+      if (bk.offerEndsAt) bookClean.offerEndsAt = bk.offerEndsAt
+      const hasBook = !!bk.wantToReadEnabled || Object.entries(bookClean).some(([k, v]) => k !== 'wantToReadEnabled' && v !== '' && v !== 0 && v != null)
+      payload.book = hasBook ? { ...bookClean, wantToReadEnabled: !!bk.wantToReadEnabled } : null
       if (isEdit) await api.put(`/admin/products/${id}`, payload)
       else await api.post('/admin/products', payload)
       setInitial(JSON.stringify(form))
@@ -166,6 +187,14 @@ export default function ProductForm() {
 
   const off = Number(form.discountPrice) > 0 && Number(form.price) > Number(form.discountPrice)
     ? Math.round((1 - Number(form.discountPrice) / Number(form.price)) * 100) : 0
+
+  // Category hierarchy: parent (e.g. Books) -> sub-category (e.g. Fiction)
+  const selCat = categories.find((c) => String(c._id) === String(form.category))
+  const parentId = selCat ? String(selCat.parent?._id || selCat.parent || selCat._id) : ''
+  const rootCats = categories.filter((c) => !c.parent)
+  const subCats = categories.filter((c) => c.parent && String(c.parent._id || c.parent) === parentId)
+  const subValue = selCat?.parent ? String(selCat._id) : ''
+  const bk = form.book || {}
 
   if (loadError) return <ErrorState message="Could not load this product." onRetry={load} />
 
@@ -202,14 +231,20 @@ export default function ProductForm() {
                 <Field label="Description" htmlFor="p-desc" hint="Shown on the product page. Short paragraphs read best.">
                   <Textarea id="p-desc" rows={6} value={form.description} onChange={(e) => set('description', e.target.value)} />
                 </Field>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-3">
                   <Field label="Brand" htmlFor="p-brand" optional>
                     <Input id="p-brand" value={form.brand} onChange={(e) => set('brand', e.target.value)} />
                   </Field>
-                  <Field label="Category" htmlFor="p-cat" error={errors.category}>
-                    <NativeSelect id="p-cat" value={form.category} onChange={(e) => set('category', e.target.value)} aria-invalid={!!errors.category}>
+                  <Field label="Parent category" htmlFor="p-cat-parent" error={errors.category}>
+                    <NativeSelect id="p-cat-parent" value={parentId} onChange={(e) => set('category', e.target.value)} aria-invalid={!!errors.category}>
                       <option value="">Choose a category</option>
-                      {categories.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+                      {rootCats.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+                    </NativeSelect>
+                  </Field>
+                  <Field label="Sub-category" htmlFor="p-cat-sub" optional hint={parentId ? 'Optional — leave empty to file directly under the parent.' : 'Pick a parent category first.'}>
+                    <NativeSelect id="p-cat-sub" value={subValue} onChange={(e) => set('category', e.target.value || parentId)} disabled={!subCats.length}>
+                      <option value="">{subCats.length ? 'None' : 'No sub-categories'}</option>
+                      {subCats.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
                     </NativeSelect>
                   </Field>
                 </div>
@@ -322,6 +357,83 @@ export default function ProductForm() {
                   ))}
                 </div>
               )}
+            </SectionCard>
+
+            <SectionCard
+              title="Book details"
+              description="Optional — only for books. Fill author, publisher etc. and the product page will show them automatically. Pick the Books category (or a sub-category) so customers see the book layout."
+            >
+              <div className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Author (Lekhok)" htmlFor="b-author" optional>
+                    <Input id="b-author" value={bk.author || ''} onChange={(e) => set('book', { ...bk, author: e.target.value })} />
+                  </Field>
+                  <Field label="Publisher (Prokashoni)" htmlFor="b-pub" optional>
+                    <Input id="b-pub" value={bk.publisher || ''} onChange={(e) => set('book', { ...bk, publisher: e.target.value })} />
+                  </Field>
+                  <Field label="Subject / Topic (Bishoy)" htmlFor="b-subject" optional>
+                    <Input id="b-subject" value={bk.subject || ''} onChange={(e) => set('book', { ...bk, subject: e.target.value })} />
+                  </Field>
+                  <Field label="Sample preview URL / PDF" htmlFor="b-preview" optional hint="Shown as “Ektu Pore Dekhun” on the product page.">
+                    <Input id="b-preview" type="url" placeholder="https://…" value={bk.previewUrl || ''} onChange={(e) => set('book', { ...bk, previewUrl: e.target.value })} />
+                  </Field>
+                  <Field label="ISBN" htmlFor="b-isbn" optional>
+                    <Input id="b-isbn" value={bk.isbn || ''} onChange={(e) => set('book', { ...bk, isbn: e.target.value })} />
+                  </Field>
+                  <Field label="Edition" htmlFor="b-edition" optional>
+                    <Input id="b-edition" value={bk.edition || ''} onChange={(e) => set('book', { ...bk, edition: e.target.value })} />
+                  </Field>
+                  <Field label="Pages" htmlFor="b-pages" optional>
+                    <Input id="b-pages" type="number" min="0" value={bk.pages || ''} onChange={(e) => set('book', { ...bk, pages: e.target.value })} />
+                  </Field>
+                  <Field label="Language" htmlFor="b-lang" optional>
+                    <Input id="b-lang" value={bk.language || ''} onChange={(e) => set('book', { ...bk, language: e.target.value })} />
+                  </Field>
+                  <Field label="Binding" htmlFor="b-binding" optional>
+                    <Input id="b-binding" value={bk.binding || ''} onChange={(e) => set('book', { ...bk, binding: e.target.value })} />
+                  </Field>
+                </div>
+
+                <div className="rounded-xl border border-line p-3.5">
+                  <label className="flex cursor-pointer items-start justify-between gap-4">
+                    <span>
+                      <span className="block text-sm font-medium">Want to read</span>
+                      <span className="block text-xs text-ink-3">Customers can mark “I want to read this” and see how many others want it.</span>
+                    </span>
+                    <Switch checked={!!bk.wantToReadEnabled} onCheckedChange={(v) => set('book', { ...bk, wantToReadEnabled: v })} />
+                  </label>
+                  {bk.wantToReadEnabled && (
+                    <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                      <Field label="Interest count" htmlFor="b-wtr" optional hint="Usually grows on its own; edit only to fix a wrong number.">
+                        <Input id="b-wtr" type="number" min="0" value={bk.wantToReadCount || ''} onChange={(e) => set('book', { ...bk, wantToReadCount: e.target.value })} />
+                      </Field>
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-line p-3.5">
+                  <div className="text-sm font-medium">Book offer <span className="font-normal text-ink-3">(optional — shown only when filled)</span></div>
+                  <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                    <Field label="Badge / clearance label" htmlFor="b-badge" optional>
+                      <Input id="b-badge" placeholder="e.g. Bestseller, Clearance" value={bk.badge || ''} onChange={(e) => set('book', { ...bk, badge: e.target.value })} />
+                    </Field>
+                    <Field label="Saved amount (৳)" htmlFor="b-saved" optional>
+                      <Input id="b-saved" type="number" min="0" value={bk.savedAmount || ''} onChange={(e) => set('book', { ...bk, savedAmount: e.target.value })} />
+                    </Field>
+                    <Field label="Promo code" htmlFor="b-code" optional>
+                      <Input id="b-code" placeholder="e.g. BOOK40" value={bk.promoCode || ''} onChange={(e) => set('book', { ...bk, promoCode: e.target.value.toUpperCase() })} />
+                    </Field>
+                    <Field label="Offer ends at" htmlFor="b-ends" optional hint="Countdown shows until this time.">
+                      <Input id="b-ends" type="datetime-local" value={bk.offerEndsAt || ''} onChange={(e) => set('book', { ...bk, offerEndsAt: e.target.value })} />
+                    </Field>
+                    <div className="sm:col-span-2">
+                      <Field label="Low-stock note" htmlFor="b-low" optional>
+                        <Input id="b-low" placeholder="e.g. Only a few copies left" value={bk.lowStockNote || ''} onChange={(e) => set('book', { ...bk, lowStockNote: e.target.value })} />
+                      </Field>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </SectionCard>
           </div>
 
