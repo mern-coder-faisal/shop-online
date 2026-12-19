@@ -176,6 +176,13 @@ export default function Dashboard() {
   const [error, setError] = useState(false)
   const [loading, setLoading] = useState(true)
   const [bp, setBp] = useState('lg')
+  const [isLg, setIsLg] = useState(() => window.matchMedia('(min-width: 1200px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1200px)')
+    const on = () => setIsLg(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
   const [layouts, setLayouts] = useState(loadLayouts)
   const [baseline, setBaseline] = useState(() =>
     JSON.stringify((loadLayouts().lg || []).slice().sort((a, b) => a.i.localeCompare(b.i)))
@@ -237,6 +244,13 @@ export default function Dashboard() {
     { to: '/admin/leads', icon: PhoneCall, label: 'New leads', sub: 'Customers to call back', n: att.newLeads },
     { to: '/admin/products?stock=low', icon: PackageX, label: 'Low stock', sub: 'Products to restock', n: att.lowStock },
   ]
+
+  const MOB_SPAN = {
+    'kpi-rev': '', 'kpi-ord': '', 'kpi-aov': '', 'kpi-cus': '',
+    chart: 'sm:col-span-2', delivery: '', status: '',
+    attention: 'sm:col-span-2', orders: 'sm:col-span-2', products: 'sm:col-span-2',
+    category: 'sm:col-span-2', lowstock: '', activity: '',
+  }
 
   const widgets = [
     {
@@ -613,7 +627,7 @@ export default function Dashboard() {
           >
             <Plus className="size-4" /> Add product
           </Link>
-          {dirty && (
+          {dirty && isLg && (
             <>
               <button
                 onClick={resetLayout}
@@ -634,7 +648,7 @@ export default function Dashboard() {
 
       {error ? (
         <Panel title="Overview"><ErrorState message="Could not load the overview." onRetry={load} /></Panel>
-      ) : (
+      ) : isLg ? (
         <div ref={gridRef}>
           {gridMounted && (
             <ResponsiveGridLayout
@@ -659,6 +673,12 @@ export default function Dashboard() {
               ))}
             </ResponsiveGridLayout>
           )}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
+          {widgets.map((w) => (
+            <div key={w.key} className={MOB_SPAN[w.key]}>{w.node}</div>
+          ))}
         </div>
       )}
     </div>
