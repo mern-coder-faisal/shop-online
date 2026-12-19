@@ -366,6 +366,42 @@ function OrderForm({ products, page, site, onDone }) {
   )
 }
 
+// ---------- Live countdown to midnight (offer urgency, no fake claims) ----------
+function useCountdown() {
+  const [left, setLeft] = useState({ d: 0, h: 0, m: 0, s: 0 })
+  useEffect(() => {
+    const tick = () => {
+      const now = new Date()
+      const end = new Date(now); end.setHours(23, 59, 59, 999)
+      let ms = Math.max(0, end - now)
+      setLeft({
+        d: Math.floor(ms / 86400000),
+        h: Math.floor(ms / 3600000) % 24,
+        m: Math.floor(ms / 60000) % 60,
+        s: Math.floor(ms / 1000) % 60,
+      })
+    }
+    tick()
+    const t = setInterval(tick, 1000)
+    return () => clearInterval(t)
+  }, [])
+  return left
+}
+
+function Timer({ left }) {
+  const items = [['Days', left.d], ['Hours', left.h], ['Minutes', left.m], ['Seconds', left.s]]
+  return (
+    <div className="flex gap-2">
+      {items.map(([label, v]) => (
+        <div key={label} className="min-w-[54px] rounded-lg border border-white/25 bg-white/10 px-2 py-1 text-center">
+          <strong className="block text-xl font-bold leading-tight tabular-nums">{String(v).padStart(2, '0')}</strong>
+          <span className="text-[10px] text-white/70">{label}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 // ---------- Page ----------
 export default function LandingPage() {
   const { slug } = useParams()
@@ -374,6 +410,7 @@ export default function LandingPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const viewFired = useRef(false)
+  const left = useCountdown()
 
   useEffect(() => {
     setLoading(true); setError(''); setData(null); viewFired.current = false
@@ -388,7 +425,6 @@ export default function LandingPage() {
   const pixelId = page?.pixelId || data?.site?.metaPixelId || ''
   const lpSite = data?.site || site
 
-  // Pixel init + PageView/ViewContent once per page load
   useEffect(() => {
     if (!data) return
     ensurePixel(page?.pixelId || '')
@@ -408,11 +444,11 @@ export default function LandingPage() {
   }, [data]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) {
-    return <div className="grid min-h-screen place-items-center bg-white"><div className="size-8 animate-spin rounded-full border-2 border-line border-t-ink" /></div>
+    return <div className="grid min-h-screen place-items-center bg-[#f7f5f0]"><div className="size-8 animate-spin rounded-full border-2 border-line border-t-ink" /></div>
   }
   if (error || !data) {
     return (
-      <div className="grid min-h-screen place-items-center bg-white px-6 text-center">
+      <div className="grid min-h-screen place-items-center bg-[#f7f5f0] px-6 text-center">
         <div>
           <h1 className="text-xl font-bold">Page not found</h1>
           <p className="mt-2 text-sm text-ink-3">{error || 'This landing page is no longer available.'}</p>
@@ -425,165 +461,158 @@ export default function LandingPage() {
   const hero = products[0]
   const bundle = products.length > 1
   const desc = page.description || products.map((p) => p.description).filter(Boolean).join('\n\n')
-  const trust = [
-    { icon: Truck, label: 'Fast Delivery', sub: 'All over Bangladesh' },
-    { icon: BadgeCheck, label: '100% Authentic', sub: 'Genuine products' },
-    { icon: RotateCcw, label: 'Easy Returns', sub: 'Hassle-free policy' },
-    { icon: ShieldCheck, label: 'Secure Payment', sub: 'COD & online payment' },
-  ]
+  const galleryImgs = bundle
+    ? products.flatMap((p) => (p.images || []).slice(0, 2))
+    : (hero?.images || [])
+  const points = bundle
+    ? products.map((p) => p.name)
+    : [
+        ...(hero?.brand ? [`ব্র্যান্ড: ${hero.brand}`] : []),
+        ...(hero?.sku ? [`SKU: ${hero.sku}`] : []),
+        ...(hero?.category?.name ? [`ক্যাটাগরি: ${hero.category.name}`] : []),
+        ...(hero?.stock > 0 ? ['স্টকে পাওয়া যাচ্ছে'] : []),
+        ...(offPct(hero) > 0 ? [`সর্বোচ্চ ${offPct(hero)}% ছাড়`] : []),
+      ].slice(0, 5)
+
+  const ctaCls = 'inline-flex items-center justify-center rounded-lg bg-gradient-to-br from-[#f97316] to-[#ea580c] px-7 py-3 text-sm font-bold text-white shadow-[0_5px_14px_rgba(234,88,12,0.25)] transition hover:-translate-y-0.5 hover:shadow-[0_8px_18px_rgba(234,88,12,0.35)]'
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-ink">
+    <div className="min-h-screen bg-[#f7f5f0] font-sans text-ink">
       {/* Announcement bar */}
       {page.announcement && (
-        <div className="bg-ink px-4 py-2 text-center text-[13px] font-medium text-white">
-          {page.announcement}
+        <div className="bg-[#f97316] px-3 py-1.5 text-center text-xs font-semibold text-white">
+          ✦ {page.announcement} ✦
         </div>
       )}
 
-      {/* Minimal top bar */}
-      <header className="border-b border-line bg-white/80 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-          {lpSite.logoUrl ? <img src={imgUrl(lpSite.logoUrl, 64)} alt={lpSite.name} className="h-8 w-auto" /> : <span className="text-base font-bold">{lpSite.name}</span>}
-          <div className="flex items-center gap-3 text-sm">
-            {lpSite.phone && <a href={`tel:${lpSite.phone}`} className="hidden items-center gap-1.5 text-ink-2 sm:flex"><Phone className="size-3.5" /> {lpSite.phone}</a>}
-            {lpSite.whatsapp && <a href={`https://wa.me/${String(lpSite.whatsapp).replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-emerald-600"><MessageCircle className="size-4" /> WhatsApp</a>}
+      {/* Countdown header */}
+      <header className="bg-gradient-to-r from-[#1c1206] via-[#7c2d12] to-[#1c1206] px-4 py-3.5 text-white sm:px-5">
+        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 sm:flex-row">
+          <div>
+            <div className="text-base font-bold leading-snug sm:text-lg">
+              {page.headline || hero?.name || page.title} 🔥
+            </div>
+            {page.subheadline && <div className="mt-0.5 text-xs text-orange-200">{page.subheadline}</div>}
           </div>
+          <Timer left={left} />
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pb-24">
+      <main className="mx-auto w-[min(100%-2rem,64rem)] py-6">
+        {/* Section heading */}
+        <div className="mb-5 rounded-md border border-dashed border-orange-300/60 bg-white px-4 py-2.5 text-center text-lg font-bold">
+          {page.title}
+        </div>
+
         {/* Hero */}
-        <section className="grid items-center gap-8 py-8 sm:py-12 lg:grid-cols-2 lg:gap-12">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-700">
-              <Sparkles className="size-3.5" /> {bundle ? 'Special Combo Offer' : 'Special Offer'}
-            </span>
-            <h1 className="mt-3 text-2xl font-bold leading-tight sm:text-4xl">
-              {page.headline || (bundle ? page.title : hero?.name)}
-            </h1>
-            {page.subheadline && <p className="mt-2 text-sm text-ink-2 sm:text-base">{page.subheadline}</p>}
-            {hero && !bundle && (
-              <div className="mt-3"><Stars rating={hero.rating} count={hero.numReviews} /></div>
-            )}
-            {!bundle && hero && (
-              <div className="mt-5">
-                <PriceTag p={hero} big />
-                {offPct(hero) > 0 && hero.discountPrice > 0 && (
-                  <p className="mt-1 text-sm font-medium text-emerald-700">You save {money(hero.price - hero.discountPrice)}</p>
-                )}
-              </div>
-            )}
-            {bundle && (
-              <div className="mt-5 rounded-xl bg-white p-4">
-                <div className="text-xs font-medium uppercase tracking-wide text-ink-3">Bundle price</div>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-3xl font-bold">{money(products.reduce((s, p) => s + priceOf(p), 0))}</span>
-                  <span className="text-sm text-ink-3">for {products.length} items</span>
-                </div>
-              </div>
-            )}
-            <a href="#order" className={cn(buttonVariants({ size: 'lg' }), 'mt-6 w-full sm:w-auto')}>
-              {page.ctaText || 'অর্ডার করুন'} <ArrowRight className="size-4" />
-            </a>
+        <section className="grid items-center gap-6 rounded-xl border border-line bg-white p-4 sm:grid-cols-[1fr_0.9fr] sm:gap-8 sm:p-6">
+          <div className="overflow-hidden rounded-lg bg-[#f4f1ea]">
+            <img src={imgUrl(hero?.images?.[0], 800)} alt={hero?.name} className="aspect-square w-full object-contain" />
           </div>
-          <div className="relative">
-            <div className="overflow-hidden rounded-3xl border border-line bg-white p-4 sm:p-6">
-              <img src={imgUrl(hero?.images?.[0], 800)} alt={hero?.name} className="mx-auto aspect-square w-full max-w-md object-contain" />
+          <div>
+            <h1 className="text-2xl font-bold leading-snug sm:text-4xl">{bundle ? page.title : hero?.name}</h1>
+            <p className="mt-2 text-sm text-ink-3">{page.subheadline || 'এখন বিশেষ অফারে সংগ্রহ করুন — প্রিমিয়াম কোয়ালিটি ও আকর্ষণীয় মূল্য।'}</p>
+            {!bundle && hero && <div className="mt-2"><Stars rating={hero.rating} count={hero.numReviews} /></div>}
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              {hero?.discountPrice > 0 && <span className="text-base text-ink-3 line-through">{money(hero.price)}</span>}
+              <span className="text-3xl font-bold text-[#ea580c] sm:text-4xl">{money(products.reduce((s, p) => s + priceOf(p), 0))}</span>
+              {offPct(hero) > 0 && !bundle && <span className="rounded-full bg-orange-600 px-2.5 py-0.5 text-xs font-bold text-white">-{offPct(hero)}%</span>}
             </div>
-            {!bundle && hero?.stock > 0 && hero.stock <= 5 && (
-              <span className="absolute right-6 top-6 rounded-full bg-red-600 px-3 py-1 text-xs font-bold text-white">Only {hero.stock} left!</span>
+            {points.length > 0 && (
+              <ul className="my-4 space-y-1.5">
+                {points.map((pt, i) => (
+                  <li key={i} className="flex items-start gap-2 text-sm"><span className="font-bold text-[#ea580c]">✓</span> {pt}</li>
+                ))}
+              </ul>
             )}
+            <a href="#order" className={cn(ctaCls, 'mt-2')}>এখনই অর্ডার করুন →</a>
           </div>
         </section>
 
-        {/* Offer strip */}
-        {page.offerText && (
-          <section className="rounded-2xl bg-ink px-6 py-5 text-center text-white">
-            <p className="text-sm font-semibold sm:text-base">{page.offerText}</p>
+        {/* Price banner */}
+        <section className="my-8 rounded-xl bg-[#171310] px-4 py-6 text-center text-white">
+          <small className="block text-sm text-neutral-400 line-through">
+            {bundle ? 'মোট মূল্য: ' + money(products.reduce((s, p) => s + p.price, 0)) : hero?.discountPrice > 0 ? `নিয়মিত মূল্য: ${money(hero.price)}` : ''}
+          </small>
+          <h2 className="text-2xl font-bold sm:text-3xl">
+            অফার মূল্য: <span className="text-amber-400">{money(products.reduce((s, p) => s + priceOf(p), 0))}</span>
+          </h2>
+        </section>
+
+        {/* Description / features */}
+        {desc && (
+          <section className="mb-6 rounded-xl border border-line bg-white p-6">
+            <h2 className="mb-3 text-lg font-bold text-[#7c2d12]">{bundle ? 'এই অফারে যা যা পাবেন' : 'কেন এই প্রোডাক্টটি আপনার পছন্দ হবে?'}</h2>
+            <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink-2">{desc.slice(0, 2000)}</p>
+            {!bundle && (hero?.attributes || []).length > 0 && (
+              <ul className="mt-3 space-y-1">
+                {hero.attributes.slice(0, 6).map((a, i) => (
+                  <li key={i} className="text-sm"><span className="mr-2 font-bold text-[#ea580c]">✔</span>{a.name}: {a.value}</li>
+                ))}
+              </ul>
+            )}
           </section>
         )}
 
-        {/* Product grid (bundle) or gallery+details (single) */}
-        {bundle ? (
-          <section className="py-10">
-            <h2 className="text-xl font-bold sm:text-2xl">এই অফারে যা যা পাবেন</h2>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {products.map((p) => (
-                <div key={p._id} className="overflow-hidden rounded-2xl border border-line bg-white">
-                  <img src={imgUrl(p.images?.[0], 400)} alt={p.name} className="aspect-square w-full object-cover" />
-                  <div className="p-4">
-                    <h3 className="line-clamp-2 text-sm font-semibold">{p.name}</h3>
-                    <div className="mt-2"><PriceTag p={p} /></div>
-                    <Stars rating={p.rating} count={p.numReviews} />
-                  </div>
-                </div>
+        {/* Gallery */}
+        {galleryImgs.length > 0 && (
+          <section className="mb-6 rounded-xl border-2 border-[#ea580c]/60 bg-white p-4 shadow-sm sm:p-5">
+            <h2 className="mb-4 rounded-md bg-[#7c2d12] py-3 text-center text-lg font-bold text-white">আমাদের প্রোডাক্ট গ্যালারি ✨</h2>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              {galleryImgs.slice(0, 6).map((src, i) => (
+                <img key={i} src={imgUrl(src, 500)} alt={`${hero?.name || page.title} ${i + 1}`} loading="lazy" className="aspect-square w-full rounded-md bg-[#f2f2f2] object-cover" />
               ))}
             </div>
-          </section>
-        ) : (
-          <section className="grid gap-8 py-10 lg:grid-cols-2">
-            <Gallery images={hero?.images} name={hero?.name} />
-            <div>
-              <h2 className="text-xl font-bold sm:text-2xl">{hero?.name}</h2>
-              <div className="mt-2"><PriceTag p={hero} /></div>
-              {hero?.description && (
-                <div className="prose-sm mt-4 text-sm leading-relaxed text-ink-2" dangerouslySetInnerHTML={{ __html: hero.description.replace(/\n/g, '<br/>') }} />
-              )}
-              {(hero?.attributes || []).length > 0 && (
-                <dl className="mt-4 divide-y divide-line rounded-xl border border-line bg-white">
-                  {hero.attributes.map((a, i) => (
-                    <div key={i} className="flex justify-between px-4 py-2.5 text-sm">
-                      <dt className="text-ink-3">{a.name}</dt><dd className="font-medium">{a.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
+            <div className="mt-4 flex justify-center">
+              <a href="#order" className={ctaCls}>অর্ডার করতে ক্লিক করুন →</a>
             </div>
           </section>
         )}
 
-        {/* Full description for bundle */}
-        {bundle && desc && (
-          <section className="py-8">
-            <h2 className="text-xl font-bold">অফার বিবরণ</h2>
-            <div className="prose-sm mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-2">{desc.slice(0, 3000)}</div>
-          </section>
-        )}
-
-        {/* Trust */}
-        <section className="grid grid-cols-2 gap-3 py-8 sm:grid-cols-4">
-          {trust.map((t) => (
-            <div key={t.label} className="flex items-center gap-3 rounded-xl border border-line bg-white p-3.5">
-              <t.icon className="size-6 shrink-0 text-orange-600" />
-              <div>
-                <div className="text-[13px] font-semibold">{t.label}</div>
-                <div className="text-[11px] text-ink-3">{t.sub}</div>
-              </div>
-            </div>
-          ))}
+        {/* Urgency */}
+        <section className="my-6 rounded-lg border-2 border-dashed border-red-400 bg-red-50/60 px-5 py-5 text-center">
+          <strong className="mb-2 inline-block rounded bg-red-600 px-5 py-1 text-sm font-bold text-white">⚠ বিশেষ ঘোষণা ⚠</strong>
+          <h2 className="text-xl font-bold leading-relaxed">{page.offerText || 'অফারটি চলাকালীন আপনার পছন্দের পণ্যটি সংগ্রহ করুন ❤️'}</h2>
+          <p className="mt-1 text-sm text-red-900/60">অর্ডার করার আগে প্রোডাক্টের বিবরণ ও মূল্য দেখে নিন।</p>
         </section>
 
-        {/* Order */}
-        <section id="order" className="scroll-mt-20 py-8">
-          <div className="mx-auto max-w-5xl">
-            <div className="mb-5 text-center">
-              <h2 className="text-2xl font-bold sm:text-3xl">{page.headline || 'অর্ডার করুন'}</h2>
-              {page.subheadline && <p className="mt-1 text-sm text-ink-3">{page.subheadline}</p>}
-            </div>
-            <OrderForm products={products} page={page} site={lpSite} />
-          </div>
+        {/* Green CTA strips */}
+        <div className="my-5 rounded-md bg-gradient-to-r from-[#ea580c] to-[#f97316] py-3 text-center text-lg font-bold text-white">
+          আপনার পছন্দের প্রোডাক্টটি এখনই অর্ডার করুন 🔥
+        </div>
+        <div className="my-4 flex justify-center">
+          <a href="#order" className={ctaCls}>অর্ডার করতে ক্লিক করুন 🛒</a>
+        </div>
+        <div className="my-5 rounded-md bg-gradient-to-r from-[#ea580c] to-[#f97316] py-3 text-center text-lg font-bold text-white">
+          বিশেষ অফার — অর্ডার করতে নিচের ফর্মটি পূরণ করুন
+        </div>
+
+        {/* Checkout — the existing order form, unchanged */}
+        <section id="order" className="scroll-mt-6 pb-4">
+          <h2 className="mb-5 rounded-md bg-[#ea580c] py-3 text-center text-lg font-bold text-white">
+            {page.ctaText || 'আপনার অর্ডার সম্পন্ন করুন'}
+          </h2>
+          <OrderForm products={products} page={page} site={lpSite} />
         </section>
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-line bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col items-center gap-2 px-4 py-6 text-center text-xs text-ink-3 sm:flex-row sm:justify-between">
-          <span>© {new Date().getFullYear()} {lpSite.name || 'ShopBD'}. All rights reserved.</span>
-          <span className="flex items-center gap-3">
-            {lpSite.phone && <a href={`tel:${lpSite.phone}`} className="hover:text-ink">{lpSite.phone}</a>}
-            {lpSite.email && <a href={`mailto:${lpSite.email}`} className="hover:text-ink">{lpSite.email}</a>}
-          </span>
+      <footer className="mt-8 border-t border-line bg-white">
+        <div className="mx-auto grid max-w-5xl gap-6 px-4 py-8 sm:grid-cols-2">
+          <div className="rounded-xl border border-line bg-[#f7f5f0] p-5">
+            <strong className="block text-sm">আমরা আছি আপনার পাশে!</strong>
+            <p className="mt-1 text-xs text-ink-3">যেকোনো প্রয়োজনে আমাদের কাস্টমার সাপোর্টের সাথে যোগাযোগ করুন।</p>
+            {lpSite.phone && <strong className="mt-2 block text-base">{lpSite.phone}</strong>}
+            {lpSite.email && <p className="text-xs text-ink-3">{lpSite.email}</p>}
+          </div>
+          <div className="flex flex-col items-start justify-center gap-2.5">
+            {lpSite.phone && <a href={`tel:${lpSite.phone}`} className="flex items-center gap-2 rounded-lg border border-line px-4 py-2.5 text-sm font-semibold"><Phone className="size-4" /> কল করুন</a>}
+            {lpSite.whatsapp && <a href={`https://wa.me/${String(lpSite.whatsapp).replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white"><MessageCircle className="size-4" /> WhatsApp</a>}
+            <Link to="/" className="text-xs text-ink-3 underline underline-offset-2">Visit full store →</Link>
+          </div>
+        </div>
+        <div className="border-t border-line py-3 text-center text-[11px] text-ink-3">
+          © {new Date().getFullYear()} {lpSite.name || 'ShopBD'} · All rights reserved
         </div>
       </footer>
     </div>
