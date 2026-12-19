@@ -180,24 +180,6 @@ export default function Checkout() {
               ))}
             </div>
           </section>
-
-          <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-            <h2 className="text-base font-semibold">Payment</h2>
-            <div className="mt-4 space-y-3">
-              {methods.map((m) => {
-                const P = PAY[m]
-                return (
-                  <Choice key={m} name="payment" value={m} checked={payment === m} onChange={() => setPayment(m)} right={<P.icon className="size-5 text-ink-3" />}>
-                    <span className="block text-sm font-medium">{P.label}</span>
-                    <span className="block text-[13px] text-ink-3">{P.text}</span>
-                  </Choice>
-                )
-              })}
-            </div>
-            <Field label="Note for the delivery person" optional htmlFor="note" className="mt-5">
-              <Input id="note" value={form.note} onChange={set('note')} maxLength={300} placeholder="e.g. call before coming" />
-            </Field>
-          </section>
         </div>
 
         <aside className="rounded-2xl border border-line bg-surface p-5 sm:p-6 lg:sticky lg:top-32">
@@ -229,6 +211,18 @@ export default function Checkout() {
             <span className="text-2xl font-semibold tabular-nums">{formatPrice(total)}</span>
           </div>
           <div className="mt-5 space-y-3">
+            <h3 className="text-sm font-semibold">Payment method</h3>
+            <div className="space-y-2.5">
+              {methods.map((m) => {
+                const P = PAY[m]
+                return (
+                  <Choice key={m} name="payment" value={m} checked={payment === m} onChange={() => setPayment(m)} right={<P.icon className="size-5 text-ink-3" />}>
+                    <span className="block text-sm font-medium">{P.label}</span>
+                    <span className="block text-[13px] text-ink-3">{P.text}</span>
+                  </Choice>
+                )
+              })}
+            </div>
             <FormError>{error}</FormError>
             <Button type="submit" variant="primary" size="lg" className="w-full" loading={loading}>
               Place order · {formatPrice(total)}
