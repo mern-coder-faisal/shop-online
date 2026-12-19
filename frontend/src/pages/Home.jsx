@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  ArrowRight, ChevronLeft, ChevronRight, Banknote, RotateCcw, ShieldCheck, Truck, Flame, Zap, BadgeCheck, TrendingUp, LayoutGrid,
+  ArrowRight, ChevronLeft, ChevronRight, Banknote, RotateCcw, ShieldCheck, Truck, Flame, Zap, BadgeCheck, TrendingUp, LayoutGrid, BookOpen,
 } from 'lucide-react'
 import api, { imgUrl } from '../api'
-import { useStore } from '../context/StoreContext'
+import { useStore, unitPrice } from '../context/StoreContext'
 import ProductCard, { ProductCardSkeleton } from '../components/ProductCard'
-import { Skeleton } from '../components/ui/display'
+import { Skeleton, formatPrice } from '../components/ui/display'
 import { useTitle } from '../components/store/shared'
 import { cn, videoEmbedUrl } from '../lib/utils'
 
@@ -15,7 +15,7 @@ const srcSet = (img, widths) => widths.map((w) => `${imgUrl(img, w, 1)} ${w}w`).
 // Keep in step with the banner preload in index.html
 const HERO_SIZES = '(min-width: 1280px) 944px, (min-width: 1024px) calc(100vw - 336px), 100vw'
 
-const SECTION_IDS = ['hero', 'promise', 'deals', 'categories', 'featured', 'new', 'departments', 'popular']
+const SECTION_IDS = ['hero', 'promise', 'deals', 'categories', 'books', 'featured', 'new', 'departments', 'popular']
 
 // Soft tints that rotate through category tiles and department panels
 const TINTS = ['#FFF1EA', '#E8F5EC', '#E8EFFD', '#FEF3E2', '#F3EAFD', '#E3F4F6', '#FDECEF']
@@ -648,6 +648,97 @@ function Departments({ groups }) {
   ))
 }
 
+/* ---------------------------------------------------------------- books shelf */
+
+// One card per Books sub-category: heading + 2x2 of its books + See More
+function BookCatCard({ group }) {
+  const products = (group.products || []).slice(0, 4)
+  return (
+    <div className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-subtle/40 p-3">
+      <div className="mb-3 flex items-center justify-between gap-2 px-1">
+        <h3 className="truncate text-sm font-semibold tracking-tight">{group.category.name}</h3>
+        <BookOpen className="size-4 shrink-0 text-ink-3" />
+      </div>
+      <div className="grid flex-1 grid-cols-2 gap-2">
+        {products.map((p) => (
+          <Link key={p._id} to={`/product/${p.slug}`} className="group flex min-w-0 flex-col">
+            <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-surface">
+              {p.images?.[0] && (
+                <img
+                  src={imgUrl(p.images[0], 200)}
+                  alt={p.name}
+                  loading="lazy"
+                  width="200"
+                  height="267"
+                  className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                />
+              )}
+            </div>
+            <div className="mt-1.5 line-clamp-2 min-h-[2.2em] text-[11px] font-medium leading-snug text-ink transition-colors group-hover:text-primary-ink">{p.name}</div>
+            <div className="mt-0.5 text-[11px] font-semibold tabular-nums text-ink-2">{formatPrice(unitPrice(p))}</div>
+          </Link>
+        ))}
+      </div>
+      <Link
+        to={`/category/${group.category.slug}`}
+        className="mt-3 inline-flex items-center justify-end gap-1 text-[13px] font-semibold text-primary-ink transition-colors hover:text-primary-dark"
+      >
+        See More <ArrowRight className="size-3.5" />
+      </Link>
+    </div>
+  )
+}
+
+function BooksShelf({ groups, loading }) {
+  const ref = useRef(null)
+  const scrollByCard = (dir) => {
+    const el = ref.current
+    if (!el) return
+    const card = el.querySelector('[data-book-card]')
+    const step = card ? card.offsetWidth + 16 : el.clientWidth * 0.8
+    el.scrollBy({ left: dir * step * 4, behavior: 'smooth' })
+  }
+  if (!loading && !groups?.length) return null
+  return (
+    <Panel className="!p-4 sm:!p-6">
+      <Head icon={BookOpen} title="Books" subtitle="Browse books by genre" to="/category/books" link="View all books" />
+      <div className="relative">
+        <div ref={ref} className="no-scrollbar flex gap-4 overflow-x-auto scroll-smooth pb-1">
+          {loading
+            ? Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="w-[78%] shrink-0 sm:w-[46%] lg:w-[calc(25%-12px)]">
+                  <Skeleton className="h-64 rounded-2xl" />
+                </div>
+              ))
+            : groups.map((g) => (
+                <div key={g.category._id} data-book-card className="w-[78%] shrink-0 sm:w-[46%] lg:w-[calc(25%-12px)]">
+                  <BookCatCard group={g} />
+                </div>
+              ))}
+        </div>
+        {!loading && groups.length > 4 && (
+          <>
+            <button
+              onClick={() => scrollByCard(-1)}
+              aria-label="Previous books"
+              className="absolute -left-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-ink shadow-pop transition-colors hover:border-ink lg:grid"
+            >
+              <ChevronLeft className="size-5" />
+            </button>
+            <button
+              onClick={() => scrollByCard(1)}
+              aria-label="Next books"
+              className="absolute -right-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-ink shadow-pop transition-colors hover:border-ink lg:grid"
+            >
+              <ChevronRight className="size-5" />
+            </button>
+          </>
+        )}
+      </div>
+    </Panel>
+  )
+}
+
 /* ---------------------------------------------------------------- page */
 
 export default function Home() {
@@ -684,6 +775,8 @@ export default function Home() {
         return <Promise />
       case 'categories':
         return <Categories />
+      case 'books':
+        return <BooksShelf groups={data?.books} loading={loading} />
       case 'deals':
         return <Deals products={data?.deals} loading={loading} />
       case 'featured':

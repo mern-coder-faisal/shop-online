@@ -24,6 +24,7 @@ const TABS = [
 const SECTION_LABELS = {
   hero: ['Banner slider', 'Your banners with the category list beside them'],
   categories: ['Shop by category', 'Category tiles'],
+  books: ['Books', 'Book sub-categories with their latest titles'],
   deals: ['Hot deals', 'Products with a sale price, on a dark panel'],
   featured: ['Featured', 'Products marked as featured'],
   promise: ['Store promises', 'Cash on delivery, returns and other reasons to buy'],

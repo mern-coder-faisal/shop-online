@@ -119,8 +119,25 @@ router.get('/home', async (req, res) => {
     )
       .filter((g) => g.products.length >= 4)
       .slice(0, 4);
+    // Books showcase: sub-categories under "Books" with up to 4 products each
+    // (powers the homepage Books carousel — only populated sub-categories are sent)
+    let books = [];
+    const booksCat = await Category.findOne({ slug: 'books', isActive: true }).select('_id').lean();
+    if (booksCat) {
+      const subs = await Category.find({ parent: booksCat._id, isActive: true }).sort({ order: 1, name: 1 }).lean();
+      books = (
+        await Promise.all(
+          subs.map(async (s) => ({
+            category: { _id: s._id, name: s.name, slug: s.slug, image: s.image },
+            products: await Product.find({ ...base, category: s._id }).sort({ sold: -1 }).limit(4).lean(),
+          }))
+        )
+      )
+        .filter((g) => g.products.length > 0)
+        .slice(0, 8);
+    }
     res.set('Cache-Control', 'public, max-age=60');
-    res.json({ featured, isNew, popular, deals, byCategory });
+    res.json({ featured, isNew, popular, deals, byCategory, books });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
