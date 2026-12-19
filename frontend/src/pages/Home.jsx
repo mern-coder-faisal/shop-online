@@ -660,7 +660,7 @@ function BookCatCard({ group, tint }) {
   const tiles = [...own]
   while (tiles.length > 0 && tiles.length < 4) tiles.push(tiles[tiles.length % own.length])
   return (
-    <div className="flex min-h-0 w-full flex-1 flex-col bg-surface p-3">
+    <div className="flex min-h-0 w-full flex-1 flex-col rounded bg-surface p-3">
       <h3 className="mb-3 truncate px-1 text-[15px] font-semibold tracking-tight">{group.category.name}</h3>
       <div className="grid flex-1 grid-cols-2 grid-rows-2 items-start gap-3">
         {tiles.slice(0, 4).map((p, i) => (
