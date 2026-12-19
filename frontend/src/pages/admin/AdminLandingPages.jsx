@@ -55,11 +55,8 @@ function LpSheet({ page, products, onClose, onSaved }) {
   const orderedIds = [...(form.productOrder?.length ? form.productOrder : form.productIds)]
 
   return (
-    <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
-      <div className="flex items-center gap-2 pr-8">
-        <h2 className="text-lg font-semibold">{page ? 'Edit landing page' : 'New landing page'}</h2>
-      </div>
-      <div className="mt-5 space-y-4">
+    <SheetContent title={page ? 'Edit landing page' : 'New landing page'} className="sm:max-w-xl">
+      <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
         <div>
           <Label>Products *</Label>
           <div className="mt-1.5 max-h-56 space-y-1 overflow-y-auto rounded-lg border border-line p-2">
