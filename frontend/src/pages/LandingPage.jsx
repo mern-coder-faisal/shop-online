@@ -566,7 +566,7 @@ export default function LandingPage() {
 
         {/* Order */}
         <section id="order" className="scroll-mt-20 py-8">
-          <div className="mx-auto max-w-2xl">
+          <div className="mx-auto max-w-5xl">
             <div className="mb-5 text-center">
               <h2 className="text-2xl font-bold sm:text-3xl">{page.headline || 'অর্ডার করুন'}</h2>
               {page.subheadline && <p className="mt-1 text-sm text-ink-3">{page.subheadline}</p>}
