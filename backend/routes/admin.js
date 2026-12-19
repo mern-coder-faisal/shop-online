@@ -69,8 +69,17 @@ router.get('/overview', async (req, res, next) => {
         { $limit: 6 },
       ]),
     ]);
-    const cats = await Category.find({ _id: { $in: catAgg.map((c) => c._id) } }).select('name').lean();
+    const cats = await Category.find({ _id: { $in: catAgg.map((c) => c._id) } }).select('name image').lean();
     const catName = Object.fromEntries(cats.map((c) => [String(c._id), c.name]));
+    const catImg = Object.fromEntries(cats.map((c) => [String(c._id), c.image || '']));
+
+    // Order items can lack an image (older orders) — fall back to the product's current photo
+    const missingImg = topProducts.filter((p) => !p.image).map((p) => p._id);
+    if (missingImg.length) {
+      const prods = await Product.find({ _id: { $in: missingImg } }).select('images').lean();
+      const pImg = Object.fromEntries(prods.map((p) => [String(p._id), p.images?.[0] || '']));
+      topProducts.forEach((p) => { if (!p.image) p.image = pImg[String(p._id)] || ''; });
+    }
 
     // Fill empty days so the chart has no gaps
     const byDay = Object.fromEntries(daily.map((d) => [d._id, d]));
@@ -94,7 +103,7 @@ router.get('/overview', async (req, res, next) => {
       recentOrders,
       lowStock,
       topProducts,
-      categories: catAgg.map((c) => ({ name: catName[String(c._id)] || 'Other', revenue: c.revenue })),
+      categories: catAgg.map((c) => ({ name: catName[String(c._id)] || 'Other', revenue: c.revenue, image: catImg[String(c._id)] || '' })),
       attention: { pendingOrders: pendingCount, newLeads: leadsNew, lowStock: lowStock.length },
     });
   } catch (err) {

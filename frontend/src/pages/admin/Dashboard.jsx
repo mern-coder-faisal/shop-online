@@ -399,6 +399,7 @@ export default function Dashboard() {
                       )}
                     >
                       <div className="flex items-center gap-3">
+                        {c.image && <img src={imgUrl(c.image, 80)} alt="" className="size-10 shrink-0 rounded-xl bg-subtle object-cover" />}
                         <span className={cn('grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold', i === 0 ? 'bg-[var(--admin-accent)] text-[#0B1020]' : 'bg-subtle text-ink-2')}>
                           {i === 0 ? <Crown className="size-4" /> : i + 1}
                         </span>
