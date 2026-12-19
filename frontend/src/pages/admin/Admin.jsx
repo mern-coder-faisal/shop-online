@@ -256,7 +256,7 @@ export default function Admin() {
   return (
     <div className="admin-bg min-h-dvh text-[14px]">
       {/* Desktop sidebar navigation (collapsible) */}
-      <aside className={cn('fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-line bg-surface/80 px-4 py-5 backdrop-blur transition-[width] duration-200 lg:flex', collapsed ? 'w-[76px] px-2' : 'w-60')} aria-label="Admin menu">
+      <aside className={cn('fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-line bg-surface/70 px-4 py-5 backdrop-blur-2xl backdrop-saturate-150 transition-[width] duration-200 lg:flex', collapsed ? 'w-[76px] px-2' : 'w-60')} aria-label="Admin menu">
         <div className="flex items-center justify-between gap-1">
           {!collapsed && <Brand />}
           <button

@@ -225,6 +225,14 @@ html[data-admin-theme="light"] {
     var(--color-canvas);
 }
 
+/* Light mode: softer diagonal gradient for a premium feel */
+html[data-admin-theme="light"] .admin-bg {
+  background:
+    radial-gradient(1100px 560px at 12% -10%, rgba(37, 99, 235, 0.1), transparent 60%),
+    radial-gradient(900px 480px at 95% -6%, rgba(198, 244, 50, 0.35), transparent 62%),
+    linear-gradient(155deg, #F8FAFF 0%, #F0F4FB 48%, #E9EEF9 100%);
+}
+
 /* Colour tones for KPI cards, product tiles and activity icons */
 html[data-admin-theme="dark"] .tone-amber { --tone-bg: #2B2111; --tone-bd: #6B4E1A; --tone-ac: #FF7A18; --tone-icbg: rgba(255, 170, 40, 0.18); --tone-icfg: #FFC247; }
 html[data-admin-theme="dark"] .tone-blue  { --tone-bg: #0F2A46; --tone-bd: #1F6AA8; --tone-ac: #1E9BFF; --tone-icbg: rgba(30, 155, 255, 0.2); --tone-icfg: #5DB7FF; }
