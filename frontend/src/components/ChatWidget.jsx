@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  MessageCircle, X, Send, Mic, Volume2, VolumeX, Headset, Loader2, Sparkles, AudioLines,
+  X, Send, Mic, Volume2, VolumeX, Headset, Loader2, AudioLines,
 } from 'lucide-react'
 import api, { errMsg, imgUrl } from '../api'
 import { formatPrice } from './ui/display'
@@ -257,13 +257,13 @@ export default function ChatWidget() {
           {/* header */}
           <div className="flex items-center gap-3 border-b border-line bg-gradient-to-r from-primary to-primary-dark px-4 py-3 text-white">
             <span className="relative grid size-9 place-items-center rounded-full bg-white/20">
-              {busy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+              {busy ? <Loader2 className="size-4 animate-spin" /> : <Headset className="size-4" />}
               {listening && <span className="absolute inset-0 animate-ping rounded-full bg-white/30" />}
             </span>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-semibold">ShopBD Assistant</div>
+              <div className="truncate text-sm font-semibold">ShopBD Support</div>
               <div className="truncate text-[11px] text-white/80">
-                {listening ? 'Shunteschi… bolun' : status === 'live_agent' ? 'Agent ekhon live' : status === 'waiting_for_agent' ? 'Agent er reply er jonne wait korchen' : voiceMode ? 'Voice mode — kotha bollei hobe' : 'AI — Bangla, English, Banglish'}
+                {listening ? 'Shunteschi… bolun' : status === 'live_agent' ? 'Agent ekhon live' : status === 'waiting_for_agent' ? 'Agent er sathe connect hocche' : voiceMode ? 'Voice mode — kotha bollei hobe' : ''}
               </div>
             </div>
             <button
@@ -291,8 +291,8 @@ export default function ChatWidget() {
           <div ref={listRef} className="flex-1 space-y-2.5 overflow-y-auto bg-canvas p-3">
             {messages.length === 0 && (
               <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-                <span className="grid size-12 place-items-center rounded-full bg-primary-soft text-primary-ink"><MessageCircle className="size-5" /></span>
-                <p className="text-sm font-semibold">Hi! Ami ShopBD er assistant.</p>
+                <span className="grid size-12 place-items-center rounded-full bg-primary-soft text-primary-ink"><Headset className="size-5" /></span>
+                <p className="text-sm font-semibold">Hi! ShopBD Support e apnake swagat.</p>
                 <p className="max-w-[260px] text-xs text-ink-2">Price janen, product khuzen — likhun ba <b>voice e bolun</b>. Ba agent er sathe kotha bolun.</p>
                 <button
                   onClick={toggleVoiceMode}
@@ -399,7 +399,7 @@ export default function ChatWidget() {
         aria-label={open ? 'Close chat' : 'Open chat'}
         className="fixed bottom-20 right-4 z-[70] grid size-14 place-items-center rounded-full bg-gradient-to-br from-primary to-primary-dark text-white shadow-lg transition-transform hover:scale-105 sm:bottom-6 sm:right-6"
       >
-        {open ? <X className="size-6" /> : <MessageCircle className="size-6" />}
+        {open ? <X className="size-6" /> : <Headset className="size-6" />}
         {!open && <span className="absolute -right-0.5 -top-0.5 size-3.5 rounded-full border-2 border-surface bg-primary" />}
       </button>
     </>
