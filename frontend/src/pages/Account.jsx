@@ -53,7 +53,7 @@ function AccountNav({ counts, tab, onSelect, onLogout }) {
   return (
     <nav
       aria-label="Account"
-      className="no-scrollbar -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 lg:sticky lg:top-32 lg:mx-0 lg:mb-0 lg:block lg:space-y-1 lg:self-start lg:overflow-visible lg:rounded-[22px] lg:border lg:border-[#D9DDF0] lg:bg-surface lg:p-2.5"
+      className="mb-5 flex flex-wrap gap-2 pb-1 lg:sticky lg:top-32 lg:mx-0 lg:mb-0 lg:block lg:space-y-1 lg:self-start lg:overflow-visible lg:rounded-[22px] lg:border lg:border-[#D9DDF0] lg:bg-surface lg:p-2.5"
     >
       {items.map((it) => {
         const on = it.id === tab
