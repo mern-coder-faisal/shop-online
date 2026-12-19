@@ -199,7 +199,7 @@ function QuickSearch({ open, onOpenChange }) {
   )
 }
 
-const railBtn = 'relative grid size-10 shrink-0 place-items-center rounded-xl text-ink-2 transition-colors hover:bg-subtle hover:text-ink'
+const railBtn = 'relative grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-surface text-ink-2 transition-all hover:border-line-strong hover:text-ink hover:shadow-sm'
 
 export default function Admin() {
   const { user, authReady, logout } = useStore()
