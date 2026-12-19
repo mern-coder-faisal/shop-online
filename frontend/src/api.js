@@ -56,8 +56,8 @@ export const imgUrl = (img, width, fixedDpr) => {
   const url = absolute(img)
   if (!url) return PLACEHOLDER
   if (!width || !/^https:\/\//.test(url) || url.endsWith('.svg')) return url
-  // Keep animated GIFs and backend-hosted uploads untouched (already optimized)
-  if (/\.gif(\?|#|$)/i.test(url) || url.includes('/api/media/')) return url
+  // Keep animated GIFs, Drive links and backend-hosted uploads untouched (already optimized)
+  if (/\.gif(\?|#|$)/i.test(url) || url.includes('/api/media/') || url.includes('drive.google.com')) return url
   // srcset entries pass fixedDpr=1: the browser already picks by pixel density
   const dpr = fixedDpr || (typeof window !== 'undefined' ? Math.min(2, Math.ceil(window.devicePixelRatio || 1)) : 1)
   return `https://wsrv.nl/?url=${encodeURIComponent(url)}&w=${width * dpr}&fit=cover&output=webp&q=78&we`
@@ -65,6 +65,18 @@ export const imgUrl = (img, width, fixedDpr) => {
 
 // Full-size original for zoom / admin previews
 export const rawImg = (img) => absolute(img) || PLACEHOLDER
+
+/** Extract a Google Drive file id from any share/view/download link */
+export const gdriveId = (u) => {
+  const s = String(u || '')
+  return s.match(/\/file\/d\/([\w-]{10,})/)?.[1] || s.match(/[?&]id=([\w-]{10,})/)?.[1] || null
+}
+
+/** Google Drive share link → direct-view URL that browsers/img tags can load */
+export const directMediaUrl = (u) => {
+  const id = gdriveId(u)
+  return id ? `https://drive.google.com/uc?export=view&id=${id}` : u
+}
 
 // Private document (customer NID etc.): needs the admin's token
 export const privateFile = (url) => {

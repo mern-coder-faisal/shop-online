@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ImagePlus, X, Plus, Trash2, GripVertical, Loader2, ExternalLink } from 'lucide-react'
-import api, { imgUrl, errMsg } from '../../api'
+import api, { imgUrl, errMsg, directMediaUrl } from '../../api'
 import { useStore } from '../../context/StoreContext'
 import { Button } from '../../components/ui/button'
 import { Input, Field, NativeSelect } from '../../components/ui/input'
@@ -60,6 +60,7 @@ export default function ProductForm() {
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState({})
   const [dragIdx, setDragIdx] = useState(null)
+  const [imgLink, setImgLink] = useState('')
   const [slug, setSlug] = useState('')
   const fileRef = useRef(null)
 
@@ -106,6 +107,26 @@ export default function ProductForm() {
     } finally {
       setUploading(false)
     }
+  }
+
+  const addImageLink = () => {
+    let u = imgLink.trim()
+    if (!u) return
+    if (!/^https?:\/\//i.test(u)) {
+      showToast('Enter a valid https:// image link', 'error')
+      return
+    }
+    u = directMediaUrl(u)
+    if (form.images.includes(u)) {
+      showToast('That image is already added')
+      return
+    }
+    if (form.images.length >= MAX_IMAGES) {
+      showToast(`Maximum ${MAX_IMAGES} images`, 'error')
+      return
+    }
+    set('images', [...form.images, u])
+    setImgLink('')
   }
 
   const moveImage = (from, to) => {
@@ -292,6 +313,17 @@ export default function ProductForm() {
                 )}
                 <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
               </div>
+              <div className="mt-3 flex gap-2">
+                <Input
+                  value={imgLink}
+                  onChange={(e) => setImgLink(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addImageLink() } }}
+                  placeholder="Or paste an image link — https://… or Google Drive"
+                  className="h-10 flex-1"
+                />
+                <Button type="button" variant="outline" onClick={addImageLink} disabled={!imgLink.trim() || form.images.length >= MAX_IMAGES}>Add link</Button>
+              </div>
+              <p className="mt-2 text-xs text-ink-3">Google Drive share links work too — they are converted automatically. For best quality, upload the file directly.</p>
             </SectionCard>
 
             <SectionCard

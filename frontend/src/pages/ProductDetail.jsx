@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Heart, Truck, RotateCcw, ShieldCheck, Banknote, Star, ImagePlus, X, PackageX, Share2, BookOpen, BookmarkPlus, Users, Tag, Clock, AlertTriangle } from 'lucide-react'
-import api, { imgUrl, rawImg, errMsg } from '../api'
+import api, { imgUrl, rawImg, errMsg, gdriveId, directMediaUrl } from '../api'
 import { useStore, unitPrice } from '../context/StoreContext'
 import { trackEvent } from '../components/MetaPixel'
 import ProductCard from '../components/ProductCard'
@@ -230,7 +230,7 @@ const PROMISE_ICON = { 0: Banknote, 1: RotateCcw, 2: ShieldCheck }
 function OfferCountdown({ endsAt }) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 30000)
+    const t = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(t)
   }, [])
   const ms = new Date(endsAt).getTime() - now
@@ -238,9 +238,11 @@ function OfferCountdown({ endsAt }) {
   const d = Math.floor(ms / 864e5)
   const h = Math.floor((ms % 864e5) / 36e5)
   const m = Math.floor((ms % 36e5) / 6e4)
+  const s = Math.floor((ms % 6e4) / 1e3)
+  const pad = (n) => String(n).padStart(2, '0')
   return (
     <span className="inline-flex items-center gap-1.5 font-medium text-danger tabular-nums">
-      <Clock className="size-4" /> Offer ends in {d > 0 && `${d}d `}{h}h {m}m
+      <Clock className="size-4" /> Offer ends in {d > 0 && `${d}d `}{h}h {pad(m)}m {pad(s)}s
     </span>
   )
 }
@@ -338,6 +340,9 @@ export default function ProductDetail() {
 
   // Book fields — every block below renders only when the admin filled it in
   const book = product.book || {}
+  // Google Drive share links embed via /preview; everything else loads as-is
+  const previewGid = gdriveId(book.previewUrl)
+  const previewSrc = previewGid ? `https://drive.google.com/file/d/${previewGid}/preview` : book.previewUrl
   const wtrTotal = wtrCount ?? book.wantToReadCount ?? 0
   const showWtr = !!book.wantToReadEnabled || wtrTotal > 0
   const bookSpecs = [
@@ -435,8 +440,8 @@ export default function ProductDetail() {
                 <DialogTitle>{book.previewUrl ? 'Sample preview' : product.name}</DialogTitle>
                 {book.previewUrl && (
                   <>
-                    <iframe src={book.previewUrl} title={`Preview: ${product.name}`} className="h-[70dvh] w-full rounded-xl border border-line bg-white" />
-                    <a href={book.previewUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-sm text-ink-3 hover:text-ink">
+                    <iframe src={previewSrc} title={`Preview: ${product.name}`} className="h-[70dvh] w-full rounded-xl border border-line bg-white" />
+                    <a href={directMediaUrl(book.previewUrl)} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-sm text-ink-3 hover:text-ink">
                       <BookOpen className="size-4" /> Open preview in a new tab
                     </a>
                   </>
