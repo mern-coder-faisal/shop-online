@@ -21,6 +21,7 @@ const adminRoutes = require('./routes/admin');
 const leadRoutes = require('./routes/leads');
 const settingRoutes = require('./routes/settings');
 const contentRoutes = require('./routes/content');
+const chatRoutes = require('./routes/chat');
 
 connectDB();
 
@@ -44,6 +45,7 @@ app.use(['/api/auth/forgot', '/api/auth/reset'], limiter(8));
 app.use('/api/orders/track', limiter(40));
 app.post('/api/orders', limiter(20));
 app.post('/api/leads', limiter(30));
+app.use('/api/chat', limiter(60));
 app.use('/api/leads/upload', limiter(10));
 app.use('/api/products/upload', limiter(20));
 
@@ -70,6 +72,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/leads', leadRoutes);
 app.use('/api/settings', settingRoutes);
 app.use('/api/content', contentRoutes);
+app.use('/api/chat', chatRoutes);
 
 app.use('/api', (req, res) => res.status(404).json({ message: 'Not found' }));
 

@@ -13,6 +13,7 @@ import Toasts from './components/Toasts'
 import MobileNav from './components/MobileNav'
 import MetaPixel from './components/MetaPixel'
 import WelcomePopup from './components/WelcomePopup'
+import ChatWidget from './components/ChatWidget'
 
 // Everything except the home page loads on demand
 const Products = lazy(() => import('./pages/Products'))
@@ -41,6 +42,7 @@ const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'))
 const AdminBanners = lazy(() => import('./pages/admin/AdminBanners'))
 const AdminLeads = lazy(() => import('./pages/admin/AdminLeads'))
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'))
+const AdminMessageWeb = lazy(() => import('./pages/admin/AdminMessageWeb'))
 
 export default function App() {
   return (
@@ -65,6 +67,7 @@ export default function App() {
               <Route path="users" element={<AdminUsers />} />
               <Route path="banners" element={<AdminBanners />} />
               <Route path="leads" element={<AdminLeads />} />
+              <Route path="message-web" element={<AdminMessageWeb />} />
               <Route path="settings" element={<AdminSettings />} />
               <Route path="settings/:tab" element={<AdminSettings />} />
             </Route>
@@ -185,6 +188,7 @@ function StoreLayout() {
       <CartDrawer />
       <Toasts />
       <WelcomePopup />
+      <ChatWidget />
       <MetaPixel />
     </div>
   )

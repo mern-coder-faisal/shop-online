@@ -7,6 +7,9 @@ const User = require('../models/User');
 const Order = require('../models/Order');
 const Banner = require('../models/Banner');
 const Attribute = require('../models/Attribute');
+const ChatSession = require('../models/ChatSession');
+const ChatMessage = require('../models/ChatMessage');
+const SupportLead = require('../models/SupportLead');
 
 router.use(protect, admin);
 
@@ -73,6 +76,7 @@ router.get('/overview', async (req, res, next) => {
     const cats = await Category.find({ _id: { $in: catAgg.map((c) => c._id) } }).select('name image').lean();
     const catName = Object.fromEntries(cats.map((c) => [String(c._id), c.name]));
     const catImg = Object.fromEntries(cats.map((c) => [String(c._id), c.image || '']));
+    const chatAgg = await ChatSession.aggregate([{ $group: { _id: null, n: { $sum: '$unreadAdmin' } } }]);
 
     // Order items can lack an image (older orders) — fall back to the product's current photo
     const missingImg = topProducts.filter((p) => !p.image).map((p) => p._id);
@@ -105,7 +109,7 @@ router.get('/overview', async (req, res, next) => {
       lowStock,
       topProducts,
       categories: catAgg.map((c) => ({ name: catName[String(c._id)] || 'Other', revenue: c.revenue, image: catImg[String(c._id)] || '' })),
-      attention: { pendingOrders: pendingCount, newLeads: leadsNew, lowStock: lowStock.length },
+      attention: { pendingOrders: pendingCount, newLeads: leadsNew, lowStock: lowStock.length, chatUnread: chatAgg[0]?.n || 0 },
     });
   } catch (err) {
     next(err);
@@ -461,6 +465,96 @@ router.delete('/banners/:id', async (req, res) => {
     res.json({ message: 'Banner deleted' });
   } catch (err) {
     res.status(500).json({ message: err.message });
+  }
+});
+
+// ---------- Message Web: chat threads & agent leads ----------
+router.get('/chat/threads', async (req, res, next) => {
+  try {
+    const sessions = await ChatSession.find()
+      .sort({ lastMessageAt: -1 })
+      .limit(100)
+      .populate('lead', 'name phone status')
+      .lean();
+    const ids = sessions.map((s) => s._id);
+    const lastMsgs = await ChatMessage.aggregate([
+      { $match: { session: { $in: ids } } },
+      { $sort: { createdAt: -1 } },
+      { $group: { _id: '$session', text: { $first: '$text' }, sender: { $first: '$sender' }, at: { $first: '$createdAt' } } },
+    ]);
+    const lastBy = Object.fromEntries(lastMsgs.map((m) => [String(m._id), m]));
+    res.json(
+      sessions.map((s) => ({
+        ...s,
+        lastMessage: lastBy[String(s._id)] || null,
+      }))
+    );
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/chat/threads/:id', async (req, res, next) => {
+  try {
+    const session = await ChatSession.findById(req.params.id).populate('lead', 'name phone status').lean();
+    if (!session) return res.status(404).json({ message: 'Thread not found' });
+    const messages = await ChatMessage.find({ session: session._id }).sort({ createdAt: 1 }).limit(300).lean();
+    await ChatSession.updateOne({ _id: session._id }, { $set: { unreadAdmin: 0 } });
+    res.json({ session, messages });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/chat/threads/:id/reply', async (req, res, next) => {
+  try {
+    const session = await ChatSession.findById(req.params.id);
+    if (!session) return res.status(404).json({ message: 'Thread not found' });
+    const text = String(req.body.text || '').trim().slice(0, 2000);
+    if (!text) return res.status(400).json({ message: 'Message is empty' });
+    await ChatMessage.create({ session: session._id, sender: 'admin', text });
+    if (session.status === 'waiting_for_agent') session.status = 'live_agent';
+    session.lastMessageAt = new Date();
+    session.unreadVisitor += 1;
+    await session.save();
+    if (session.lead) await SupportLead.updateOne({ _id: session.lead }, { $set: { status: 'contacted' } });
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/chat/threads/:id/close', async (req, res, next) => {
+  try {
+    const session = await ChatSession.findByIdAndUpdate(req.params.id, { $set: { status: 'closed' } }, { new: true });
+    if (!session) return res.status(404).json({ message: 'Thread not found' });
+    if (session.lead) await SupportLead.updateOne({ _id: session.lead }, { $set: { status: 'resolved' } });
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/chat/leads', async (req, res, next) => {
+  try {
+    const status = String(req.query.status || '');
+    const q = status && ['new', 'contacted', 'resolved'].includes(status) ? { status } : {};
+    const leads = await SupportLead.find(q).sort({ createdAt: -1 }).limit(200).populate('session', 'sessionId status').lean();
+    res.json(leads);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/chat/leads/:id', async (req, res, next) => {
+  try {
+    const status = String(req.body.status || '');
+    if (!['new', 'contacted', 'resolved'].includes(status)) return res.status(400).json({ message: 'Invalid status' });
+    const lead = await SupportLead.findByIdAndUpdate(req.params.id, { $set: { status } }, { new: true });
+    if (!lead) return res.status(404).json({ message: 'Lead not found' });
+    res.json(lead);
+  } catch (err) {
+    next(err);
   }
 });
 

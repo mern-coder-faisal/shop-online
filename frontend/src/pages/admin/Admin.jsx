@@ -3,7 +3,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react
 import {
   ShoppingCart, PhoneCall, Settings, ExternalLink, LogOut, Search, Loader2, User as UserIcon,
   CornerDownLeft, Bell, Sun, Moon, Plus, PackageX, LayoutDashboard, Package, FolderTree, Layers, Users, Image,
-  PanelLeftClose, PanelLeftOpen,
+  PanelLeftClose, PanelLeftOpen, MessageCircle,
 } from 'lucide-react'
 import api, { imgUrl } from '../../api'
 import { useStore } from '../../context/StoreContext'
@@ -24,6 +24,7 @@ const NAV = [
   { to: '/admin/users', label: 'Customers', icon: Users },
   { to: '/admin/banners', label: 'Banners', icon: Image },
   { to: '/admin/leads', label: 'Leads', count: 'newLeads', icon: PhoneCall },
+  { to: '/admin/message-web', label: 'Message Web', count: 'chatUnread', icon: MessageCircle },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
 ]
 
@@ -38,6 +39,7 @@ const TITLES = [
   [/^\/admin\/users/, 'Customers'],
   [/^\/admin\/banners/, 'Banners'],
   [/^\/admin\/leads/, 'Leads'],
+  [/^\/admin\/message-web/, 'Message Web'],
   [/^\/admin\/settings/, 'Site settings'],
 ]
 
@@ -357,6 +359,9 @@ export default function Admin() {
                   )}
                   {counts.lowStock > 0 && (
                     <DropdownMenuItem asChild><Link to="/admin/products?stock=low"><PackageX /> {counts.lowStock} low on stock</Link></DropdownMenuItem>
+                  )}
+                  {counts.chatUnread > 0 && (
+                    <DropdownMenuItem asChild><Link to="/admin/message-web"><MessageCircle /> {counts.chatUnread} unread chat message{counts.chatUnread === 1 ? '' : 's'}</Link></DropdownMenuItem>
                   )}
                 </>
               )}
