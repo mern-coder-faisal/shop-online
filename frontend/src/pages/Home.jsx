@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  ArrowRight, ChevronLeft, ChevronRight, Banknote, RotateCcw, ShieldCheck, Truck, Flame, Zap, BadgeCheck, TrendingUp, LayoutGrid, BookOpen,
+  ArrowRight, ChevronLeft, ChevronRight, Banknote, RotateCcw, ShieldCheck, Truck, Flame, Zap, BadgeCheck, TrendingUp, LayoutGrid,
 } from 'lucide-react'
 import api, { imgUrl } from '../api'
-import { useStore, unitPrice } from '../context/StoreContext'
+import { useStore } from '../context/StoreContext'
 import ProductCard, { ProductCardSkeleton } from '../components/ProductCard'
-import { Skeleton, formatPrice } from '../components/ui/display'
+import { Skeleton } from '../components/ui/display'
 import { useTitle } from '../components/store/shared'
 import { cn, videoEmbedUrl } from '../lib/utils'
 
@@ -650,44 +650,52 @@ function Departments({ groups }) {
 
 /* ---------------------------------------------------------------- books shelf */
 
-// One card per Books sub-category: heading + 2x2 of its books + See More
-function BookCatCard({ group }) {
-  const products = (group.products || []).slice(0, 4)
+// Soft pastel tile behind each book cover — cycles per grid position
+const BOOK_TINTS = ['#E2EEFB', '#E9F5FE', '#F1F2F4', '#E3F6EC']
+
+// One card per Books sub-category: title + 2x2 book tiles + See More.
+// Only this sub-category's own books are shown (cycled if fewer than 4).
+function BookCatCard({ group, tint }) {
+  const own = group.products || []
+  const tiles = [...own]
+  while (tiles.length > 0 && tiles.length < 4) tiles.push(tiles[tiles.length % own.length])
   return (
-    <div className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-subtle/40 p-3">
-      <div className="mb-3 flex items-center justify-between gap-2 px-1">
-        <h3 className="truncate text-sm font-semibold tracking-tight">{group.category.name}</h3>
-        <BookOpen className="size-4 shrink-0 text-ink-3" />
-      </div>
-      <div className="grid flex-1 grid-cols-2 gap-2">
-        {products.map((p) => (
-          <Link key={p._id} to={`/product/${p.slug}`} className="group flex min-w-0 flex-col">
-            <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-surface">
+    <div className="flex min-h-0 w-full flex-1 flex-col rounded-xl border border-line bg-surface p-3 shadow-sm">
+      <h3 className="mb-3 truncate px-1 text-[15px] font-semibold tracking-tight">{group.category.name}</h3>
+      <div className="grid flex-1 grid-cols-2 grid-rows-2 items-start gap-3">
+        {tiles.slice(0, 4).map((p, i) => (
+          <Link key={`${p._id}-${i}`} to={`/product/${p.slug}`} className="group flex min-w-0 flex-col">
+            <div
+              className="flex h-40 w-full shrink-0 items-center justify-center rounded-lg p-2.5 transition-transform duration-300 group-hover:-translate-y-0.5 sm:h-44"
+              style={{ background: tint }}
+            >
               {p.images?.[0] && (
                 <img
-                  src={imgUrl(p.images[0], 200)}
+                  src={imgUrl(p.images[0], 160)}
                   alt={p.name}
                   loading="lazy"
-                  width="200"
-                  height="267"
-                  className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                  width="160"
+                  height="200"
+                  className="mx-auto h-full w-full object-contain drop-shadow-sm transition-transform duration-300 group-hover:scale-[1.05]"
                 />
               )}
             </div>
-            <div className="mt-1.5 line-clamp-2 min-h-[2.2em] text-[11px] font-medium leading-snug text-ink transition-colors group-hover:text-primary-ink">{p.name}</div>
-            <div className="mt-0.5 text-[11px] font-semibold tabular-nums text-ink-2">{formatPrice(unitPrice(p))}</div>
+            <div className="mt-1.5 line-clamp-2 min-h-[2.5rem] px-0.5 text-[11px] font-medium leading-5 text-ink-2 transition-colors group-hover:text-ink">{p.name}</div>
           </Link>
         ))}
       </div>
       <Link
         to={`/category/${group.category.slug}`}
-        className="mt-3 inline-flex items-center justify-end gap-1 text-[13px] font-semibold text-primary-ink transition-colors hover:text-primary-dark"
+        className="mt-auto inline-flex items-center gap-1 self-start px-1 pt-3 text-[13px] font-semibold text-primary-ink transition-colors hover:text-primary-dark"
       >
         See More <ArrowRight className="size-3.5" />
       </Link>
     </div>
   )
 }
+
+const BOOK_ARROW_BTN =
+  'hidden size-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink shadow-pop transition-colors hover:border-ink lg:grid'
 
 function BooksShelf({ groups, loading }) {
   const ref = useRef(null)
@@ -699,43 +707,35 @@ function BooksShelf({ groups, loading }) {
     el.scrollBy({ left: dir * step * 4, behavior: 'smooth' })
   }
   if (!loading && !groups?.length) return null
+  const showArrows = loading || (groups?.length || 0) > 4
   return (
-    <Panel className="!p-4 sm:!p-6">
-      <Head icon={BookOpen} title="Books" subtitle="Browse books by genre" to="/category/books" link="View all books" />
-      <div className="relative">
-        <div ref={ref} className="no-scrollbar flex gap-4 overflow-x-auto scroll-smooth pb-1">
+    <section aria-label="Books">
+      <div className="flex items-center gap-3">
+        {showArrows && (
+          <button onClick={() => scrollByCard(-1)} aria-label="Previous books" className={BOOK_ARROW_BTN}>
+            <ChevronLeft className="size-5" />
+          </button>
+        )}
+        <div ref={ref} className="no-scrollbar flex min-w-0 flex-1 gap-4 overflow-x-auto scroll-smooth pb-1">
           {loading
             ? Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="w-[78%] shrink-0 sm:w-[46%] lg:w-[calc(25%-12px)]">
-                  <Skeleton className="h-64 rounded-2xl" />
+                  <Skeleton className="h-72 rounded-2xl" />
                 </div>
               ))
-            : groups.map((g) => (
-                <div key={g.category._id} data-book-card className="w-[78%] shrink-0 sm:w-[46%] lg:w-[calc(25%-12px)]">
-                  <BookCatCard group={g} />
+            : groups.map((g, i) => (
+                <div key={g.category._id} data-book-card className="flex w-[78%] shrink-0 sm:w-[46%] lg:w-[calc(25%-12px)]">
+                  <BookCatCard group={g} tint={BOOK_TINTS[i % BOOK_TINTS.length]} />
                 </div>
               ))}
         </div>
-        {!loading && groups.length > 4 && (
-          <>
-            <button
-              onClick={() => scrollByCard(-1)}
-              aria-label="Previous books"
-              className="absolute -left-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-ink shadow-pop transition-colors hover:border-ink lg:grid"
-            >
-              <ChevronLeft className="size-5" />
-            </button>
-            <button
-              onClick={() => scrollByCard(1)}
-              aria-label="Next books"
-              className="absolute -right-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-ink shadow-pop transition-colors hover:border-ink lg:grid"
-            >
-              <ChevronRight className="size-5" />
-            </button>
-          </>
+        {showArrows && (
+          <button onClick={() => scrollByCard(1)} aria-label="Next books" className={BOOK_ARROW_BTN}>
+            <ChevronRight className="size-5" />
+          </button>
         )}
       </div>
-    </Panel>
+    </section>
   )
 }
 
