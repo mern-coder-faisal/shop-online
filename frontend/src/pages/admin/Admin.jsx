@@ -330,14 +330,14 @@ export default function Admin() {
       </header>
 
       {/* Mobile / tablet: scrolling pill navigation */}
-      <div className="mx-auto w-full max-w-[1680px] px-3 pb-2 sm:px-6 lg:hidden">
+      <div className="mx-auto w-full max-w-[1580px] px-3 pb-2 sm:px-6 lg:hidden">
         <PillNav
           counts={counts}
           className="no-scrollbar flex gap-1 overflow-x-auto rounded-full border border-line bg-surface/70 p-1 backdrop-blur"
         />
       </div>
 
-      <main ref={mainRef} className="mx-auto w-full max-w-[1680px] px-3 pb-14 pt-3 sm:px-6">
+      <main ref={mainRef} className="mx-auto w-full max-w-[1580px] px-3 pb-14 pt-3 sm:px-6">
         <Outlet context={{ refreshCounts, counts }} />
       </main>
 
