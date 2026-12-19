@@ -5,6 +5,8 @@ import {
   Clock, CheckCircle2, Package, Truck, PackageCheck, XCircle, PhoneCall, PackageX, Crown, Eye,
 } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import ResponsiveGridLayout, { useContainerWidth, verticalCompactor } from 'react-grid-layout'
+import 'react-grid-layout/css/styles.css'
 import api, { imgUrl } from '../../api'
 import { Skeleton, formatPrice } from '../../components/ui/misc'
 import { ErrorState, ORDER_STATUS, STATUS_ORDER, timeAgo } from '../../components/admin/kit'
@@ -48,7 +50,7 @@ function Kpi({ tone, icon: Icon, label, value, change, ratio = 0, prev, loading,
   const up = change > 0
   const flat = !change
   return (
-    <div className={cn('tone-' + tone, 'rounded-[22px] border border-[var(--tone-bd)] bg-[var(--tone-bg)] p-4 sm:p-5')}>
+    <div className={cn('tone-' + tone, 'flex h-full flex-col rounded-[22px] border border-[var(--tone-bd)] bg-[var(--tone-bg)] p-4 sm:p-5')}>
       <div className="flex items-start justify-between gap-3">
         <span className="text-[13px] font-semibold">{label}</span>
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--tone-icbg)] text-[var(--tone-icfg)]">
@@ -77,7 +79,7 @@ function Kpi({ tone, icon: Icon, label, value, change, ratio = 0, prev, loading,
 
 function Panel({ title, sub, action, children, className }) {
   return (
-    <section className={cn('flex min-w-0 flex-col rounded-[24px] border border-line bg-surface', className)}>
+    <section className={cn('flex h-full min-w-0 flex-col rounded-[24px] border border-line bg-surface', className)}>
       <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-5 sm:px-6">
         <div className="min-w-0">
           <h2 className="text-base font-semibold tracking-tight">{title}</h2>
@@ -85,7 +87,7 @@ function Panel({ title, sub, action, children, className }) {
         </div>
         {action}
       </div>
-      <div className="flex-1">{children}</div>
+      <div className="flex min-h-0 flex-1 flex-col">{children}</div>
     </section>
   )
 }
@@ -119,12 +121,63 @@ function Ring({ pct }) {
   )
 }
 
+/* ---------- Resizable dashboard grid ---------- */
+const GRID_KEY = 'admin-dash-layouts'
+const BP = { lg: 1200, md: 996, sm: 768, xs: 480 }
+const COLS = { lg: 12, md: 10, sm: 6, xs: 4 }
+const ORDER = ['kpi-rev', 'kpi-ord', 'kpi-aov', 'kpi-cus', 'chart', 'delivery', 'status', 'attention', 'orders', 'products', 'category', 'lowstock', 'activity']
+const LG_LAYOUT = [
+  { i: 'kpi-rev', x: 0, y: 0, w: 3, h: 2 },
+  { i: 'kpi-ord', x: 3, y: 0, w: 3, h: 2 },
+  { i: 'kpi-aov', x: 6, y: 0, w: 3, h: 2 },
+  { i: 'kpi-cus', x: 9, y: 0, w: 3, h: 2 },
+  { i: 'chart', x: 0, y: 2, w: 7, h: 4 },
+  { i: 'delivery', x: 7, y: 2, w: 2, h: 4 },
+  { i: 'status', x: 9, y: 2, w: 3, h: 4 },
+  { i: 'attention', x: 0, y: 6, w: 8, h: 2 },
+  { i: 'orders', x: 8, y: 6, w: 4, h: 4 },
+  { i: 'products', x: 0, y: 8, w: 8, h: 4 },
+  { i: 'category', x: 8, y: 10, w: 4, h: 4 },
+  { i: 'lowstock', x: 0, y: 12, w: 8, h: 3 },
+  { i: 'activity', x: 0, y: 15, w: 12, h: 3 },
+]
+const MOB_H = { 'kpi-rev': 2, 'kpi-ord': 2, 'kpi-aov': 2, 'kpi-cus': 2, chart: 3, delivery: 3, status: 4, attention: 2, orders: 5, products: 4, category: 4, lowstock: 3, activity: 3 }
+
+function stackedLayout(cols) {
+  let y = 0
+  return ORDER.map((k) => {
+    const it = { i: k, x: 0, y, w: cols, h: MOB_H[k] || 3 }
+    y += it.h
+    return it
+  })
+}
+
+function defaultLayouts() {
+  return { lg: LG_LAYOUT, md: stackedLayout(10), sm: stackedLayout(6), xs: stackedLayout(4) }
+}
+
+function loadLayouts() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(GRID_KEY) || 'null')
+    if (Array.isArray(saved?.lg) && saved.lg.length) {
+      const lg = saved.lg
+        .filter((it) => ORDER.includes(it.i))
+        .map((it) => ({ ...it, x: Math.max(0, it.x | 0), y: Math.max(0, it.y | 0), w: Math.min(12, Math.max(1, it.w | 0)), h: Math.min(12, Math.max(1, it.h | 0)) }))
+      return { lg, md: stackedLayout(10), sm: stackedLayout(6), xs: stackedLayout(4) }
+    }
+  } catch { /* ignore */ }
+  return defaultLayouts()
+}
+
 export default function Dashboard() {
   const { user } = useStore()
   const [days, setDays] = useState(30)
   const [data, setData] = useState(null)
   const [error, setError] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [bp, setBp] = useState('lg')
+  const [layouts, setLayouts] = useState(loadLayouts)
+  const { width: gridWidth, containerRef: gridRef, mounted: gridMounted } = useContainerWidth()
 
   const load = useCallback(() => {
     setLoading(true)
@@ -161,6 +214,359 @@ export default function Dashboard() {
   const cus = k && compare(k.customers.value, k.customers.change)
   const num = (n) => Math.round(n).toLocaleString('en-IN')
 
+  const attentionTiles = [
+    { to: '/admin/orders?status=pending', icon: Clock, label: 'Pending orders', sub: 'Waiting for confirmation', n: att.pendingOrders },
+    { to: '/admin/leads', icon: PhoneCall, label: 'New leads', sub: 'Customers to call back', n: att.newLeads },
+    { to: '/admin/products?stock=low', icon: PackageX, label: 'Low stock', sub: 'Products to restock', n: att.lowStock },
+  ]
+
+  const widgets = [
+    {
+      key: 'kpi-rev',
+      node: <Kpi tone="amber" icon={Wallet} label={`Revenue · ${days} days`} days={days} loading={!ready}
+        value={k && formatPrice(k.revenue.value)} change={k?.revenue.change} ratio={rev?.ratio} prev={rev && formatPrice(rev.prev)} />,
+    },
+    {
+      key: 'kpi-ord',
+      node: <Kpi tone="blue" icon={ShoppingCart} label="Orders" days={days} loading={!ready}
+        value={k?.orders.value.toLocaleString('en-IN')} change={k?.orders.change} ratio={ord?.ratio} prev={ord && num(ord.prev)} />,
+    },
+    {
+      key: 'kpi-aov',
+      node: <Kpi tone="teal" icon={Receipt} label="Average order" days={days} loading={!ready}
+        value={k && formatPrice(k.aov.value)} change={k?.aov.change} ratio={aov?.ratio} prev={aov && formatPrice(aov.prev)} />,
+    },
+    {
+      key: 'kpi-cus',
+      node: <Kpi tone="rose" icon={Users} label="New customers" days={days} loading={!ready}
+        value={k?.customers.value.toLocaleString('en-IN')} change={k?.customers.change} ratio={cus?.ratio} prev={cus && num(cus.prev)} />,
+    },
+    {
+      key: 'chart',
+      node: (
+        <Panel
+          title="Revenue statistics"
+          sub={`Daily revenue · last ${days} days`}
+          action={
+            <div className="hidden items-center gap-4 text-xs text-ink-2 sm:flex">
+              <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary" /> Above average</span>
+              <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-[var(--bar)]" /> Below average</span>
+            </div>
+          }
+          className="h-full"
+        >
+          <div className="flex h-full min-h-0 flex-col">
+            <div className="min-h-0 flex-1 px-3 sm:px-5">
+              {!ready ? (
+                <Skeleton className="h-full min-h-[240px] rounded-2xl" />
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={series} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="18%">
+                    <CartesianGrid vertical={false} stroke="var(--color-line)" />
+                    <XAxis dataKey="date" tickFormatter={shortDate} tick={{ fontSize: 11, fill: 'var(--color-ink-3)' }} axisLine={false} tickLine={false} minTickGap={24} />
+                    <YAxis tickFormatter={compact} tick={{ fontSize: 11, fill: 'var(--color-ink-3)' }} axisLine={false} tickLine={false} width={44} />
+                    <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(127,127,127,0.1)' }} />
+                    <Bar dataKey="revenue" radius={[4, 4, 0, 0]} maxBarSize={22}>
+                      {series.map((d) => (
+                        <Cell key={d.date} fill={d.revenue >= avgRevenue && d.revenue > 0 ? 'var(--color-primary)' : 'var(--bar)'} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+            <p className="px-5 pb-5 pt-3 text-[13px] text-ink-3 sm:px-6">
+              {ready && k
+                ? <>{days} days: <b className="text-ink">{formatPrice(k.revenue.value)}</b> revenue from <b className="text-ink">{k.orders.value.toLocaleString('en-IN')}</b> orders · {aboveAvg} of {series.length} days above average</>
+                : ' '}
+            </p>
+          </div>
+        </Panel>
+      ),
+    },
+    {
+      key: 'delivery',
+      node: (
+        <Panel title="Delivery rate" sub="Delivered of active orders" className="h-full">
+          <div className="flex h-full flex-col items-center justify-center px-5 pb-5">
+            {!ready ? (
+              <Skeleton className="size-44 rounded-full sm:size-48" />
+            ) : (
+              <div className="relative">
+                <Ring pct={deliveredPct} />
+                <div className="absolute inset-0 grid place-content-center text-center">
+                  <div className="text-4xl font-semibold tracking-tight tabular-nums">{Math.round(deliveredPct * 100)}%</div>
+                  <div className="text-xs text-ink-3">delivered</div>
+                </div>
+              </div>
+            )}
+            <div className="mt-4 grid w-full grid-cols-3 text-center">
+              {[
+                ['Delivered', status.delivered || 0],
+                ['Active', active],
+                ['Pending', status.pending || 0],
+              ].map(([l, v]) => (
+                <div key={l}>
+                  <div className="text-xs text-ink-3">{l}</div>
+                  <div className="mt-0.5 text-lg font-semibold tabular-nums">{ready ? v : '–'}</div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 w-full rounded-xl bg-subtle py-2.5 text-center text-[13px] text-ink-2">
+              {ready ? (att.pendingOrders > 0 ? `${att.pendingOrders} waiting for confirmation` : 'Nothing waiting for confirmation') : ' '}
+            </div>
+          </div>
+        </Panel>
+      ),
+    },
+    {
+      key: 'status',
+      node: (
+        <Panel title="Orders by status" sub={ready ? `${totalStatus.toLocaleString('en-IN')} orders in ${days} days` : undefined} action={<ViewAll to="/admin/orders" />} className="h-full">
+          <div className="flex min-h-0 flex-1 flex-col px-5 pb-5 sm:px-6">
+            {!ready ? (
+              <div className="space-y-3"><Skeleton className="h-10" />{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-6" />)}</div>
+            ) : totalStatus === 0 ? (
+              <p className="py-10 text-center text-sm text-ink-3">No orders in this period.</p>
+            ) : (
+              <>
+                <div className="flex h-10 gap-1.5">
+                  {STATUS_ORDER.filter((st) => status[st] > 0).map((st) => (
+                    <Link
+                      key={st}
+                      to={`/admin/orders?status=${st}`}
+                      title={`${ORDER_STATUS[st].label}: ${status[st]}`}
+                      className="min-w-2 rounded-xl transition-[filter] hover:brightness-110"
+                      style={{ flexGrow: status[st], flexBasis: 0, background: STATUS_COLOR[st] }}
+                    />
+                  ))}
+                </div>
+                <ul className="mt-4 divide-y divide-line overflow-y-auto text-[13px]">
+                  {STATUS_ORDER.map((st) => (
+                    <li key={st}>
+                      <Link to={`/admin/orders?status=${st}`} className="flex items-center gap-3 py-2.5 hover:text-ink">
+                        <span className="size-2.5 shrink-0 rounded-full" style={{ background: STATUS_COLOR[st] }} />
+                        <span className="flex-1 text-ink-2">{ORDER_STATUS[st].label}</span>
+                        <span className="font-semibold tabular-nums">{status[st] || 0}</span>
+                        <span className="w-10 text-right tabular-nums text-ink-3">{Math.round(((status[st] || 0) / totalStatus) * 100)}%</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        </Panel>
+      ),
+    },
+    {
+      key: 'attention',
+      node: (
+        <Panel title="Needs attention" sub="Things waiting for you right now" className="h-full">
+          <div className="grid h-full content-start gap-3 overflow-y-auto px-5 pb-5 sm:grid-cols-3 sm:px-6">
+            {attentionTiles.map((a) => {
+              const hot = a.n > 0
+              return (
+                <Link
+                  key={a.label}
+                  to={a.to}
+                  className={cn(
+                    'group rounded-[20px] border p-4 transition-colors',
+                    hot
+                      ? 'border-[var(--admin-accent)] bg-[color-mix(in_oklab,var(--admin-accent)_8%,var(--color-surface))]'
+                      : 'border-line bg-subtle/60 hover:border-line-strong'
+                  )}
+                >
+                  <div className="flex items-center gap-2 text-[13px] text-ink-2">
+                    <span className={cn('size-2 rounded-full', hot ? 'bg-[var(--admin-accent)]' : 'bg-ink-3')} />
+                    {a.label}
+                    <a.icon className="ml-auto size-4 text-ink-3" />
+                  </div>
+                  <div className="mt-2 text-4xl font-semibold leading-none tracking-tight tabular-nums">{ready ? a.n || 0 : '–'}</div>
+                  <div className="mt-2 flex items-center justify-between text-xs text-ink-3">
+                    {a.sub}
+                    <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </div>
+                </Link>
+              )
+            })}
+          </div>
+        </Panel>
+      ),
+    },
+    {
+      key: 'orders',
+      node: (
+        <Panel title="Recent orders" sub="Latest customers" action={<ViewAll to="/admin/orders" />} className="h-full">
+          <ul className="h-full space-y-2.5 overflow-y-auto px-4 pb-4 sm:px-5 sm:pb-5">
+            {!ready
+              ? Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-2xl" />)
+              : recentOrders.length === 0
+                ? <p className="py-10 text-center text-sm text-ink-3">No orders yet.</p>
+                : recentOrders.map((o) => {
+                    const addr = [o.shippingAddress?.address, o.shippingAddress?.city].filter(Boolean).join(', ')
+                    return (
+                      <li key={o._id} className="flex items-center gap-3 rounded-2xl border border-line bg-subtle/50 px-3 py-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-[13px] font-semibold">{o.shippingAddress?.name || 'Guest'}</div>
+                          <div className="truncate text-xs text-ink-3">
+                            {[o.shippingAddress?.phone, addr].filter(Boolean).join(' · ') || 'No address'}
+                          </div>
+                        </div>
+                        <span className="shrink-0 text-[13px] font-semibold tabular-nums">{formatPrice(o.total)}</span>
+                        <Link
+                          to={`/admin/orders?open=${o._id}`}
+                          aria-label={`View order ${o.orderId}`}
+                          className="grid size-8 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+                        >
+                          <Eye className="size-4" />
+                        </Link>
+                      </li>
+                    )
+                  })}
+          </ul>
+        </Panel>
+      ),
+    },
+    {
+      key: 'products',
+      node: (
+        <Panel title="Top products" sub="by revenue" action={<ViewAll to="/admin/products" />} className="h-full">
+          <div className="grid h-full auto-rows-min grid-cols-2 content-start gap-3 overflow-y-auto px-4 pb-4 sm:grid-cols-3 sm:px-5 sm:pb-5">
+            {!ready
+              ? Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-[20px]" />)
+              : topProducts.length === 0
+                ? <p className="col-span-full py-10 text-center text-sm text-ink-3">No sales in this period.</p>
+                : topProducts.map((p, i) => (
+                    <Link
+                      key={p._id || i}
+                      to={p._id ? `/admin/products/${p._id}/edit` : '/admin/products'}
+                      className={cn('tone-' + (i < 2 ? 'amber' : 'slate'), 'flex min-w-0 flex-col rounded-[20px] border border-[var(--tone-bd)] bg-[var(--tone-bg)] p-3 transition-[filter] hover:brightness-110')}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="rounded-full bg-[var(--tone-icbg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--tone-icfg)]">#{i + 1}</span>
+                        <img src={imgUrl(p.image, 80)} alt="" className="size-8 rounded-full bg-subtle object-cover" />
+                      </div>
+                      <div className="mt-2 line-clamp-2 min-h-[2.4em] text-[12px] font-semibold leading-snug">{p.name}</div>
+                      <div className="mt-auto pt-3 text-lg font-bold tracking-tight tabular-nums">{formatPrice(p.revenue)}</div>
+                      <div className="text-[11px] text-ink-2 tabular-nums">{p.qty} sold</div>
+                      <Ticks value={p.qty / maxQty} count={20} className="mt-2 h-3.5" />
+                    </Link>
+                  ))}
+          </div>
+        </Panel>
+      ),
+    },
+    {
+      key: 'category',
+      node: (
+        <Panel title="Sales by category" sub={`Revenue share · last ${days} days`} className="h-full">
+          <ul className="h-full space-y-2.5 overflow-y-auto px-4 pb-4 sm:px-5 sm:pb-5">
+            {!ready ? (
+              Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-2xl" />)
+            ) : categories.length === 0 ? (
+              <p className="py-10 text-center text-sm text-ink-3">No sales in this period.</p>
+            ) : (
+              categories.map((c, i) => (
+                <li
+                  key={c.name}
+                  className={cn(
+                    'tone-slate rounded-2xl border px-4 py-3',
+                    i === 0 ? 'border-[var(--admin-accent)] bg-[color-mix(in_oklab,var(--admin-accent)_8%,var(--color-surface))]' : 'border-line bg-subtle/50'
+                  )}
+                >
+                  <div className="flex items-center gap-3">
+                    {c.image && <img src={imgUrl(c.image, 80)} alt="" className="size-10 shrink-0 rounded-xl bg-subtle object-cover" />}
+                    <span className={cn('grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold', i === 0 ? 'bg-[var(--admin-accent)] text-[#0B1020]' : 'bg-subtle text-ink-2')}>
+                      {i === 0 ? <Crown className="size-4" /> : i + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[14px] font-semibold">{c.name}</div>
+                      <div className="text-xs text-ink-3 tabular-nums">{Math.round((c.revenue / catTotal) * 100)}% of sales</div>
+                    </div>
+                    <div className="text-[15px] font-bold tabular-nums">{formatPrice(c.revenue)}</div>
+                  </div>
+                  <Ticks value={c.revenue / maxCat} count={44} className="mt-3 h-3.5" />
+                </li>
+              ))
+            )}
+          </ul>
+        </Panel>
+      ),
+    },
+    {
+      key: 'lowstock',
+      node: (
+        <Panel title="Low stock" sub="Restock these soon" action={<ViewAll to="/admin/products?stock=low" />} className="h-full">
+          <div className="flex h-full flex-col px-4 pb-4 sm:px-5 sm:pb-5">
+            <ul className="flex-1 space-y-2 overflow-y-auto">
+              {!ready ? (
+                Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-14 rounded-2xl" />)
+              ) : !(data.lowStock || []).length ? (
+                <p className="py-10 text-center text-sm text-ink-3">All products are well stocked.</p>
+              ) : (
+                data.lowStock.map((p) => (
+                  <li key={p._id}>
+                    <Link to={`/admin/products/${p._id}/edit`} className="flex items-center gap-3 rounded-2xl bg-subtle/60 px-3 py-2.5 transition-colors hover:bg-subtle">
+                      <img src={imgUrl(p.images?.[0], 80)} alt="" className="size-10 rounded-xl bg-subtle object-cover" />
+                      <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{p.name}</span>
+                      <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-semibold tabular-nums', p.stock <= 0 ? 'bg-danger-soft text-danger' : 'bg-warning-soft text-warning')}>
+                        {p.stock <= 0 ? 'Out of stock' : `${p.stock} left`}
+                      </span>
+                    </Link>
+                  </li>
+                ))
+              )}
+            </ul>
+            <Link
+              to="/admin/products?stock=low"
+              className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[var(--admin-accent)] px-5 text-sm font-semibold text-[#0B1020] transition-[filter] hover:brightness-105"
+            >
+              Manage stock <ArrowRight className="size-4" />
+            </Link>
+          </div>
+        </Panel>
+      ),
+    },
+    {
+      key: 'activity',
+      node: (
+        <Panel title="Recent activity" sub="Latest orders from your store" action={<ViewAll to="/admin/orders" />} className="h-full">
+          <ul className="h-full space-y-2.5 overflow-y-auto px-4 pb-4 sm:px-5 sm:pb-5">
+            {!ready ? (
+              Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-2xl" />)
+            ) : !(data.recentOrders || []).length ? (
+              <p className="py-10 text-center text-sm text-ink-3">No orders yet.</p>
+            ) : (
+              data.recentOrders.map((o) => {
+                const Icon = STATUS_ICON[o.status] || Package
+                return (
+                  <li key={o._id}>
+                    <Link
+                      to={`/admin/orders?open=${o._id}`}
+                      className="flex items-center gap-3 rounded-2xl border border-line bg-subtle/50 px-3 py-3 transition-colors hover:border-line-strong sm:gap-4 sm:px-4"
+                    >
+                      <span className={cn('tone-' + (STATUS_TONE[o.status] || 'slate'), 'grid size-10 shrink-0 place-items-center rounded-full bg-[var(--tone-icbg)] text-[var(--tone-icfg)]')}>
+                        <Icon className="size-[18px]" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[14px] font-semibold">
+                          {o.shippingAddress?.name || 'Guest'} <span className="font-mono text-xs font-normal text-ink-3">· {o.orderId}</span>
+                        </div>
+                        <div className="truncate text-xs text-ink-3">{ORDER_STATUS[o.status]?.label || o.status} · {formatPrice(o.total)}</div>
+                      </div>
+                      <span className="shrink-0 text-xs text-ink-3">{timeAgo(o.createdAt)}</span>
+                    </Link>
+                  </li>
+                )
+              })
+            )}
+          </ul>
+        </Panel>
+      ),
+    },
+  ]
+
   return (
     <div className="space-y-4 sm:space-y-5">
       <div className="flex flex-col gap-4 pb-1 pt-2 sm:flex-row sm:items-end sm:justify-between">
@@ -195,327 +601,29 @@ export default function Dashboard() {
       {error ? (
         <Panel title="Overview"><ErrorState message="Could not load the overview." onRetry={load} /></Panel>
       ) : (
-        <>
-          {/* KPI cards */}
-          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-            <Kpi tone="amber" icon={Wallet} label={`Revenue · ${days} days`} days={days} loading={!ready}
-              value={k && formatPrice(k.revenue.value)} change={k?.revenue.change} ratio={rev?.ratio} prev={rev && formatPrice(rev.prev)} />
-            <Kpi tone="blue" icon={ShoppingCart} label="Orders" days={days} loading={!ready}
-              value={k?.orders.value.toLocaleString('en-IN')} change={k?.orders.change} ratio={ord?.ratio} prev={ord && num(ord.prev)} />
-            <Kpi tone="teal" icon={Receipt} label="Average order" days={days} loading={!ready}
-              value={k && formatPrice(k.aov.value)} change={k?.aov.change} ratio={aov?.ratio} prev={aov && formatPrice(aov.prev)} />
-            <Kpi tone="rose" icon={Users} label="New customers" days={days} loading={!ready}
-              value={k?.customers.value.toLocaleString('en-IN')} change={k?.customers.change} ratio={cus?.ratio} prev={cus && num(cus.prev)} />
-          </div>
-
-          <div className="grid gap-4 xl:grid-cols-12">
-            <div className="min-w-0 space-y-4 xl:col-span-8">
-              {/* Revenue statistics */}
-              <Panel
-                title="Revenue statistics"
-                sub={`Daily revenue · last ${days} days`}
-                action={
-                  <div className="hidden items-center gap-4 text-xs text-ink-2 sm:flex">
-                    <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary" /> Above average</span>
-                    <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-[var(--bar)]" /> Below average</span>
-                  </div>
-                }
-              >
-                <div className="h-[280px] px-3 sm:px-5">
-                  {!ready ? (
-                    <Skeleton className="mx-2 h-full rounded-2xl" />
-                  ) : (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={series} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="18%">
-                        <CartesianGrid vertical={false} stroke="var(--color-line)" />
-                        <XAxis dataKey="date" tickFormatter={shortDate} tick={{ fontSize: 11, fill: 'var(--color-ink-3)' }} axisLine={false} tickLine={false} minTickGap={24} />
-                        <YAxis tickFormatter={compact} tick={{ fontSize: 11, fill: 'var(--color-ink-3)' }} axisLine={false} tickLine={false} width={44} />
-                        <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(127,127,127,0.1)' }} />
-                        <Bar dataKey="revenue" radius={[4, 4, 0, 0]} maxBarSize={22}>
-                          {series.map((d) => (
-                            <Cell key={d.date} fill={d.revenue >= avgRevenue && d.revenue > 0 ? 'var(--color-primary)' : 'var(--bar)'} />
-                          ))}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  )}
-                </div>
-                <p className="px-5 pb-5 pt-3 text-[13px] text-ink-3 sm:px-6">
-                  {ready && k
-                    ? <>{days} days: <b className="text-ink">{formatPrice(k.revenue.value)}</b> revenue from <b className="text-ink">{k.orders.value.toLocaleString('en-IN')}</b> orders · {aboveAvg} of {series.length} days above average</>
-                    : ' '}
-                </p>
-              </Panel>
-
-              <div className="grid gap-4 md:grid-cols-5">
-                {/* Delivery rate ring */}
-                <Panel title="Delivery rate" sub="Delivered of active orders" className="md:col-span-2">
-                  <div className="flex flex-col items-center px-5 pb-5">
-                    {!ready ? (
-                      <Skeleton className="size-44 rounded-full sm:size-48" />
-                    ) : (
-                      <div className="relative">
-                        <Ring pct={deliveredPct} />
-                        <div className="absolute inset-0 grid place-content-center text-center">
-                          <div className="text-4xl font-semibold tracking-tight tabular-nums">{Math.round(deliveredPct * 100)}%</div>
-                          <div className="text-xs text-ink-3">delivered</div>
-                        </div>
-                      </div>
-                    )}
-                    <div className="mt-4 grid w-full grid-cols-3 text-center">
-                      {[
-                        ['Delivered', status.delivered || 0],
-                        ['Active', active],
-                        ['Pending', status.pending || 0],
-                      ].map(([l, v]) => (
-                        <div key={l}>
-                          <div className="text-xs text-ink-3">{l}</div>
-                          <div className="mt-0.5 text-lg font-semibold tabular-nums">{ready ? v : '–'}</div>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="mt-4 w-full rounded-xl bg-subtle py-2.5 text-center text-[13px] text-ink-2">
-                      {ready ? (att.pendingOrders > 0 ? `${att.pendingOrders} waiting for confirmation` : 'Nothing waiting for confirmation') : ' '}
-                    </div>
-                  </div>
-                </Panel>
-
-                {/* Orders by status */}
-                <Panel title="Orders by status" sub={ready ? `${totalStatus.toLocaleString('en-IN')} orders in ${days} days` : undefined} action={<ViewAll to="/admin/orders" />} className="md:col-span-3">
-                  <div className="px-5 pb-5 sm:px-6">
-                    {!ready ? (
-                      <div className="space-y-3"><Skeleton className="h-10" />{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-6" />)}</div>
-                    ) : totalStatus === 0 ? (
-                      <p className="py-10 text-center text-sm text-ink-3">No orders in this period.</p>
-                    ) : (
-                      <>
-                        <div className="flex h-10 gap-1.5">
-                          {STATUS_ORDER.filter((st) => status[st] > 0).map((st) => (
-                            <Link
-                              key={st}
-                              to={`/admin/orders?status=${st}`}
-                              title={`${ORDER_STATUS[st].label}: ${status[st]}`}
-                              className="min-w-2 rounded-xl transition-[filter] hover:brightness-110"
-                              style={{ flexGrow: status[st], flexBasis: 0, background: STATUS_COLOR[st] }}
-                            />
-                          ))}
-                        </div>
-                        <ul className="mt-4 divide-y divide-line text-[13px]">
-                          {STATUS_ORDER.map((st) => (
-                            <li key={st}>
-                              <Link to={`/admin/orders?status=${st}`} className="flex items-center gap-3 py-2.5 hover:text-ink">
-                                <span className="size-2.5 shrink-0 rounded-full" style={{ background: STATUS_COLOR[st] }} />
-                                <span className="flex-1 text-ink-2">{ORDER_STATUS[st].label}</span>
-                                <span className="font-semibold tabular-nums">{status[st] || 0}</span>
-                                <span className="w-10 text-right tabular-nums text-ink-3">{Math.round(((status[st] || 0) / totalStatus) * 100)}%</span>
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </>
-                    )}
-                  </div>
-                </Panel>
-              </div>
-
-              {/* Needs attention */}
-              <Panel title="Needs attention" sub="Things waiting for you right now">
-                <div className="grid gap-3 px-5 pb-5 sm:grid-cols-3 sm:px-6">
-                  {[
-                    { to: '/admin/orders?status=pending', icon: Clock, label: 'Pending orders', sub: 'Waiting for confirmation', n: att.pendingOrders },
-                    { to: '/admin/leads', icon: PhoneCall, label: 'New leads', sub: 'Customers to call back', n: att.newLeads },
-                    { to: '/admin/products?stock=low', icon: PackageX, label: 'Low stock', sub: 'Products to restock', n: att.lowStock },
-                  ].map((a) => {
-                    const hot = a.n > 0
-                    return (
-                      <Link
-                        key={a.label}
-                        to={a.to}
-                        className={cn(
-                          'group rounded-[20px] border p-4 transition-colors',
-                          hot
-                            ? 'border-[var(--admin-accent)] bg-[color-mix(in_oklab,var(--admin-accent)_8%,var(--color-surface))]'
-                            : 'border-line bg-subtle/60 hover:border-line-strong'
-                        )}
-                      >
-                        <div className="flex items-center gap-2 text-[13px] text-ink-2">
-                          <span className={cn('size-2 rounded-full', hot ? 'bg-[var(--admin-accent)]' : 'bg-ink-3')} />
-                          {a.label}
-                          <a.icon className="ml-auto size-4 text-ink-3" />
-                        </div>
-                        <div className="mt-2 text-4xl font-semibold leading-none tracking-tight tabular-nums">{ready ? a.n || 0 : '–'}</div>
-                        <div className="mt-2 flex items-center justify-between text-xs text-ink-3">
-                          {a.sub}
-                          <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-                        </div>
-                      </Link>
-                    )
-                  })}
-                </div>
-              </Panel>
-            </div>
-
-            {/* Right column: recent orders + top products */}
-            <div className="flex min-w-0 flex-col gap-4 xl:col-span-4">
-              <Panel title="Recent orders" sub="Latest customers" action={<ViewAll to="/admin/orders" />} className="flex-1">
-                <ul className="h-full space-y-2.5 overflow-y-auto px-4 pb-4 sm:px-5 sm:pb-5">
-                {!ready
-                  ? Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-2xl" />)
-                  : recentOrders.length === 0
-                    ? <p className="py-10 text-center text-sm text-ink-3">No orders yet.</p>
-                    : recentOrders.map((o) => {
-                        const addr = [o.shippingAddress?.address, o.shippingAddress?.city].filter(Boolean).join(', ')
-                        return (
-                          <li key={o._id} className="flex items-center gap-3 rounded-2xl border border-line bg-subtle/50 px-3 py-3">
-                            <div className="min-w-0 flex-1">
-                              <div className="truncate text-[13px] font-semibold">{o.shippingAddress?.name || 'Guest'}</div>
-                              <div className="truncate text-xs text-ink-3">
-                                {[o.shippingAddress?.phone, addr].filter(Boolean).join(' · ') || 'No address'}
-                              </div>
-                            </div>
-                            <span className="shrink-0 text-[13px] font-semibold tabular-nums">{formatPrice(o.total)}</span>
-                            <Link
-                              to={`/admin/orders?open=${o._id}`}
-                              aria-label={`View order ${o.orderId}`}
-                              className="grid size-8 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
-                            >
-                              <Eye className="size-4" />
-                            </Link>
-                          </li>
-                        )
-                      })}
-                </ul>
-              </Panel>
-
-              {/* Top products */}
-              <Panel title="Top products" sub="by revenue" action={<ViewAll to="/admin/products" />}>
-                <div className="grid grid-cols-2 gap-3 px-4 pb-4 sm:px-5 sm:pb-5">
-                  {!ready
-                    ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-[20px]" />)
-                    : topProducts.length === 0
-                      ? <p className="col-span-2 py-10 text-center text-sm text-ink-3">No sales in this period.</p>
-                      : topProducts.map((p, i) => (
-                          <Link
-                            key={p._id || i}
-                            to={p._id ? `/admin/products/${p._id}/edit` : '/admin/products'}
-                            className={cn('tone-' + (i < 2 ? 'amber' : 'slate'), 'flex min-w-0 flex-col rounded-[20px] border border-[var(--tone-bd)] bg-[var(--tone-bg)] p-3 transition-[filter] hover:brightness-110')}
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="rounded-full bg-[var(--tone-icbg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--tone-icfg)]">#{i + 1}</span>
-                              <img src={imgUrl(p.image, 80)} alt="" className="size-8 rounded-full bg-subtle object-cover" />
-                            </div>
-                            <div className="mt-2 line-clamp-2 min-h-[2.4em] text-[12px] font-semibold leading-snug">{p.name}</div>
-                            <div className="mt-auto pt-3 text-lg font-bold tracking-tight tabular-nums">{formatPrice(p.revenue)}</div>
-                            <div className="text-[11px] text-ink-2 tabular-nums">{p.qty} sold</div>
-                            <Ticks value={p.qty / maxQty} count={20} className="mt-2 h-3.5" />
-                          </Link>
-                        ))}
-                </div>
-              </Panel>
-            </div>
-          </div>
-
-          <div className="grid gap-4 xl:grid-cols-12">
-            {/* Sales by category: leaderboard */}
-            <Panel title="Sales by category" sub={`Revenue share · last ${days} days`} className="xl:col-span-7">
-              <ul className="space-y-2.5 px-4 pb-4 sm:px-5 sm:pb-5">
-                {!ready ? (
-                  Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-2xl" />)
-                ) : categories.length === 0 ? (
-                  <p className="py-10 text-center text-sm text-ink-3">No sales in this period.</p>
-                ) : (
-                  categories.map((c, i) => (
-                    <li
-                      key={c.name}
-                      className={cn(
-                        'tone-slate rounded-2xl border px-4 py-3',
-                        i === 0 ? 'border-[var(--admin-accent)] bg-[color-mix(in_oklab,var(--admin-accent)_8%,var(--color-surface))]' : 'border-line bg-subtle/50'
-                      )}
-                    >
-                      <div className="flex items-center gap-3">
-                        {c.image && <img src={imgUrl(c.image, 80)} alt="" className="size-10 shrink-0 rounded-xl bg-subtle object-cover" />}
-                        <span className={cn('grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold', i === 0 ? 'bg-[var(--admin-accent)] text-[#0B1020]' : 'bg-subtle text-ink-2')}>
-                          {i === 0 ? <Crown className="size-4" /> : i + 1}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-[14px] font-semibold">{c.name}</div>
-                          <div className="text-xs text-ink-3 tabular-nums">{Math.round((c.revenue / catTotal) * 100)}% of sales</div>
-                        </div>
-                        <div className="text-[15px] font-bold tabular-nums">{formatPrice(c.revenue)}</div>
-                      </div>
-                      <Ticks value={c.revenue / maxCat} count={44} className="mt-3 h-3.5" />
-                    </li>
-                  ))
-                )}
-              </ul>
-            </Panel>
-
-            {/* Low stock */}
-            <Panel title="Low stock" sub="Restock these soon" action={<ViewAll to="/admin/products?stock=low" />} className="xl:col-span-5">
-              <div className="flex h-full flex-col px-4 pb-4 sm:px-5 sm:pb-5">
-                <ul className="flex-1 space-y-2">
-                  {!ready ? (
-                    Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-14 rounded-2xl" />)
-                  ) : !(data.lowStock || []).length ? (
-                    <p className="py-10 text-center text-sm text-ink-3">All products are well stocked.</p>
-                  ) : (
-                    data.lowStock.map((p) => (
-                      <li key={p._id}>
-                        <Link to={`/admin/products/${p._id}/edit`} className="flex items-center gap-3 rounded-2xl bg-subtle/60 px-3 py-2.5 transition-colors hover:bg-subtle">
-                          <img src={imgUrl(p.images?.[0], 80)} alt="" className="size-10 rounded-xl bg-subtle object-cover" />
-                          <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{p.name}</span>
-                          <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-semibold tabular-nums', p.stock <= 0 ? 'bg-danger-soft text-danger' : 'bg-warning-soft text-warning')}>
-                            {p.stock <= 0 ? 'Out of stock' : `${p.stock} left`}
-                          </span>
-                        </Link>
-                      </li>
-                    ))
-                  )}
-                </ul>
-                <Link
-                  to="/admin/products?stock=low"
-                  className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[var(--admin-accent)] px-5 text-sm font-semibold text-[#0B1020] transition-[filter] hover:brightness-105"
-                >
-                  Manage stock <ArrowRight className="size-4" />
-                </Link>
-              </div>
-            </Panel>
-          </div>
-
-          {/* Recent activity */}
-          <Panel title="Recent activity" sub="Latest orders from your store" action={<ViewAll to="/admin/orders" />}>
-            <ul className="space-y-2.5 px-4 pb-4 sm:px-5 sm:pb-5">
-              {!ready ? (
-                Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-2xl" />)
-              ) : !(data.recentOrders || []).length ? (
-                <p className="py-10 text-center text-sm text-ink-3">No orders yet.</p>
-              ) : (
-                data.recentOrders.map((o) => {
-                  const Icon = STATUS_ICON[o.status] || Package
-                  return (
-                    <li key={o._id}>
-                      <Link
-                        to={`/admin/orders?open=${o._id}`}
-                        className="flex items-center gap-3 rounded-2xl border border-line bg-subtle/50 px-3 py-3 transition-colors hover:border-line-strong sm:gap-4 sm:px-4"
-                      >
-                        <span className={cn('tone-' + (STATUS_TONE[o.status] || 'slate'), 'grid size-10 shrink-0 place-items-center rounded-full bg-[var(--tone-icbg)] text-[var(--tone-icfg)]')}>
-                          <Icon className="size-[18px]" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-[14px] font-semibold">
-                            {o.shippingAddress?.name || 'Guest'} <span className="font-mono text-xs font-normal text-ink-3">· {o.orderId}</span>
-                          </div>
-                          <div className="truncate text-xs text-ink-3">{ORDER_STATUS[o.status]?.label || o.status} · {formatPrice(o.total)}</div>
-                        </div>
-                        <span className="shrink-0 text-xs text-ink-3">{timeAgo(o.createdAt)}</span>
-                      </Link>
-                    </li>
-                  )
-                })
-              )}
-            </ul>
-          </Panel>
-        </>
+        <div ref={gridRef}>
+          {gridMounted && (
+            <ResponsiveGridLayout
+              width={gridWidth}
+              layouts={layouts}
+              breakpoints={BP}
+              cols={COLS}
+              gridConfig={{ cols: 12, rowHeight: 88, margin: [16, 16], containerPadding: [0, 0] }}
+              dragConfig={{ enabled: bp === 'lg', cancel: 'a,button,input,select,textarea,label', bounded: true }}
+              resizeConfig={{ enabled: bp === 'lg', handles: ['se', 's', 'e'] }}
+              compactor={verticalCompactor}
+              onBreakpointChange={setBp}
+              onLayoutChange={(_l, all) => {
+                setLayouts(all)
+                try { localStorage.setItem(GRID_KEY, JSON.stringify(all)) } catch { /* ignore */ }
+              }}
+            >
+              {widgets.map((w) => (
+                <div key={w.key} className="h-full min-w-0">{w.node}</div>
+              ))}
+            </ResponsiveGridLayout>
+          )}
+        </div>
       )}
     </div>
   )
