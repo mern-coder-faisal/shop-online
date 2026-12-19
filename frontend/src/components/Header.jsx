@@ -161,7 +161,11 @@ export default function Header() {
             <div className="border-b border-line p-4">
               {user ? (
                 <Link to="/account" className="flex items-center gap-3 rounded-xl p-2 hover:bg-subtle">
-                  <span className="grid size-10 place-items-center rounded-full bg-ink text-sm font-semibold text-white">{(user.name || '?')[0]?.toUpperCase()}</span>
+                  {user.avatar ? (
+                    <img src={imgUrl(user.avatar, 80)} alt="" className="size-10 rounded-full object-cover ring-1 ring-line" />
+                  ) : (
+                    <span className="grid size-10 place-items-center rounded-full bg-ink text-sm font-semibold text-white">{(user.name || '?')[0]?.toUpperCase()}</span>
+                  )}
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium">{user.name}</span>
                     <span className="block text-xs text-ink-3">View account</span>

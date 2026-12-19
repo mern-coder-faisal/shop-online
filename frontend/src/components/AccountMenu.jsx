@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Heart, User, LayoutDashboard, Package, LogOut } from 'lucide-react'
+import { imgUrl } from '../api'
 import { cn } from '../lib/utils'
 
 // Small dependency-free menu (keeps the first page load light)
@@ -33,9 +34,13 @@ export default function AccountMenu({ user, logout, className, label }) {
         aria-label="Account menu"
         className="flex items-center gap-2.5 rounded-xl px-1.5 py-1.5 hover:bg-subtle"
       >
-        <span className="grid size-10 place-items-center rounded-full bg-ink text-sm font-semibold text-white">
-          {(user.name || '?').trim()[0]?.toUpperCase()}
-        </span>
+        {user.avatar ? (
+          <img src={imgUrl(user.avatar, 80)} alt="" className="size-10 rounded-full object-cover ring-1 ring-line" />
+        ) : (
+          <span className="grid size-10 place-items-center rounded-full bg-ink text-sm font-semibold text-white">
+            {(user.name || '?').trim()[0]?.toUpperCase()}
+          </span>
+        )}
         {label && (
           <span className="hidden text-left leading-tight xl:block">
             <span className="block text-xs text-ink-3">Hello,</span>
