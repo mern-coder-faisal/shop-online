@@ -163,3 +163,86 @@
 @media (prefers-reduced-motion: reduce) {
   .skeleton::after { animation: none; }
 }
+
+/* =========================================================
+   Admin theme: <html data-admin-theme="dark|light">
+   Set by pages/admin/Admin.jsx, removed when leaving /admin
+   ========================================================= */
+html[data-admin-theme] {
+  --admin-accent: #C6F432;
+  --admin-accent-fg: #0B1020;
+}
+
+html[data-admin-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #070B1A;
+  --color-surface: #0F1528;
+  --color-subtle: #171E35;
+  --color-line: #222B45;
+  --color-line-strong: #34405F;
+  --color-ink: #EEF2FB;
+  --color-ink-2: #B4BDD3;
+  --color-ink-3: #8B95AF;
+  --color-primary-soft: #3A1F12;
+  --color-primary-ink: #FF8A57;
+  --color-success: #4ADE80;
+  --color-success-soft: #10301F;
+  --color-warning: #FBBF24;
+  --color-warning-soft: #33260C;
+  --color-danger: #FF7A72;
+  --color-danger-soft: #3A1514;
+  --color-info: #7AA2FF;
+  --color-info-soft: #16264D;
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 30px -16px rgba(0, 0, 0, 0.7);
+  --shadow-pop: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 20px 48px -12px rgba(0, 0, 0, 0.75);
+  --bar: #34405F;
+  --tick-off: rgba(255, 255, 255, 0.13);
+  --glow-1: rgba(37, 99, 235, 0.22);
+  --glow-2: rgba(198, 244, 50, 0.07);
+}
+
+html[data-admin-theme="light"] {
+  color-scheme: light;
+  --color-canvas: #F1F4FA;
+  --color-surface: #FFFFFF;
+  --color-subtle: #EEF1F8;
+  --color-line: #E2E7F1;
+  --color-line-strong: #CBD3E3;
+  --color-ink: #0B1020;
+  --color-ink-2: #475467;
+  --color-ink-3: #5F6779;
+  --bar: #CBD3E6;
+  --tick-off: rgba(15, 23, 42, 0.11);
+  --glow-1: rgba(37, 99, 235, 0.08);
+  --glow-2: rgba(198, 244, 50, 0.22);
+}
+
+/* Page background with soft glows */
+.admin-bg {
+  background:
+    radial-gradient(1000px 520px at 15% -8%, var(--glow-1), transparent 62%),
+    radial-gradient(800px 440px at 92% -4%, var(--glow-2), transparent 60%),
+    var(--color-canvas);
+}
+
+/* Colour tones for KPI cards, product tiles and activity icons */
+html[data-admin-theme="dark"] .tone-amber { --tone-bg: #2B2111; --tone-bd: #6B4E1A; --tone-ac: #FF7A18; --tone-icbg: rgba(255, 170, 40, 0.18); --tone-icfg: #FFC247; }
+html[data-admin-theme="dark"] .tone-blue  { --tone-bg: #0F2A46; --tone-bd: #1F6AA8; --tone-ac: #1E9BFF; --tone-icbg: rgba(30, 155, 255, 0.2); --tone-icfg: #5DB7FF; }
+html[data-admin-theme="dark"] .tone-teal  { --tone-bg: #0E2D2A; --tone-bd: #1F7A6B; --tone-ac: #2DD4A7; --tone-icbg: rgba(45, 212, 167, 0.18); --tone-icfg: #5EEAD0; }
+html[data-admin-theme="dark"] .tone-rose  { --tone-bg: #2E1422; --tone-bd: #7A2F4D; --tone-ac: #FF5C8A; --tone-icbg: rgba(255, 92, 138, 0.18); --tone-icfg: #FF8DB0; }
+html[data-admin-theme="dark"] .tone-slate { --tone-bg: #1B2338; --tone-bd: #2D3856; --tone-ac: #E7ECF8; --tone-icbg: rgba(231, 236, 248, 0.1); --tone-icfg: #CBD3E6; }
+
+html[data-admin-theme="light"] .tone-amber { --tone-bg: #FFF4DE; --tone-bd: #F3D9A3; --tone-ac: #F28A0C; --tone-icbg: rgba(242, 138, 12, 0.16); --tone-icfg: #A85F00; }
+html[data-admin-theme="light"] .tone-blue  { --tone-bg: #E7F2FF; --tone-bd: #BBD9F6; --tone-ac: #1E88E5; --tone-icbg: rgba(30, 136, 229, 0.15); --tone-icfg: #0F5FB0; }
+html[data-admin-theme="light"] .tone-teal  { --tone-bg: #E3F7F1; --tone-bd: #B5E6D6; --tone-ac: #12A67F; --tone-icbg: rgba(18, 166, 127, 0.15); --tone-icfg: #0B7A5C; }
+html[data-admin-theme="light"] .tone-rose  { --tone-bg: #FDE9F0; --tone-bd: #F4C3D4; --tone-ac: #E23C73; --tone-icbg: rgba(226, 60, 115, 0.14); --tone-icfg: #B0214F; }
+html[data-admin-theme="light"] .tone-slate { --tone-bg: #F3F5FB; --tone-bd: #DDE3F0; --tone-ac: #27304A; --tone-icbg: rgba(39, 48, 74, 0.1); --tone-icfg: #27304A; }
+
+/* Dark mode: solid "ink" fills (buttons, active pills, checkboxes) become light, so their text must turn dark */
+html[data-admin-theme="dark"] [class*="bg-ink"]:not([class*="bg-ink-"]) { color: #0B1020; }
+html[data-admin-theme="dark"] [class*="bg-ink"]:not([class*="bg-ink-"]) [class*="text-white"] { color: #0B1020; }
+
+/* Dark mode skeleton sweep */
+html[data-admin-theme="dark"] .skeleton::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.07), transparent);
+}
