@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   User, Package, Heart, LogOut, KeyRound, LayoutDashboard, ChevronRight,
   MapPin, Plus, Home, Building2, Pencil, Trash2,
@@ -12,6 +12,8 @@ import { Field, Input } from '../components/ui/input'
 import { EmptyState, Skeleton, formatPrice } from '../components/ui/display'
 import { FormError, PhoneInput, STATUS_BADGE, STATUS_LABEL, useTitle } from '../components/store/shared'
 import { PasswordInput } from './Login'
+import { OrderRow } from './Orders'
+import ProductCard, { gridCls } from '../components/ProductCard'
 import { cleanPhone, isValidBDPhone } from '../lib/phone'
 import { cn } from '../lib/utils'
 
@@ -36,15 +38,15 @@ function Section({ id, title, text, action, children }) {
 }
 
 /* ---------------- navigation ---------------- */
-function AccountNav({ counts, active, onLogout }) {
+function AccountNav({ counts, tab, onSelect, onLogout }) {
   const items = [
-    { to: '/account#overview', hash: '#overview', icon: User, label: 'Profile overview' },
-    { to: '/orders', icon: Package, label: 'My orders', count: counts.orders },
+    { id: 'overview', icon: User, label: 'Profile overview' },
+    { id: 'orders', icon: Package, label: 'My orders', count: counts.orders },
     ...(counts.addresses != null
-      ? [{ to: '/account#addresses', hash: '#addresses', icon: MapPin, label: 'Saved addresses', count: counts.addresses }]
+      ? [{ id: 'addresses', icon: MapPin, label: 'Saved addresses', count: counts.addresses }]
       : []),
-    { to: '/wishlist', icon: Heart, label: 'Saved wishlist', count: counts.wishlist },
-    { to: '/account#profile', hash: '#profile', icon: KeyRound, label: 'Profile & security' },
+    { id: 'wishlist', icon: Heart, label: 'Saved wishlist', count: counts.wishlist },
+    { id: 'security', icon: KeyRound, label: 'Profile & security' },
   ]
   const item =
     'inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-[13px] font-medium transition-colors lg:flex lg:h-11 lg:w-full lg:rounded-xl lg:border-transparent lg:px-3.5 lg:text-sm'
@@ -54,11 +56,12 @@ function AccountNav({ counts, active, onLogout }) {
       className="no-scrollbar -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 lg:sticky lg:top-32 lg:mx-0 lg:mb-0 lg:block lg:space-y-1 lg:self-start lg:overflow-visible lg:rounded-[22px] lg:border lg:border-[#D9DDF0] lg:bg-surface lg:p-2.5"
     >
       {items.map((it) => {
-        const on = it.hash && it.hash === active
+        const on = it.id === tab
         return (
-          <Link
+          <button
             key={it.label}
-            to={it.to}
+            type="button"
+            onClick={() => onSelect(it.id)}
             aria-current={on ? 'page' : undefined}
             className={cn(
               item,
@@ -74,7 +77,7 @@ function AccountNav({ counts, active, onLogout }) {
                 {it.count}
               </span>
             )}
-          </Link>
+          </button>
         )
       })}
       <span className="my-1 hidden h-px bg-[#E3E6F3] lg:block" />
@@ -86,7 +89,7 @@ function AccountNav({ counts, active, onLogout }) {
 }
 
 /* ---------------- profile summary ---------------- */
-function ProfileCard({ user }) {
+function ProfileCard({ user, onEdit }) {
   const guest = user.email?.endsWith('@guest.shopbd')
   const initials = (user.name || 'U').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
   const contact = [!guest && user.email, user.phone].filter(Boolean).join(' · ')
@@ -104,16 +107,16 @@ function ProfileCard({ user }) {
           )}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <h2 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">{user.name}</h2>
+              <h2 className="truncate text-xl font-semibold tracking-tight text-white sm:text-2xl">{user.name}</h2>
               <span className="rounded-full bg-[#143D33] px-2.5 py-0.5 text-[11px] font-semibold text-[#8EF0C4]">{badge}</span>
             </div>
             {contact && <p className="mt-1 truncate text-sm text-white/70">{contact}</p>}
             {user.createdAt && <p className="mt-0.5 text-xs text-white/50">Member since {fmtDate(user.createdAt, { month: 'long', year: 'numeric' })}</p>}
           </div>
         </div>
-        <a href="#profile" className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-white px-5 text-sm font-semibold text-ink transition-colors hover:bg-white/90">
+        <button type="button" onClick={onEdit} className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-white px-5 text-sm font-semibold text-ink transition-colors hover:bg-white/90">
           Edit profile
-        </a>
+        </button>
       </div>
     </section>
   )
@@ -416,16 +419,13 @@ function Password() {
 export default function Account() {
   const { user, authReady, logout, wishlist } = useStore()
   const navigate = useNavigate()
-  const { hash } = useLocation()
   const [orders, setOrders] = useState(null)
+  const [tab, setTab] = useState('overview')
   useTitle('My account')
 
   useEffect(() => {
     if (user) api.get('/orders/my').then((r) => setOrders(r.data)).catch(() => setOrders([]))
   }, [user])
-  useEffect(() => {
-    if (hash && user) setTimeout(() => document.querySelector(hash)?.scrollIntoView({ behavior: 'smooth' }), 100)
-  }, [hash, user])
 
   if (!authReady)
     return <div className="container-x max-w-6xl space-y-4 py-10"><Skeleton className="h-10 w-60" /><Skeleton className="h-40 rounded-[28px]" /></div>
@@ -456,9 +456,9 @@ export default function Account() {
   const transit = list.filter((o) => o.status === 'shipped').length
 
   const stats = [
-    { to: '/orders', label: 'Total orders', value: orders ? list.length : '–', sub: orders ? `${delivered} delivered` : ' ', cls: 'text-ink' },
-    { label: 'In transit', value: orders ? transit : '–', sub: transit ? 'On the way' : 'Nothing on the way', cls: 'text-primary-ink' },
-    { to: '/wishlist', label: 'Saved wishlist', value: wishlist.length, sub: wishlist.length ? 'Items you love' : 'Nothing saved yet', cls: 'text-ink' },
+    { tab: 'orders', label: 'Total orders', value: orders ? list.length : '–', sub: orders ? `${delivered} delivered` : ' ', cls: 'text-ink' },
+    { tab: 'orders', label: 'In transit', value: orders ? transit : '–', sub: transit ? 'On the way' : 'Nothing on the way', cls: 'text-primary-ink' },
+    { tab: 'wishlist', label: 'Saved wishlist', value: wishlist.length, sub: wishlist.length ? 'Items you love' : 'Nothing saved yet', cls: 'text-ink' },
     { label: 'Total spent', value: orders ? formatPrice(spent) : '–', sub: 'Excluding cancelled', cls: 'text-success' },
   ]
 
@@ -482,67 +482,105 @@ export default function Account() {
       <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-8">
         <AccountNav
           counts={{ orders: orders ? list.length : null, addresses: hasAddresses ? user.addresses.length : null, wishlist: wishlist.length }}
-          active={hash || '#overview'}
+          tab={tab}
+          onSelect={setTab}
           onLogout={handleLogout}
         />
 
         <div className="min-w-0 space-y-5 sm:space-y-6">
-          {user.needsPassword && (
-            <a href="#password" className="flex items-center gap-3 rounded-2xl border border-warning/25 bg-warning-soft p-4 text-sm text-warning">
-              <KeyRound className="size-5 shrink-0" />
-              <span className="flex-1">Set a password so you can log in again later.</span>
-              <ChevronRight className="size-4" />
-            </a>
+          {tab === 'overview' && (
+            <>
+              {user.needsPassword && (
+                <button type="button" onClick={() => setTab('security')} className="flex w-full items-center gap-3 rounded-2xl border border-warning/25 bg-warning-soft p-4 text-left text-sm text-warning">
+                  <KeyRound className="size-5 shrink-0" />
+                  <span className="flex-1">Set a password so you can log in again later.</span>
+                  <ChevronRight className="size-4" />
+                </button>
+              )}
+
+              <ProfileCard user={user} onEdit={() => setTab('security')} />
+
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+                {stats.map((t) => {
+                  const body = (
+                    <>
+                      <div className="text-xs font-semibold text-ink-2">{t.label}</div>
+                      <div className={cn('mt-2.5 text-2xl font-bold leading-none tabular-nums sm:text-[28px]', t.cls)}>{t.value}</div>
+                      <div className="mt-2 text-xs text-ink-3">{t.sub}</div>
+                    </>
+                  )
+                  const cls = 'rounded-[20px] border border-[#D9DDF0] bg-surface p-4 text-left sm:p-5'
+                  return t.tab ? (
+                    <button key={t.label} type="button" onClick={() => setTab(t.tab)} className={cn(cls, 'transition-colors hover:border-line-strong')}>{body}</button>
+                  ) : (
+                    <div key={t.label} className={cls}>{body}</div>
+                  )
+                })}
+              </div>
+
+              <Section
+                id="orders"
+                title="Recent orders"
+                text="Track live deliveries or review your latest purchases."
+                action={
+                  orders?.length > 3 ? (
+                    <button type="button" onClick={() => setTab('orders')} className="text-sm font-semibold text-primary-ink underline-offset-4 hover:underline">View all</button>
+                  ) : orders?.length ? (
+                    <span className="text-xs font-semibold text-primary-ink">Showing {orders.length} recent {orders.length === 1 ? 'order' : 'orders'}</span>
+                  ) : null
+                }
+              >
+                {orders === null ? (
+                  <div className="space-y-3"><Skeleton className="h-32 rounded-[22px]" /><Skeleton className="h-32 rounded-[22px]" /></div>
+                ) : orders.length ? (
+                  <ul className="space-y-3 sm:space-y-4">
+                    {orders.slice(0, 3).map((o) => <RecentOrder key={o._id} o={o} userPhone={user.phone} />)}
+                  </ul>
+                ) : (
+                  <div className="rounded-[22px] border border-dashed border-line-strong p-6 text-center text-sm text-ink-2">
+                    No orders yet. <Link to="/products" className="font-semibold text-ink underline underline-offset-4">Start shopping</Link>
+                  </div>
+                )}
+              </Section>
+            </>
           )}
 
-          <ProfileCard user={user} />
-
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            {stats.map((t) => {
-              const body = (
-                <>
-                  <div className="text-xs font-semibold text-ink-2">{t.label}</div>
-                  <div className={cn('mt-2.5 text-2xl font-bold leading-none tabular-nums sm:text-[28px]', t.cls)}>{t.value}</div>
-                  <div className="mt-2 text-xs text-ink-3">{t.sub}</div>
-                </>
-              )
-              const cls = 'rounded-[20px] border border-[#D9DDF0] bg-surface p-4 sm:p-5'
-              return t.to ? (
-                <Link key={t.label} to={t.to} className={cn(cls, 'transition-colors hover:border-line-strong')}>{body}</Link>
+          {tab === 'orders' && (
+            <Section id="orders" title="My orders" text="Track live deliveries or review your purchases.">
+              {orders === null ? (
+                <div className="space-y-3"><Skeleton className="h-24 rounded-2xl" /><Skeleton className="h-24 rounded-2xl" /></div>
+              ) : orders.length ? (
+                <ul className="space-y-3">
+                  {orders.map((o) => <OrderRow key={o._id} o={o} />)}
+                </ul>
               ) : (
-                <div key={t.label} className={cls}>{body}</div>
-              )
-            })}
-          </div>
+                <div className="rounded-[22px] border border-dashed border-line-strong p-6 text-center text-sm text-ink-2">
+                  No orders yet. <Link to="/products" className="font-semibold text-ink underline underline-offset-4">Start shopping</Link>
+                </div>
+              )}
+            </Section>
+          )}
 
-          <Section
-            id="orders"
-            title="Recent orders"
-            text="Track live deliveries or review your latest purchases."
-            action={
-              orders?.length > 3 ? (
-                <Link to="/orders" className="text-sm font-semibold text-primary-ink underline-offset-4 hover:underline">View all</Link>
-              ) : orders?.length ? (
-                <span className="text-xs font-semibold text-primary-ink">Showing {orders.length} recent {orders.length === 1 ? 'order' : 'orders'}</span>
-              ) : null
-            }
-          >
-            {orders === null ? (
-              <div className="space-y-3"><Skeleton className="h-32 rounded-[22px]" /><Skeleton className="h-32 rounded-[22px]" /></div>
-            ) : orders.length ? (
-              <ul className="space-y-3 sm:space-y-4">
-                {orders.slice(0, 3).map((o) => <RecentOrder key={o._id} o={o} userPhone={user.phone} />)}
-              </ul>
-            ) : (
-              <div className="rounded-[22px] border border-dashed border-line-strong p-6 text-center text-sm text-ink-2">
-                No orders yet. <Link to="/products" className="font-semibold text-ink underline underline-offset-4">Start shopping</Link>
-              </div>
-            )}
-          </Section>
+          {tab === 'addresses' && hasAddresses && <Addresses />}
 
-          {hasAddresses && <Addresses />}
-          <Profile />
-          <Password />
+          {tab === 'wishlist' && (
+            <Section id="wishlist" title="Saved wishlist" text="Items you have saved for later.">
+              {wishlist.length ? (
+                <div className={gridCls}>{wishlist.map((p) => <ProductCard key={p._id} product={p} />)}</div>
+              ) : (
+                <div className="rounded-[22px] border border-dashed border-line-strong p-6 text-center text-sm text-ink-2">
+                  Nothing saved yet. <Link to="/products" className="font-semibold text-ink underline underline-offset-4">Browse products</Link>
+                </div>
+              )}
+            </Section>
+          )}
+
+          {tab === 'security' && (
+            <>
+              <Profile />
+              <Password />
+            </>
+          )}
         </div>
       </div>
     </div>
