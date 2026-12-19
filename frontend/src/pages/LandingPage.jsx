@@ -289,7 +289,7 @@ function OrderForm({ products, page, site, onDone }) {
             </button>
           )}
         </div>
-        <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+        <div className="mt-3 grid gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
           {products.map((p) => {
             const id = String(p._id)
             const q = qty[id] || 0
@@ -310,6 +310,9 @@ function OrderForm({ products, page, site, onDone }) {
               >
                 <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-subtle">
                   <img src={imgUrl(p.images?.[0], 128)} alt={p.name} className="size-full object-cover" />
+                  {sel && (
+                    <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full border-2 border-white bg-green-600 text-white"><Check className="size-3" strokeWidth={3} /></span>
+                  )}
                   {out && <span className="absolute inset-x-0 bottom-0 bg-black/60 py-0.5 text-center text-[9px] font-semibold text-white">Out of stock</span>}
                 </div>
                 <div className="min-w-0 flex-1">
