@@ -272,7 +272,7 @@ export default function ChatWidget() {
   return (
     <>
       {open && (
-        <div className="fixed inset-x-3 bottom-20 z-[70] flex h-[min(600px,72dvh)] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl sm:inset-x-auto sm:bottom-24 sm:right-5 sm:w-[400px]">
+        <div className="fixed inset-x-3 bottom-[8.75rem] z-[70] flex h-[min(600px,72dvh)] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl sm:inset-x-auto sm:bottom-24 sm:right-5 sm:w-[400px]">
           {/* header */}
           <div className="flex items-center gap-3 border-b border-line bg-gradient-to-r from-primary to-primary-dark px-4 py-3 text-white">
             <span className="relative grid size-9 place-items-center rounded-full bg-white/20">
@@ -442,7 +442,7 @@ export default function ChatWidget() {
           rel="noopener noreferrer"
           aria-label="Chat on WhatsApp"
           title="WhatsApp-এ যোগাযোগ করুন"
-          className="fixed bottom-[9.5rem] right-4 z-[70] grid size-14 place-items-center rounded-full bg-[#25D366] text-white shadow-lg transition-transform hover:scale-105 sm:bottom-[6rem] sm:right-6"
+          className="fixed bottom-[13rem] right-4 z-[70] grid size-14 place-items-center rounded-full bg-[#25D366] text-white shadow-lg transition-transform hover:scale-105 sm:bottom-[6rem] sm:right-6"
         >
           <WhatsAppIcon className="size-6" />
         </a>
@@ -452,7 +452,7 @@ export default function ChatWidget() {
       <button
         onClick={() => setOpen((o) => !o)}
         aria-label={open ? 'Close chat' : 'Open chat'}
-        className="fixed bottom-20 right-4 z-[70] grid size-14 place-items-center rounded-full bg-gradient-to-br from-primary to-primary-dark text-white shadow-lg transition-transform hover:scale-105 sm:bottom-6 sm:right-6"
+        className="fixed bottom-[8.75rem] right-4 z-[70] grid size-14 place-items-center rounded-full bg-gradient-to-br from-primary to-primary-dark text-white shadow-lg transition-transform hover:scale-105 sm:bottom-6 sm:right-6"
       >
         {open ? <X className="size-6" /> : <Headset className="size-6" />}
         {!open && <span className="absolute -right-0.5 -top-0.5 size-3.5 rounded-full border-2 border-surface bg-primary" />}
