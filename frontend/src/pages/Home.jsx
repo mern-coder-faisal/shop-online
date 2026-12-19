@@ -531,7 +531,7 @@ function Deals({ products, loading }) {
     ...(products || []).map((p) => (p.price > p.discountPrice && p.discountPrice > 0 ? Math.round(((p.price - p.discountPrice) / p.price) * 100) : 0))
   )
   return (
-    <section className="overflow-hidden rounded-[28px] bg-[linear-gradient(120deg,#FFFFFF_0%,#FFF7F0_55%,#FFF2EB_100%)] p-4 sm:p-6">
+    <section className="overflow-hidden rounded-[28px] border border-[#F0D3B8] bg-[linear-gradient(120deg,#FFFFFF_0%,#FFF7F0_55%,#FFF2EB_100%)] p-4 sm:p-6">
       <div className="grid gap-5 lg:grid-cols-[220px_1fr] lg:gap-6">
         <div className="flex items-center justify-between gap-4 lg:flex-col lg:items-start lg:justify-center">
           <div>
