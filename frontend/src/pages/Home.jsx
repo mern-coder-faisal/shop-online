@@ -695,7 +695,7 @@ function BookCatCard({ group, tint }) {
 }
 
 const BOOK_ARROW_BTN =
-  'hidden size-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink shadow-pop transition-colors hover:border-ink lg:grid'
+  'absolute top-1/2 z-20 hidden size-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-ink shadow-md transition-colors hover:border-ink lg:grid'
 
 function BooksShelf({ groups, loading }) {
   const ref = useRef(null)
@@ -709,32 +709,30 @@ function BooksShelf({ groups, loading }) {
   if (!loading && !groups?.length) return null
   const showArrows = loading || (groups?.length || 0) > 4
   return (
-    <section aria-label="Books">
-      <div className="flex items-center gap-3">
-        {showArrows && (
-          <button onClick={() => scrollByCard(-1)} aria-label="Previous books" className={BOOK_ARROW_BTN}>
+    <section aria-label="Books" className="relative">
+      <div ref={ref} className="no-scrollbar flex gap-4 overflow-x-auto scroll-smooth pb-1">
+        {loading
+          ? Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="w-[78%] shrink-0 sm:w-[46%] lg:w-[calc(25%-12px)]">
+                <Skeleton className="h-72 rounded-2xl" />
+              </div>
+            ))
+          : groups.map((g, i) => (
+              <div key={g.category._id} data-book-card className="flex w-[78%] shrink-0 sm:w-[46%] lg:w-[calc(25%-12px)]">
+                <BookCatCard group={g} tint={BOOK_TINTS[i % BOOK_TINTS.length]} />
+              </div>
+            ))}
+      </div>
+      {showArrows && (
+        <>
+          <button onClick={() => scrollByCard(-1)} aria-label="Previous books" className={cn(BOOK_ARROW_BTN, '-left-4')}>
             <ChevronLeft className="size-5" />
           </button>
-        )}
-        <div ref={ref} className="no-scrollbar flex min-w-0 flex-1 gap-4 overflow-x-auto scroll-smooth pb-1">
-          {loading
-            ? Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="w-[78%] shrink-0 sm:w-[46%] lg:w-[calc(25%-12px)]">
-                  <Skeleton className="h-72 rounded-2xl" />
-                </div>
-              ))
-            : groups.map((g, i) => (
-                <div key={g.category._id} data-book-card className="flex w-[78%] shrink-0 sm:w-[46%] lg:w-[calc(25%-12px)]">
-                  <BookCatCard group={g} tint={BOOK_TINTS[i % BOOK_TINTS.length]} />
-                </div>
-              ))}
-        </div>
-        {showArrows && (
-          <button onClick={() => scrollByCard(1)} aria-label="Next books" className={BOOK_ARROW_BTN}>
+          <button onClick={() => scrollByCard(1)} aria-label="Next books" className={cn(BOOK_ARROW_BTN, '-right-4')}>
             <ChevronRight className="size-5" />
           </button>
-        )}
-      </div>
+        </>
+      )}
     </section>
   )
 }
